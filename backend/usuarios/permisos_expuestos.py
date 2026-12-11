@@ -6,5 +6,7 @@ deshabilitar) las opciones; el resguardo real es el 403 de la API.
 """
 
 PERMISOS_EXPUESTOS = [
-    # Se completan en los bloques siguientes (inscripciones, cursos, pagos).
+    "inscripciones.puede_ver_inscripciones",
+    "inscripciones.puede_exportar_inscripciones",
+    "inscripciones.puede_gestionar_inscripciones",
 ]
