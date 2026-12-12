@@ -59,8 +59,12 @@ fi
 # backup de las últimas 20 horas: espera a que le toque.
 reciente="$(find "$DIR" -name "${PGDATABASE}-*.dump" -type f -mmin -1200 | head -n 1)"
 if [ -n "$reciente" ]; then
-  echo "[backup] ya hay un backup reciente ($(basename "$reciente")); el próximo en $INTERVALO s."
-  sleep "$INTERVALO"
+  # Espera solo lo que falta para cumplir el intervalo desde ese backup.
+  edad=$(( $(date +%s) - $(date -r "$reciente" +%s) ))
+  espera=$(( INTERVALO - edad ))
+  [ "$espera" -lt 0 ] && espera=0
+  echo "[backup] ya hay un backup reciente ($(basename "$reciente")); el próximo en $espera s."
+  sleep "$espera"
 fi
 
 while true; do

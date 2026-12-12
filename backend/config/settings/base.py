@@ -180,6 +180,8 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-responder@localhos
 # falla en producción. ALERTAS_EMAILS=persona@ejemplo.com,otra@ejemplo.com
 ADMINS = [(email.strip(), email.strip()) for email in config("ALERTAS_EMAILS", default="").split(",") if email.strip()]
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Los reportes de error no muestran la cookie de sesión ni la de CSRF.
+DEFAULT_EXCEPTION_REPORTER_FILTER = "core.alertas.FiltroDeReporte"
 EMAIL_SUBJECT_PREFIX = "[Plataforma] "
 
 # Carpeta de backups montada en el worker (solo lectura) para revisarlos.
@@ -198,9 +200,15 @@ LOGGING = {
             "level": "ERROR",
             "filters": ["solo_produccion"],
         },
+        "nada": {"class": "logging.NullHandler"},
     },
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {
+        # Reemplaza el mail_admins por defecto de Django (sin límite de repetición)
+        # por el aviso propio, para todos los loggers de Django.
+        "django": {"handlers": ["console", "alerta_email"], "level": "INFO", "propagate": False},
+        # Bots que prueban dominios falsos (Host inválido): ruido, no un error nuestro.
+        "django.security.DisallowedHost": {"handlers": ["nada"], "propagate": False},
         # 500 del servidor
         "django.request": {"handlers": ["console", "alerta_email"], "level": "ERROR", "propagate": False},
         # Tareas de Celery que fallan (emails, vencimientos, backups)

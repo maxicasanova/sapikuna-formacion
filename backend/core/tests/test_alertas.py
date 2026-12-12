@@ -50,7 +50,7 @@ def test_should_not_email_anything_when_no_admins_are_configured():
 
 @override_settings(ADMINS=ALERTAS, DEBUG=False)
 @pytest.mark.django_db
-def test_should_email_admins_when_a_request_fails_with_500(client, monkeypatch):
+def test_should_email_admins_on_500_without_the_session_cookie(client, monkeypatch):
     from cursos import views
 
     def explota(*args, **kwargs):
@@ -58,10 +58,32 @@ def test_should_email_admins_when_a_request_fails_with_500(client, monkeypatch):
 
     monkeypatch.setattr(views.EdicionPublicaView, "get", explota)
     client.raise_request_exception = False
+    client.cookies["sessionid"] = "valor-secreto-de-sesion"
+    client.cookies["csrftoken"] = "valor-secreto-csrf"
+
     respuesta = client.get("/api/v1/publico/ediciones/cualquiera/")
 
     assert respuesta.status_code == 500
-    assert any("se rompió algo" in m.body or "Internal Server Error" in m.subject for m in mail.outbox)
+    assert len(mail.outbox) == 1
+    cuerpo = mail.outbox[0].body
+    assert "se rompió algo" in cuerpo
+    assert "valor-secreto-de-sesion" not in cuerpo
+    assert "valor-secreto-csrf" not in cuerpo
+
+
+@override_settings(ADMINS=ALERTAS, DEBUG=False)
+def test_should_count_as_the_same_error_when_only_ids_or_recipients_change():
+    log = logging.getLogger("inscripciones.emails")
+    for destinatario in ("a@ejemplo.com", "b@ejemplo.com", "c@ejemplo.com"):
+        log.error("No se pudo encolar el email %r para %s", "asunto", destinatario)
+    assert len(mail.outbox) == 1
+
+
+@override_settings(ADMINS=ALERTAS, DEBUG=False)
+def test_should_alert_on_failed_celery_tasks_and_ignore_invalid_hosts():
+    logging.getLogger("celery.app.trace").error("Task pagos.tasks.x raised unexpected: ValueError()")
+    logging.getLogger("django.security.DisallowedHost").error("Invalid HTTP_HOST header: 'malo.com'")
+    assert [m.subject for m in mail.outbox] == ["[Plataforma] ERROR: Task pagos.tasks.x raised unexpected: ValueError()"]
 
 
 # ── Revisión diaria de los backups ────────────────────────────────────────────

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Copia los backups de la base a Google Drive, CIFRADOS con rclone crypt
 # (nombres y contenido: en Drive no se puede leer nada sin la contraseña).
-# Corre en el servicio `backup-drive` (imagen oficial rclone/rclone, sin root,
-# volumen de backups en solo lectura). Ver docs/backups.md.
+# Corre en el servicio `backup-drive` (imagen oficial rclone/rclone, sin root).
+# Lee los backups y solo escribe su estado en estado/drive.txt. Ver docs/backups.md.
 #
 # La configuración de rclone llega por variables de entorno
 # (RCLONE_CONFIG_DRIVE_* y RCLONE_CONFIG_CIFRADO_*, desde .env.backup-drive):

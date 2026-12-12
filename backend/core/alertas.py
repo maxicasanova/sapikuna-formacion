@@ -7,6 +7,7 @@ mismo webhook), el mismo error se avisa como mucho una vez cada 15 minutos.
 import hashlib
 import logging
 import os
+import re
 import time
 
 from django.conf import settings
@@ -14,15 +15,39 @@ from django.core.cache import cache
 from django.core.mail import mail_admins
 from django.utils import timezone
 from django.utils.log import AdminEmailHandler
+from django.views.debug import SafeExceptionReporterFilter
 
 logger = logging.getLogger(__name__)
 
 MINUTOS_ENTRE_AVISOS_IGUALES = 15
 
 
+class FiltroDeReporte(SafeExceptionReporterFilter):
+    """Además de lo que oculta Django, tapa la cookie de sesión y la de CSRF en
+    los reportes de error (un email con `sessionid` permitiría entrar como esa
+    persona durante 14 días)."""
+
+    hidden_settings = re.compile("API|AUTH|TOKEN|KEY|SECRET|PASS|SIGNATURE|HTTP_COOKIE|SESSION|CSRF", flags=re.I)
+
+
+def _firma(record):
+    """Identifica "el mismo error" sin el texto formateado (que trae ids, URLs
+    o emails distintos cada vez): dónde se registró, la plantilla del mensaje y,
+    si hay excepción, su tipo y dónde se lanzó."""
+    partes = [record.name, str(record.levelno), record.pathname, str(record.lineno), str(record.msg)[:200]]
+    if record.exc_info and record.exc_info[0]:
+        tipo, _, traza = record.exc_info
+        partes.append(tipo.__name__)
+        while traza is not None and traza.tb_next is not None:
+            traza = traza.tb_next
+        if traza is not None:
+            partes.append(f"{traza.tb_frame.f_code.co_filename}:{traza.tb_lineno}")
+    return ":".join(partes)
+
+
 class AlertaPorEmailHandler(AdminEmailHandler):
     def emit(self, record):
-        firma = f"{record.name}:{record.levelno}:{record.pathname}:{record.lineno}:{record.getMessage()[:200]}"
+        firma = _firma(record)
         clave = "alerta:" + hashlib.sha256(firma.encode()).hexdigest()
         try:
             if not cache.add(clave, 1, timeout=MINUTOS_ENTRE_AVISOS_IGUALES * 60):
