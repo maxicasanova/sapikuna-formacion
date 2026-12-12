@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { authApi } from "../api/auth";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
@@ -9,7 +9,10 @@ import { PAGE_CONTAINER } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError } from "../utils/formato";
 
 export default function RestablecerContrasena() {
-  const [params] = useSearchParams();
+  // El token viene en el fragmento (#uid=…&token=…): el navegador no lo manda
+  // al servidor, así no queda en logs ni en el Referer.
+  const { hash } = useLocation();
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
   const uid = params.get("uid");
   const token = params.get("token");
   const [password, setPassword] = useState("");

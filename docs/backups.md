@@ -34,21 +34,28 @@ docker compose cp backup:/var/lib/postgresql/dumps/<archivo>.dump ./
 
 ## Probar que un backup sirve (recomendado una vez por mes)
 
-Restaurar en una base **nueva**, nunca sobre la real:
+Restaurar en una base **nueva** (el script se niega a tocar una base que ya tiene tablas):
 
 ```bash
-docker compose exec db psql -U plataforma -d plataforma_db -c "CREATE DATABASE prueba_restauracion"
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" prueba_restauracion'
 docker compose run --rm -e DESTINO=prueba_restauracion backup \
   sh /usr/local/bin/restaurar.sh /var/lib/postgresql/dumps/<archivo>.dump
-docker compose exec db psql -U plataforma -d prueba_restauracion -c "select count(*) from inscripciones_inscripcion"
-docker compose exec db psql -U plataforma -d plataforma_db -c "DROP DATABASE prueba_restauracion"
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d prueba_restauracion -c "select count(*) from inscripciones_inscripcion"'
+docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" prueba_restauracion'
 ```
 
 ## Restaurar de verdad (emergencia)
 
 1. Frenar lo que escribe en la base: `docker compose stop backend worker beat`.
-2. Hacer un backup del estado actual por las dudas (comando de arriba).
-3. Restaurar: `docker compose run --rm -e DESTINO=plataforma_db backup sh /usr/local/bin/restaurar.sh /var/lib/postgresql/dumps/<archivo>.dump`
-4. Levantar todo: `docker compose up -d`.
+2. Hacer un backup del estado actual por las dudas: `docker compose exec -e BACKUP_UNA_VEZ=1 backup sh /usr/local/bin/backup.sh`.
+3. Restaurar reemplazando todo (borra el schema entero y restaura en una sola transacción; si algo falla, corta):
+   `docker compose run --rm -e DESTINO=<POSTGRES_DB de tu .env> -e REEMPLAZAR=1 backup sh /usr/local/bin/restaurar.sh /var/lib/postgresql/dumps/<archivo>.dump`
+4. Levantar todo: `docker compose up -d` (el backend aplica solo las migraciones que falten).
 
 Los pagos de Mercado Pago que entraron después del backup restaurado no se pierden: están en Mercado Pago y se pueden reconciliar con el número de operación.
+
+## Detalles
+
+- Si el servidor o el contenedor se reinician, no se repite el backup si ya hay uno de las últimas 20 horas.
+- Si un backup falla (por ejemplo, la base caída), reintenta a la hora.
+- La imagen de Postgres declara un volumen interno (`/var/lib/postgresql/data`) que el servicio `backup` no usa; cada contenedor nuevo deja uno vacío. Se limpian con `docker volume prune`.

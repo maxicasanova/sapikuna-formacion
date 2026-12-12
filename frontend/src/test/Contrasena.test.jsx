@@ -29,7 +29,7 @@ describe("Recuperar contraseña", () => {
     const user = userEvent.setup();
     authApi.restablecerContrasena.mockResolvedValue({ data: {} });
     render(
-      <MemoryRouter initialEntries={["/restablecer-contrasena?uid=Mw&token=abc-123"]}>
+      <MemoryRouter initialEntries={["/restablecer-contrasena#uid=Mw&token=abc-123"]}>
         <RestablecerContrasena />
       </MemoryRouter>
     );
@@ -45,7 +45,7 @@ describe("Recuperar contraseña", () => {
   it("test_should_not_send_when_passwords_do_not_match", async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={["/restablecer-contrasena?uid=Mw&token=abc"]}>
+      <MemoryRouter initialEntries={["/restablecer-contrasena#uid=Mw&token=abc"]}>
         <RestablecerContrasena />
       </MemoryRouter>
     );
@@ -62,7 +62,7 @@ describe("Recuperar contraseña", () => {
     const user = userEvent.setup();
     authApi.restablecerContrasena.mockRejectedValue({ response: { data: { code: "link_invalido", detail: "El link venció" } } });
     render(
-      <MemoryRouter initialEntries={["/restablecer-contrasena?uid=Mw&token=viejo"]}>
+      <MemoryRouter initialEntries={["/restablecer-contrasena#uid=Mw&token=viejo"]}>
         <RestablecerContrasena />
       </MemoryRouter>
     );

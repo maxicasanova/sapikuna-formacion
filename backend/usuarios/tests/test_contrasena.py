@@ -20,6 +20,7 @@ def limpiar_limites():
 
 def _link(email):
     cuerpo = next(m.body for m in mail.outbox if m.to == [email])
+    assert "/restablecer-contrasena#uid=" in cuerpo  # token en el fragmento, no en la query
     uid, token = re.search(r"uid=([^&\s]+)&token=([^\s]+)", cuerpo).groups()
     return uid, token
 
@@ -94,3 +95,69 @@ def test_should_require_csrf_like_the_browser(csrf_client):
 def test_should_limit_requests_per_ip(api_client):
     estados = [api_client.post(OLVIDE, {"email": f"p{i}@ejemplo.com"}, format="json").status_code for i in range(11)]
     assert estados[:10] == [200] * 10 and estados[10] == 429
+
+
+@pytest.mark.django_db
+def test_should_log_out_other_sessions_after_resetting(api_client):
+    from rest_framework.test import APIClient
+
+    usuario = UsuarioFactory(email="rosa@ejemplo.com")
+    otra_sesion = APIClient()
+    otra_sesion.post(LOGIN, {"email": usuario.email, "password": "clave-de-prueba-123"}, format="json")
+    assert otra_sesion.get("/api/v1/auth/me/").status_code == 200
+
+    api_client.post(OLVIDE, {"email": "rosa@ejemplo.com"}, format="json")
+    uid, token = _link("rosa@ejemplo.com")
+    api_client.post(RESTABLECER, {"uid": uid, "token": token, "password": "telar-nuevo-2027"}, format="json")
+
+    assert otra_sesion.get("/api/v1/auth/me/").status_code in (401, 403)
+
+
+@pytest.mark.django_db
+def test_should_invalidate_the_link_after_logging_in(api_client):
+    usuario = UsuarioFactory(email="rosa@ejemplo.com")
+    api_client.post(OLVIDE, {"email": "rosa@ejemplo.com"}, format="json")
+    uid, token = _link("rosa@ejemplo.com")
+
+    api_client.post(LOGIN, {"email": usuario.email, "password": "clave-de-prueba-123"}, format="json")
+    respuesta = api_client.post(RESTABLECER, {"uid": uid, "token": token, "password": "telar-nuevo-2027"}, format="json")
+
+    assert respuesta.status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_reject_an_unknown_but_well_formed_uid(api_client):
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    respuesta = api_client.post(
+        RESTABLECER, {"uid": urlsafe_base64_encode(force_bytes(999999)), "token": "x-y", "password": "telar-nuevo-2027"}, format="json"
+    )
+    assert respuesta.status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_not_send_a_link_to_an_account_without_usable_password(api_client):
+    usuario = UsuarioFactory(email="sin-clave@ejemplo.com")
+    usuario.set_unusable_password()
+    usuario.save()
+    api_client.post(OLVIDE, {"email": "sin-clave@ejemplo.com"}, format="json")
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_send_at_most_three_links_per_hour_to_the_same_email(api_client):
+    UsuarioFactory(email="rosa@ejemplo.com")
+    for _ in range(5):
+        assert api_client.post(OLVIDE, {"email": "rosa@ejemplo.com"}, format="json").status_code == 200
+    assert len(mail.outbox) == 3
+
+
+@pytest.mark.django_db
+def test_should_answer_the_same_even_when_the_queue_is_down(api_client):
+    from unittest import mock
+
+    UsuarioFactory(email="rosa@ejemplo.com")
+    with mock.patch("usuarios.tasks.mandar_link_restablecimiento.delay", side_effect=ConnectionError("redis caído")):
+        respuesta = api_client.post(OLVIDE, {"email": "rosa@ejemplo.com"}, format="json")
+    assert respuesta.status_code == 200
