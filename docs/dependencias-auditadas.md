@@ -47,3 +47,15 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 ---
 
 **Nota sobre el paso `pip-audit` del CI:** audita también las dependencias transitivas que no están fijadas, así que el CI puede ponerse en rojo sin ningún cambio en el repo cuando se publica un CVE nuevo. Es a propósito: se resuelve con una actualización auditada con este mismo procedimiento.
+
+## pillow 13.0.0 — 2026-12-12
+- **Tipo**: Python
+- **Resultado auditoría CVE**: verificada con pip-audit en el CI (`requirements/base.txt`). Los CVE de 2026 (FITS, PSD, fuentes, McIdas, PDF) están corregidos en la 12.3.0 o antes.
+- **Herramienta usada**: pip-audit (CI)
+- **Antigüedad de la versión**: publicada el 2026-10-16 (~2 meses)
+- **Repo verificado**: sí — https://github.com/python-pillow/Pillow (organización oficial, releases trimestrales con notas)
+- **Changelog presente**: sí — https://pillow.readthedocs.io/en/stable/releasenotes/
+- **Lockfile con hashes**: pendiente (igual que el resto de `requirements/`)
+- **Decisión**: instalado, con OK explícito del usuario
+- **Motivo de instalación**: validar y volver a codificar las fotos y el material subidos desde el panel. Elimina metadatos y cualquier contenido escondido.
+- **Reducción de superficie**: `Image.open(..., formats=["JPEG", "PNG", "WEBP"])`, así nunca se usan los parsers de PSD, FITS, PDF, fuentes, etc. Tiene un tope de píxeles y las advertencias de "decompression bomb" se tratan como error.

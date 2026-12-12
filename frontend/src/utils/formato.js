@@ -109,3 +109,10 @@ export function diaYHora(instanteIso) {
   );
   return `${partes.weekday} ${partes.day}/${partes.month} · ${partes.hour}:${partes.minute}`;
 }
+
+/** 1536000 → "1,5 MB" */
+export function tamanioLegible(bytes) {
+  if (bytes == null) return "";
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString("es-AR", { maximumFractionDigits: 1 })} MB`;
+}
