@@ -10,6 +10,7 @@
 #
 # Variables propias: BACKUP_DIR (default /var/lib/postgresql/dumps),
 # DRIVE_DIAS_RETENCION (default 90), DRIVE_INTERVALO_SEGUNDOS (default 21600)
+# DRIVE_MINIMO_ARCHIVOS (default 7: la retención nunca deja menos en Drive)
 # y DRIVE_UNA_VEZ=1 para correr una vez y salir (CI o una copia a mano).
 set -u
 
@@ -24,20 +25,42 @@ if [ -z "${RCLONE_CONFIG_DRIVE_TYPE:-}" ] || [ -z "${RCLONE_CONFIG_CIFRADO_PASSW
   while true; do sleep 86400; done
 fi
 
+MINIMO_EN_DRIVE="${DRIVE_MINIMO_ARCHIVOS:-7}"
+REGISTRO=/tmp/rclone-ultimo.log
+
+# Corre rclone, muestra su salida con el prefijo [drive] y devuelve SU código
+# de salida (en una tubería `rclone | sed` el código sería el de sed: un
+# error de rclone pasaría como OK).
+correr() {
+  rclone "$@" > "$REGISTRO" 2>&1
+  codigo=$?
+  sed 's/^/[drive] /' "$REGISTRO"
+  return $codigo
+}
+
 copiar() {
   # Solo backups terminados (*.dump), nunca temporales. --ignore-existing:
   # un backup ya subido no se vuelve a subir ni se pisa.
-  if ! rclone copy "$DIR" cifrado: --include "*.dump" --ignore-existing --stats-one-line -v 2>&1 | sed 's/^/[drive] /'; then
-    echo "[drive] ERROR: falló la copia a Drive." >&2
+  if ! correr copy "$DIR" cifrado: --include "*.dump" --ignore-existing --stats-one-line -v; then
+    echo "[drive] ERROR: falló la copia a Drive (¿token vencido o revocado? ver docs/backups.md)." >&2
     return 1
   fi
-  # Verifica que todo lo local esté en Drive (tamaño; crypt no tiene hashes).
-  if ! rclone check "$DIR" cifrado: --include "*.dump" --one-way --size-only 2>&1 | sed 's/^/[drive] /'; then
-    echo "[drive] ERROR: hay backups locales que no están en Drive." >&2
+  # Verifica el contenido de cada archivo contra lo subido (cryptcheck compara
+  # los hashes de los datos cifrados), no solo el tamaño.
+  if ! correr cryptcheck "$DIR" cifrado: --include "*.dump" --one-way; then
+    echo "[drive] ERROR: hay backups locales que no están bien en Drive." >&2
     return 1
   fi
-  # En Drive se guardan más días que en el servidor.
-  rclone delete cifrado: --min-age "${RETENCION}d" -v 2>&1 | sed 's/^/[drive] /'
+  # Retención en Drive: solo si hay un backup local reciente (si backup.sh
+  # viene fallando, no se vacía Drive) y nunca por debajo de un mínimo de archivos.
+  reciente="$(find "$DIR" -name "*.dump" -type f -mmin -2880 | head -n 1)"
+  en_drive="$(rclone lsf cifrado: --include "*.dump" --files-only 2>/dev/null | wc -l)"
+  if [ -n "$reciente" ] && [ "$en_drive" -gt "$MINIMO_EN_DRIVE" ]; then
+    correr delete cifrado: --include "*.dump" --min-age "${RETENCION}d" -v || \
+      echo "[drive] ERROR: no se pudo aplicar la retención en Drive." >&2
+  else
+    echo "[drive] retención en Drive salteada (sin backup local de < 48 h o con $en_drive archivos)."
+  fi
   echo "[drive] OK: backups copiados y verificados ($(date -u +%Y-%m-%dT%H:%MZ))."
   return 0
 }

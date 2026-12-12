@@ -116,6 +116,12 @@ jobs:
           $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/descifrado:/salida rclone/rclone:1.76.0 copy "cifrado:$nombre" /salida
           $PG --user 70:70 $SCRIPTS -v /tmp/descifrado:/salida:ro postgres:16-alpine \
             sh -c "cmp /var/lib/postgresql/dumps/$nombre /salida/$nombre && echo 'descifrado idéntico al original'"
+          # Si rclone falla, el script tiene que fallar (nunca decir OK).
+          FALLA="-e RCLONE_CONFIG_DRIVE_TYPE=local -e RCLONE_CONFIG_CIFRADO_TYPE=crypt -e RCLONE_CONFIG_CIFRADO_REMOTE=drive:/sys/no-escribible -e RCLONE_CONFIG_CIFRADO_PASSWORD=$clave -e RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"
+          if $RCLONE $FALLA -e DRIVE_UNA_VEZ=1 -v backups-ci:/var/lib/postgresql:ro \
+              -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh; then
+            echo "copia-drive.sh dijo OK aunque rclone falló"; exit 1
+          fi
           # Sin configuración, el servicio no copia nada y lo dice.
           $RCLONE -e DRIVE_UNA_VEZ=1 -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh \
             && { echo "sin configuración no debería salir OK"; exit 1; } || true

@@ -91,10 +91,11 @@ services:
         condition: service_healthy
     command: ["sh", "/usr/local/bin/backup.sh"]
 
-  # Copia diaria de los backups a Google Drive, cifrada (infra/backup/copia-drive.sh,
+  # Copia de los backups a Google Drive cada 6 horas, cifrada (infra/backup/copia-drive.sh,
   # docs/backups.md). Imagen oficial de rclone, versión fija y auditada
   # (docs/dependencias-auditadas.md), sin root y con los backups en solo lectura.
   # Credenciales solo en .env.backup-drive (no lo ven backend ni worker).
+  # El env_file con `required: false` necesita Docker Compose 2.24 o más nuevo.
   backup-drive:
     image: rclone/rclone:1.76.0
     restart: unless-stopped
