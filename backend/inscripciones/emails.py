@@ -126,3 +126,42 @@ def nueva_inscripcion_confirmada(inscripcion, pago):
         f"confirmó su inscripción a {inscripcion.edicion.curso.nombre} · {inscripcion.edicion.nombre} "
         f"con el plan «{inscripcion.plan.nombre}». Pagó {pago.moneda} {formato_monto(pago.monto)}.",
     )
+
+
+def _contexto_cuota(inscripcion, pago):
+    return {
+        "pago": pago,
+        "monto": f"{pago.moneda} {formato_monto(pago.monto)}",
+        "vence": pago.vencimiento.strftime("%d/%m/%Y") if pago.vencimiento else "",
+        "url_pagar": f"{settings.FRONTEND_URL}/mis-inscripciones",
+    }
+
+
+def recordatorio_cuota(inscripcion, pago):
+    """Aviso unos días antes del vencimiento de una cuota."""
+    _a_la_alumna(
+        inscripcion,
+        f"tu cuota {pago.numero_cuota} vence el {pago.vencimiento:%d/%m}",
+        "recordatorio_cuota",
+        **_contexto_cuota(inscripcion, pago),
+    )
+
+
+def cuota_vencida(inscripcion, pago):
+    """Aviso al día siguiente del vencimiento si la cuota sigue impaga."""
+    _a_la_alumna(
+        inscripcion,
+        f"tu cuota {pago.numero_cuota} está vencida",
+        "cuota_vencida",
+        **_contexto_cuota(inscripcion, pago),
+    )
+
+
+def cuota_acreditada(inscripcion, pago):
+    """Constancia cuando Mercado Pago acredita una cuota."""
+    _a_la_alumna(
+        inscripcion,
+        f"recibimos el pago de tu cuota {pago.numero_cuota}",
+        "cuota_acreditada",
+        **_contexto_cuota(inscripcion, pago),
+    )

@@ -148,10 +148,17 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+from celery.schedules import crontab  # noqa: E402
+
 CELERY_BEAT_SCHEDULE = {
     "expirar-reservas-vencidas": {
         "task": "pagos.tasks.expirar_reservas_vencidas",
         "schedule": 300.0,  # cada 5 minutos
+    },
+    "recordar-vencimientos-de-cuotas": {
+        "task": "pagos.tasks.recordar_vencimientos_de_cuotas",
+        # Todos los días a las 10 (hora de Argentina, CELERY_TIMEZONE).
+        "schedule": crontab(hour=10, minute=0),
     },
 }
 

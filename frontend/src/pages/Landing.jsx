@@ -17,7 +17,7 @@ const CREDENCIALES = [
 
 const MODALIDADES = [
   ["Encuentros presenciales", "Seminarios intensivos de taller en San Miguel de Tucumán, para trabajar en el telar con acompañamiento directo."],
-  ["Clases sincrónicas virtuales", "Clases teóricas en vivo por videollamada. Quedan grabadas en tu campus para verlas cuando quieras."],
+  ["Clases sincrónicas virtuales", "Clases teóricas en vivo por videollamada. Quedan grabadas para verlas cuando quieras."],
   ["Seguimiento asincrónico", "Tutorías, material y entregas de tus muestrarios desde la plataforma, con devolución de las docentes."],
 ];
 

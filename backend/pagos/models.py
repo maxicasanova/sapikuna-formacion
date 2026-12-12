@@ -32,6 +32,9 @@ class Pago(models.Model):
     # URL de Checkout Pro de la preferencia vigente (se regenera al reintentar).
     mp_checkout_url = models.URLField(max_length=500, blank=True)
     aprobado_en = models.DateTimeField(null=True, blank=True)
+    # Avisos por email de una cuota (idempotencia de la tarea diaria).
+    recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
+    aviso_vencida_enviado_en = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

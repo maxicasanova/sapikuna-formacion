@@ -53,7 +53,7 @@ function Confirmada({ inscripcion, usuario }) {
         <h2 className="font-display font-semibold text-xl">Qué sigue</h2>
         <ol className="pl-5 text-tinta-media leading-relaxed space-y-1">
           <li>Antes del inicio te enviamos el calendario de encuentros presenciales y clases virtuales.</li>
-          <li>Vas a encontrar el material de cada módulo y las grabaciones en tu campus.</li>
+          <li>Las cuotas se pagan desde "Mis inscripciones"; te avisamos por email antes de cada vencimiento.</li>
           <li>Si tenés dudas, escribinos o respondé el email de confirmación.</li>
         </ol>
       </div>

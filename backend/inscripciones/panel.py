@@ -43,6 +43,13 @@ def resumen_edicion(edicion, ahora=None):
         "lista_espera": inscripciones.filter(estado=Inscripcion.Estado.LISTA_ESPERA).count(),
         "vencidas": inscripciones.filter(estado=Inscripcion.Estado.VENCIDA).count(),
         "canceladas": inscripciones.filter(estado=Inscripcion.Estado.CANCELADA).count(),
+        "cuotas_vencidas": Pago.objects.filter(
+            inscripcion__edicion=edicion,
+            inscripcion__estado=Inscripcion.Estado.CONFIRMADA,
+            concepto=Pago.Concepto.CUOTA,
+            estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO],
+            vencimiento__lt=timezone.localdate(),
+        ).count(),
         # Montos como texto exacto (nunca float), igual que el resto de la API.
         "recaudado": [{"moneda": r["moneda"], "total": f"{r['total']:.2f}"} for r in recaudado],
     }
@@ -149,7 +156,9 @@ def cancelar_inscripcion(inscripcion, *, usuario, ahora=None):
         inscripcion.cancelada_en = ahora
         inscripcion.cancelada_por = usuario
         inscripcion.save(update_fields=["estado", "cancelada_en", "cancelada_por", "updated_at"])
-        Pago.objects.filter(inscripcion=inscripcion, estado=Pago.Estado.PENDIENTE).update(
+        Pago.objects.filter(
+            inscripcion=inscripcion, estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO]
+        ).update(
             estado=Pago.Estado.CANCELADO, updated_at=ahora
         )
     return inscripcion
