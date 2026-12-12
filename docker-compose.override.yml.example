@@ -1,0 +1,34 @@
+# Solo para desarrollo: copiar a docker-compose.override.yml (está en .gitignore).
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+# Docker Compose lo combina solo con docker-compose.yml al hacer `docker compose up`.
+#
+# - Monta el código del backend para recargar en caliente.
+# - Cambia el frontend de producción (nginx) por el dev server de Vite.
+#
+# En Linux, si tu usuario no es el uid 1000, exportá UID antes de levantar
+# (`export UID`) para que el contenedor pueda escribir en la carpeta montada.
+services:
+  backend:
+    user: "${UID:-1000}"
+    volumes:
+      - ./backend:/app
+
+  worker:
+    user: "${UID:-1000}"
+    volumes:
+      - ./backend:/app
+
+  beat:
+    user: "${UID:-1000}"
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    ports: !override
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
