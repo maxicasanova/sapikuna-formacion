@@ -29,6 +29,15 @@ class Inscripcion(models.Model):
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE_PAGO)
     reserva_vence_en = models.DateTimeField(null=True, blank=True)
     confirmada_en = models.DateTimeField(null=True, blank=True)
+    # Auditoría de la cancelación desde el panel: quién y cuándo.
+    cancelada_en = models.DateTimeField(null=True, blank=True)
+    cancelada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="inscripciones_canceladas",
+    )
 
     documento = models.CharField(max_length=30)
     telefono = models.CharField(max_length=30)
