@@ -35,7 +35,7 @@ def _datos(plan):
 def test_should_email_payment_link_and_deadline_when_place_is_reserved(
     alumna_client, alumna, django_capture_on_commit_callbacks
 ):
-    plan = PlanPagoFactory(edicion__curso__escuela__nombre="Sapikuna")
+    plan = PlanPagoFactory(edicion__curso__escuela__nombre="Sapikuna — Taller & Estudio")
     ConfiguracionMercadoPago.objects.create(
         escuela=plan.edicion.curso.escuela, public_key="pk", access_token="tok", webhook_secret="s"
     )
@@ -48,7 +48,9 @@ def test_should_email_payment_link_and_deadline_when_place_is_reserved(
     assert len(mail.outbox) == 1
     email = mail.outbox[0]
     assert email.to == [alumna.email]
-    assert email.subject.startswith("Sapikuna:")
+    assert email.subject.startswith("Sapikuna — Taller & Estudio:")
+    assert "Sapikuna — Taller & Estudio" in email.body  # texto plano: sin &amp;
+    assert "(hora de Argentina)" in email.body
     assert "https://mp.test/pref-1" in email.body
     assert "reservado hasta el" in email.body
     assert email.reply_to == [plan.edicion.curso.escuela.email_contacto]
@@ -149,3 +151,32 @@ def test_should_not_send_email_when_transaction_is_rolled_back(django_capture_on
 
     assert callbacks == []
     assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_create_enrollment_even_when_email_queue_is_down(alumna_client, django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+
+    with mock.patch("inscripciones.emails.enviar_email.delay", side_effect=ConnectionError("redis caído")):
+        with django_capture_on_commit_callbacks(execute=True):
+            respuesta = alumna_client.post(URL, _datos(plan), format="json")
+
+    assert respuesta.status_code == 201
+    assert Inscripcion.objects.filter(pk=respuesta.json()["id"]).exists()
+
+
+@pytest.mark.django_db
+def test_should_confirm_payment_even_when_email_queue_is_down(django_capture_on_commit_callbacks):
+    inscripcion = InscripcionFactory(
+        estado=Inscripcion.Estado.PENDIENTE_PAGO, reserva_vence_en=timezone.now() + timedelta(hours=1)
+    )
+    pago = crear_pago_inicial(inscripcion)
+    pago_mp = {"status": "approved", "transaction_amount": float(pago.monto), "currency_id": pago.moneda}
+
+    with mock.patch("inscripciones.emails.enviar_email.delay", side_effect=ConnectionError("redis caído")):
+        with django_capture_on_commit_callbacks(execute=True):
+            resultado = aprobar_pago(pago, pago_mp, mp_payment_id="1")
+
+    assert resultado == "confirmada"
+    inscripcion.refresh_from_db()
+    assert inscripcion.estado == Inscripcion.Estado.CONFIRMADA

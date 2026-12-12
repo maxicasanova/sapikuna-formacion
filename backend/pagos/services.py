@@ -11,6 +11,7 @@ from cursos.models import Edicion, PlanPago
 from cursos.services import hay_lugar, monto_primer_pago
 
 from inscripciones import emails
+from inscripciones.emails import formato_monto
 
 from . import mercadopago_client
 from .models import ConfiguracionMercadoPago, Pago
@@ -270,8 +271,8 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
             emails.a_la_escuela(
                 inscripcion,
                 "Pago con monto distinto al esperado",
-                f"Mercado Pago aprobó {moneda_mp} {monto_mp} para el pago #{pago.pk} "
-                f"(esperado {pago.moneda} {pago.monto}). No se confirmó: revisalo en Mercado Pago "
+                f"Mercado Pago aprobó {moneda_mp} {formato_monto(monto_mp) if monto_mp is not None else '(sin monto)'} "
+                f"para el pago #{pago.pk} (esperado {pago.moneda} {formato_monto(pago.monto)}). No se confirmó: revisalo en Mercado Pago "
                 f"(operación {mp_payment_id}).",
             )
             return "no confirmado: monto distinto"

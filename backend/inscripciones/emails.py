@@ -4,6 +4,8 @@ rioplatense, con el nombre y el contacto de la escuela.
 Cada función arma el mensaje y lo encola en Celery recién cuando la transacción
 confirma (on_commit): un email nunca sale por algo que después se revierte.
 """
+import logging
+
 from django.conf import settings
 from django.db import transaction
 from django.template.loader import render_to_string
@@ -11,6 +13,8 @@ from django.utils import timezone
 from django.utils.formats import number_format
 
 from core.tasks import enviar_email
+
+logger = logging.getLogger(__name__)
 
 
 def _contexto(inscripcion, **extra):
@@ -31,9 +35,16 @@ def _contexto(inscripcion, **extra):
 
 def _encolar(asunto, plantilla, contexto, destinatarios, responder_a=None):
     cuerpo = render_to_string(f"emails/{plantilla}.txt", contexto)
-    transaction.on_commit(
-        lambda: enviar_email.delay(asunto, cuerpo, destinatarios, responder_a)
-    )
+
+    def encolar():
+        try:
+            enviar_email.delay(asunto, cuerpo, destinatarios, responder_a)
+        except Exception:
+            # Redis caído: el email se pierde, pero nunca una inscripción o un
+            # webhook de pago (que respondería 500 y no volvería a avisar).
+            logger.exception("No se pudo encolar el email %r para %s", asunto, destinatarios)
+
+    transaction.on_commit(encolar, robust=True)
 
 
 def _a_la_alumna(inscripcion, asunto, plantilla, **extra):
@@ -53,7 +64,8 @@ def formato_monto(monto):
 
 
 def _hora_local(momento):
-    return timezone.localtime(momento).strftime("%d/%m/%Y a las %H:%M") if momento else ""
+    # La escuela también inscribe desde el exterior: aclarar la zona horaria.
+    return timezone.localtime(momento).strftime("%d/%m/%Y a las %H:%M (hora de Argentina)") if momento else ""
 
 
 def inscripcion_pendiente_de_pago(inscripcion, url_pago):

@@ -32,3 +32,7 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Changelog presente**: sí — release notes de la serie 3.16–3.18.
 - **Lockfile con hashes**: pendiente.
 - **Decisión**: instalado, con OK del usuario (2026-12-11).
+
+---
+
+**Nota sobre el paso `pip-audit` del CI:** audita también las dependencias transitivas que no están fijadas, así que el CI puede ponerse en rojo sin ningún cambio en el repo cuando se publica un CVE nuevo. Es a propósito: se resuelve con una actualización auditada con este mismo procedimiento.
