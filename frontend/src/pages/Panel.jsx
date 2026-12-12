@@ -3,6 +3,7 @@ import { panelApi } from "../api/panel";
 import { publicoApi } from "../api/publico";
 import Badge from "../components/Badge";
 import Encabezado from "../components/Encabezado";
+import PiePagina from "../components/PiePagina";
 import FichaInscripcion from "../components/panel/FichaInscripcion";
 import TarjetasResumen from "../components/panel/TarjetasResumen";
 import { EDICION_DESTACADA } from "../config/sitio";
@@ -232,6 +233,7 @@ export default function Panel() {
           onActualizada={alActualizar}
         />
       )}
+      <PiePagina />
     </div>
   );
 }

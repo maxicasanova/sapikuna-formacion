@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
+import PiePagina from "../components/PiePagina";
 import { EDICION_DESTACADA } from "../config/sitio";
 import { useAuth } from "../context/AuthContext";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
@@ -60,6 +61,7 @@ export default function Ingresar() {
           </p>
         </form>
       </div>
+      <PiePagina />
     </div>
   );
 }

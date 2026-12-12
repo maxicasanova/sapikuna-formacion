@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { inscripcionesApi } from "../api/inscripciones";
 import Badge from "../components/Badge";
 import Encabezado from "../components/Encabezado";
+import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
@@ -70,6 +71,7 @@ export default function MisInscripciones() {
         <h1 className="font-display font-bold text-3xl mt-0 mb-6">Mis inscripciones</h1>
         {contenido}
       </div>
+      <PiePagina />
     </div>
   );
 }

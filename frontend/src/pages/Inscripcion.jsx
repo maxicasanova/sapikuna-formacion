@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { inscripcionesApi } from "../api/inscripciones";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
+import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
@@ -256,7 +257,11 @@ export default function Inscripcion() {
               )}
               <label className="flex gap-2 items-start text-sm">
                 <input type="checkbox" className="mt-1" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
-                <span>Acepto los términos de la inscripción y la política de privacidad.</span>
+                <span>
+                  Acepto los{" "}
+                  <Link to="/terminos" target="_blank" rel="noopener">términos de la inscripción</Link> y la{" "}
+                  <Link to="/privacidad" target="_blank" rel="noopener">política de privacidad</Link>.
+                </span>
               </label>
               {errorGeneral === "inscripcion_existente" ? (
                 <p className="m-0 text-sm text-cochinilla" role="alert">
@@ -277,6 +282,7 @@ export default function Inscripcion() {
           </form>
         )}
       </div>
+      <PiePagina />
     </div>
   );
 }

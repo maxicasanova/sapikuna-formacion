@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { inscripcionesApi } from "../api/inscripciones";
 import Encabezado from "../components/Encabezado";
+import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
 import { useInscripcionConEspera } from "../hooks/useInscripcionConEspera";
 import { CLASES_BOTON_PRINCIPAL, CLASES_BOTON_SECUNDARIO } from "../styles/botones";
@@ -173,6 +174,7 @@ export default function Resultado() {
       <div className={`${PAGE_CONTAINER} py-12`}>
         <div className="max-w-2xl mx-auto">{contenido}</div>
       </div>
+      <PiePagina />
     </div>
   );
 }
