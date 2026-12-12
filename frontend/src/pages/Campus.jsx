@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { campusEscuelaApi } from "../api/campus";
-import { publicoApi } from "../api/publico";
 import FormClase from "../components/campus/FormClase";
 import ModuloMaterial from "../components/campus/ModuloMaterial";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import Seccion from "../components/configuracion/Seccion";
 import { CLASES_INPUT } from "../components/Campo";
-import { EDICION_DESTACADA } from "../config/sitio";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { diaYHora, mensajeDeError } from "../utils/formato";
 
 /** Gestión de "Mi formación" (permiso puede_gestionar_campus): clases, módulos y material. */
 export default function Campus() {
-  const [edicion, setEdicion] = useState(null);
+  const [ediciones, setEdiciones] = useState([]);
+  const [edicionId, setEdicionId] = useState(null);
   const [clases, setClases] = useState([]);
   const [modulos, setModulos] = useState([]);
   const [materiales, setMateriales] = useState([]);
@@ -22,11 +21,19 @@ export default function Campus() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    publicoApi
-      .edicion(EDICION_DESTACADA)
-      .then(({ data }) => setEdicion(data))
-      .catch((e) => setError(mensajeDeError(e, "No encontramos la cohorte.")));
+    campusEscuelaApi
+      .ediciones()
+      .then(({ data }) => {
+        setEdiciones(data);
+        // Arranca en la cohorte en curso o la próxima; si no hay, la más reciente.
+        const hoy = new Date().toISOString().slice(0, 10);
+        const vigentes = data.filter((e) => e.fecha_fin >= hoy).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio));
+        setEdicionId((vigentes[0] ?? data[0])?.id ?? null);
+      })
+      .catch((e) => setError(mensajeDeError(e, "No pudimos cargar las cohortes.")));
   }, []);
+
+  const edicion = ediciones.find((e) => e.id === edicionId) ?? null;
 
   const cargar = useCallback(async () => {
     if (!edicion) return;
@@ -49,6 +56,14 @@ export default function Campus() {
     cargar();
   }, [cargar]);
 
+  function setEditandoCohorte(id) {
+    setEditando(null);
+    setClases([]);
+    setModulos([]);
+    setMateriales([]);
+    setEdicionId(id);
+  }
+
   async function agregarModulo(e) {
     e.preventDefault();
     try {
@@ -65,9 +80,18 @@ export default function Campus() {
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-6 flex-1`}>
         <div>
-          {edicion && <span className="text-sm text-tinta-suave">{edicion.curso.nombre} · {edicion.nombre}</span>}
           <h1 className="font-display font-bold text-3xl m-0">Clases y material</h1>
         </div>
+        {ediciones.length > 0 && (
+          <label className="flex flex-col gap-1.5 text-sm font-medium max-w-md">
+            Cohorte
+            <select className={CLASES_INPUT} value={edicionId ?? ""} onChange={(e) => setEditandoCohorte(Number(e.target.value))}>
+              {ediciones.map((e) => (
+                <option key={e.id} value={e.id}>{e.curso} · {e.nombre}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {error && <p className="m-0 text-cochinilla" role="alert">{error}</p>}
 
         <Seccion

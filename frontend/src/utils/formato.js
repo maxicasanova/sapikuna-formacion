@@ -97,10 +97,15 @@ export function desdeInputLocal(valor) {
   return valor ? `${valor}:00-03:00` : null;
 }
 
-/** "jueves 10/04 · 18:00" en hora de Argentina. */
+/** "jueves 10/04 · 18:00" en hora de Argentina (armado por partes: el
+ * separador de fecha de Intl cambia entre versiones de ICU). */
 export function diaYHora(instanteIso) {
-  const fecha = new Date(instanteIso);
-  const dia = new Intl.DateTimeFormat("es-AR", { timeZone: ZONA, weekday: "long", day: "2-digit", month: "2-digit" }).format(fecha);
-  const hora = new Intl.DateTimeFormat("es-AR", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false }).format(fecha);
-  return `${dia.replace(",", "")} · ${hora}`;
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("es-AR", {
+      timeZone: ZONA, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    })
+      .formatToParts(new Date(instanteIso))
+      .map((p) => [p.type, p.value])
+  );
+  return `${partes.weekday} ${partes.day}/${partes.month} · ${partes.hour}:${partes.minute}`;
 }

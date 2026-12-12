@@ -14,7 +14,7 @@ from .models import Clase, Modulo
 logger = logging.getLogger(__name__)
 
 # Cambios de una clase que justifican avisar a las inscriptas.
-CAMPOS_QUE_AVISAN = {"inicio", "duracion_minutos", "tipo", "lugar", "cancelada"}
+CAMPOS_QUE_AVISAN = {"inicio", "duracion_minutos", "tipo", "lugar", "link_reunion", "cancelada"}
 
 
 def _hora(momento):
@@ -47,7 +47,7 @@ def avisar_cambio_de_clase(clase, accion, antes=None):
         "clase": clase,
         "accion": accion,
         "cuando": _hora(clase.inicio),
-        "cuando_antes": _hora(antes["inicio"]) if antes and antes.get("inicio") and antes["inicio"] != clase.inicio else "",
+        "cuando_antes": _hora(antes["inicio"]) if antes and antes.get("inicio") and _distinto("inicio", antes["inicio"], clase.inicio) else "",
         "edicion": edicion,
         "curso": edicion.curso,
         "escuela": escuela,
@@ -82,9 +82,15 @@ def crear_clase(datos, *, avisar=False):
     return clase
 
 
+def _distinto(campo, antes, despues):
+    if campo == "inicio":  # el panel trabaja al minuto
+        return antes.replace(second=0, microsecond=0) != despues.replace(second=0, microsecond=0)
+    return antes != despues
+
+
 def actualizar_clase(clase, datos, *, avisar=True):
     """Guarda los cambios y, si cambió algo que afecta a las alumnas (día, hora,
-    duración, modalidad, lugar o suspensión), les avisa por email."""
+    duración, modalidad, lugar, link de la reunión o suspensión), les avisa por email."""
     with transaction.atomic():
         clase = Clase.objects.select_for_update().select_related("edicion__curso__escuela").get(pk=clase.pk)
         if "edicion" in datos and datos["edicion"] != clase.edicion:
@@ -94,7 +100,7 @@ def actualizar_clase(clase, datos, *, avisar=True):
         for campo, valor in datos.items():
             setattr(clase, campo, valor)
         clase.save()
-        cambios = {campo for campo in CAMPOS_QUE_AVISAN if antes[campo] != getattr(clase, campo)}
+        cambios = {campo for campo in CAMPOS_QUE_AVISAN if _distinto(campo, antes[campo], getattr(clase, campo))}
         enviados = 0
         if avisar and cambios:
             if "cancelada" in cambios:

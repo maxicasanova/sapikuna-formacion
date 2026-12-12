@@ -22,7 +22,7 @@ export default function FormClase({ clase, edicionId, modulos, onCerrar, onGuard
   });
   const [avisar, setAvisar] = useState(!!clase);
   const { enviando, errores, error, guardado, guardar } = useGuardar();
-  const [resultado, setResultado] = useState(null);
+  const [resultado, setResultado] = useState(null); // {enviados, avisar}
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.value });
 
   async function enviar(e) {
@@ -32,7 +32,7 @@ export default function FormClase({ clase, edicionId, modulos, onCerrar, onGuard
       clase ? campusEscuelaApi.actualizarClase(clase.id, cuerpo, avisar) : campusEscuelaApi.crearClase(cuerpo)
     );
     if (respuesta) {
-      setResultado(respuesta.data.avisos_enviados ?? null);
+      setResultado(clase ? { enviados: respuesta.data.avisos_enviados ?? 0, avisar } : null);
       onGuardado(respuesta.data);
     }
   }
@@ -40,7 +40,7 @@ export default function FormClase({ clase, edicionId, modulos, onCerrar, onGuard
   async function suspender(cancelada) {
     const respuesta = await guardar(() => campusEscuelaApi.actualizarClase(clase.id, { cancelada }, avisar));
     if (respuesta) {
-      setResultado(respuesta.data.avisos_enviados ?? null);
+      setResultado({ enviados: respuesta.data.avisos_enviados ?? 0, avisar });
       onGuardado(respuesta.data);
     }
   }
@@ -98,7 +98,11 @@ export default function FormClase({ clase, edicionId, modulos, onCerrar, onGuard
         )}
         {resultado !== null && guardado && (
           <p className="m-0 text-sm text-green-700" role="status">
-            {resultado ? `Avisamos a ${resultado} ${resultado === 1 ? "inscripta" : "inscriptas"}.` : "Sin cambios que avisar."}
+            {!resultado.avisar
+              ? "Guardado, sin avisar a las inscriptas."
+              : resultado.enviados
+                ? `Guardado. Avisamos a ${resultado.enviados} ${resultado.enviados === 1 ? "inscripta" : "inscriptas"}.`
+                : "Guardado. No hubo cambios que avisar."}
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">

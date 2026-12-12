@@ -10,6 +10,7 @@ from .models import Clase, Material, Modulo
 from .serializers import (
     ClaseAlumnaSerializer,
     ClaseEscuelaSerializer,
+    EdicionCampusSerializer,
     MaterialEscuelaSerializer,
     ModuloEscuelaSerializer,
     modulo_para_alumna,
@@ -97,6 +98,20 @@ class ClaseEscuelaViewSet(_BaseEscuela):
         entrada.is_valid(raise_exception=True)
         clase, enviados = services.actualizar_clase(clase, entrada.validated_data, avisar=_avisar(request, True))
         return Response({**self.get_serializer(clase).data, "avisos_enviados": enviados})
+
+
+class EdicionesCampusView(APIView):
+    """GET /api/v1/escuela/campus/ediciones/ — cohortes para elegir en el panel
+    (también las pasadas: sus alumnas siguen viendo grabaciones y material).
+    TODO multi-escuela: filtrar por la escuela del usuario."""
+
+    permission_classes = [PuedeGestionarCampus]
+
+    def get(self, request):
+        from cursos.models import Edicion
+
+        ediciones = Edicion.objects.select_related("curso").order_by("-fecha_inicio", "-id")
+        return Response(EdicionCampusSerializer(ediciones, many=True).data)
 
 
 class MiFormacionView(APIView):

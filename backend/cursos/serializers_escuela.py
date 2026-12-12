@@ -28,6 +28,11 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
     def get_lugares_ocupados(self, obj):
         return lugares_ocupados(obj)
 
+    def validate_link_whatsapp(self, valor):
+        if valor and not valor.startswith("https://"):
+            raise serializers.ValidationError("Usá un link que empiece con https://")
+        return valor
+
     def get_tiene_inscripciones(self, obj):
         anotado = getattr(obj, "con_inscripciones", None)
         return anotado if anotado is not None else obj.inscripciones.exists()

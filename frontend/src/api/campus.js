@@ -5,6 +5,7 @@ export const campusApi = {
 };
 
 export const campusEscuelaApi = {
+  ediciones: () => client.get("/escuela/campus/ediciones/"),
   modulos: (edicion) => client.get("/escuela/campus/modulos/", { params: { edicion } }),
   crearModulo: (datos) => client.post("/escuela/campus/modulos/", datos),
   actualizarModulo: (id, datos) => client.patch(`/escuela/campus/modulos/${id}/`, datos),

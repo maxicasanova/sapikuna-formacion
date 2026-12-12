@@ -29,6 +29,21 @@ class MaterialEscuelaSerializer(serializers.ModelSerializer):
     def validate_url(self, valor):
         return _solo_https(valor)
 
+    def validate_modulo(self, valor):
+        if self.instance is not None and valor.edicion_id != self.instance.modulo.edicion_id:
+            raise serializers.ValidationError("El material no se puede pasar a un módulo de otra cohorte.")
+        return valor
+
+
+class EdicionCampusSerializer(serializers.Serializer):
+    """Cohortes para elegir en el panel de clases y material."""
+
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    curso = serializers.CharField(source="curso.nombre")
+    fecha_inicio = serializers.DateField()
+    fecha_fin = serializers.DateField()
+
 
 class ClaseEscuelaSerializer(serializers.ModelSerializer):
     class Meta:
@@ -37,6 +52,10 @@ class ClaseEscuelaSerializer(serializers.ModelSerializer):
             "id", "edicion", "modulo", "tipo", "titulo", "descripcion", "inicio", "duracion_minutos",
             "lugar", "link_reunion", "link_grabacion", "cancelada",
         ]
+
+    def validate_inicio(self, valor):
+        # El panel trabaja al minuto: sin segundos, un guardado sin cambios no avisa.
+        return valor.replace(second=0, microsecond=0)
 
     validate_link_reunion = staticmethod(_solo_https)
     validate_link_grabacion = staticmethod(_solo_https)

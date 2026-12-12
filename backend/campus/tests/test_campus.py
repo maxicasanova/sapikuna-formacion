@@ -181,7 +181,8 @@ def test_should_email_when_a_class_is_cancelled_and_not_for_a_title_fix(django_c
 
     with django_capture_on_commit_callbacks(execute=True):
         cliente.patch(f"{ESCUELA}/clases/{clase.pk}/", {"titulo": "Clase 1: urdido"}, format="json")
-        assert mail.outbox == []
+    assert mail.outbox == []
+    with django_capture_on_commit_callbacks(execute=True):
         cliente.patch(f"{ESCUELA}/clases/{clase.pk}/", {"cancelada": True}, format="json")
 
     assert len(mail.outbox) == 1 and "se suspendió" in mail.outbox[0].subject
@@ -216,3 +217,58 @@ def test_should_save_the_whatsapp_link_from_the_offer_configuration():
     assert respuesta.status_code == 200
     edicion.refresh_from_db()
     assert edicion.link_whatsapp == "https://chat.whatsapp.com/abc"
+
+
+@pytest.mark.django_db
+def test_should_not_email_when_only_the_seconds_differ(django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    clase = _clase(plan.edicion, inicio=_inicio() + timedelta(seconds=30))
+    with django_capture_on_commit_callbacks(execute=True):
+        respuesta = _staff_cliente().patch(
+            f"{ESCUELA}/clases/{clase.pk}/",
+            {"inicio": clase.inicio.replace(second=0).isoformat(), "link_grabacion": "https://drive.google.com/g"},
+            format="json",
+        )
+    assert respuesta.json()["avisos_enviados"] == 0
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_email_when_the_meeting_link_changes(django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    clase = _clase(plan.edicion)
+    with django_capture_on_commit_callbacks(execute=True):
+        _staff_cliente().patch(f"{ESCUELA}/clases/{clase.pk}/", {"link_reunion": "https://meet.google.com/nuevo"}, format="json")
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_should_not_move_material_to_another_cohort():
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="A")
+    ajeno = Modulo.objects.create(edicion=EdicionFactory(), titulo="B")
+    material = Material.objects.create(modulo=modulo, titulo="x", url="https://drive.google.com/x")
+    respuesta = _staff_cliente().patch(f"{ESCUELA}/materiales/{material.pk}/", {"modulo": ajeno.pk}, format="json")
+    assert respuesta.status_code == 400
+    material.refresh_from_db()
+    assert material.modulo_id == modulo.pk
+
+
+@pytest.mark.django_db
+def test_should_list_cohorts_for_the_campus_panel_only_with_permission():
+    edicion = EdicionFactory()
+    assert _staff_cliente(con_permiso=False).get(f"{ESCUELA}/ediciones/").status_code == 403
+    datos = _staff_cliente().get(f"{ESCUELA}/ediciones/").json()
+    assert datos[0]["id"] == edicion.pk and datos[0]["curso"] == edicion.curso.nombre
+
+
+@pytest.mark.django_db
+def test_should_reject_a_whatsapp_link_without_https():
+    edicion = EdicionFactory()
+    staff = UsuarioFactory()
+    staff.user_permissions.add(Permission.objects.get(codename="puede_gestionar_oferta"))
+    respuesta = _cliente_de(staff).patch(
+        f"/api/v1/escuela/ediciones/{edicion.pk}/", {"link_whatsapp": "http://chat.whatsapp.com/abc"}, format="json"
+    )
+    assert respuesta.status_code == 400
