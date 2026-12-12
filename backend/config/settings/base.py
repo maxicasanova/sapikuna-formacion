@@ -24,6 +24,10 @@ INSTALLED_APPS = [
     # Proyecto
     "core",
     "usuarios",
+    "escuelas",
+    "cursos",
+    "inscripciones",
+    "pagos",
 ]
 
 MIDDLEWARE = [

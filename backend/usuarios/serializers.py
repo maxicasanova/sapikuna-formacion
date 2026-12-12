@@ -17,9 +17,9 @@ class UsuarioSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_permisos(self, obj):
-        """{"puede_<codename>": bool} para cada permiso expuesto."""
+        """{"puede_<accion>": bool} para cada permiso expuesto (el codename ya empieza con puede_)."""
         return {
-            f"puede_{codename.split('.', 1)[1]}": obj.has_perm(codename) for codename in PERMISOS_EXPUESTOS
+            codename.split(".", 1)[1]: obj.has_perm(codename) for codename in PERMISOS_EXPUESTOS
         }
 
 
