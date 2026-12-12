@@ -1,4 +1,7 @@
-FROM node:22-alpine AS deps
+# Debian (glibc) y no Alpine (musl): package-lock.json solo fija los binarios
+# nativos de linux-x64-gnu (por ejemplo @rollup/rollup-linux-x64-gnu), así que
+# en Alpine `npm ci` no instala el de musl y Vite no arranca.
+FROM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
