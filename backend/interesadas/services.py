@@ -3,6 +3,7 @@
 import csv
 import io
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
@@ -18,10 +19,22 @@ from .models import Interesada
 logger = logging.getLogger(__name__)
 
 
-def anotar(escuela, nombre, email):
+MAXIMO_POR_DIA = 200
+
+
+def anotar(escuela, nombre, email, ahora=None):
     """Anota o actualiza el nombre de quien ya estaba esperando. Nunca dice si
-    el email ya estaba (la respuesta pública es siempre la misma)."""
+    el email ya estaba (la respuesta pública es siempre la misma).
+
+    Tope global por día: muchas más anotaciones que las que tiene la escuela en
+    un año suenan a abuso (alguien anotando emails ajenos). Se dejan de guardar
+    y se avisa por la alerta de errores."""
     email = email.strip().lower()
+    ahora = ahora or timezone.now()
+    recientes = Interesada.objects.filter(escuela=escuela, created_at__gte=ahora - timedelta(days=1)).count()
+    if recientes >= MAXIMO_POR_DIA:
+        logger.error("Lista de interesadas: más de %s anotaciones en 24 h (posible abuso).", MAXIMO_POR_DIA)
+        return None
     edicion = escuela.edicion_destacada
     pendiente = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True).first()
     if pendiente:
@@ -33,7 +46,7 @@ def anotar(escuela, nombre, email):
         with transaction.atomic():
             return Interesada.objects.create(escuela=escuela, edicion=edicion, nombre=nombre, email=email)
     except IntegrityError:  # dos envíos a la vez del mismo email
-        return Interesada.objects.get(escuela=escuela, email=email, avisada_en__isnull=True)
+        return Interesada.objects.filter(escuela=escuela, email=email).first()
 
 
 def avisar_apertura(escuela, ahora=None):
@@ -47,30 +60,42 @@ def avisar_apertura(escuela, ahora=None):
             "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta.",
             code="inscripcion_cerrada",
         )
+    with transaction.atomic():
+        ids = list(
+            Interesada.objects.select_for_update(skip_locked=True)
+            .filter(escuela=escuela, avisada_en__isnull=True)
+            .values_list("pk", flat=True)
+        )
+        Interesada.objects.filter(pk__in=ids).update(avisada_en=ahora, avisada_para=edicion)
+        if ids:
+            # Una sola tarea con todos los ids: el request no arma ni encola cada email.
+            transaction.on_commit(lambda: _encolar_avisos(ids, edicion.pk), robust=True)
+    return len(ids)
+
+
+def _encolar_avisos(ids, edicion_id):
+    from .tasks import enviar_avisos_apertura
+
+    try:
+        enviar_avisos_apertura.delay(ids, edicion_id)
+    except Exception:
+        logger.exception("No se pudieron encolar los avisos de apertura (%s interesadas).", len(ids))
+
+
+def enviar_avisos(ids, edicion_id):
+    """Corre en el worker: encola un email por interesada (cada uno con sus reintentos)."""
+    from cursos.models import Edicion
+
+    edicion = Edicion.objects.select_related("curso__escuela").get(pk=edicion_id)
+    escuela = edicion.curso.escuela
     link = f"{settings.FRONTEND_URL}/inscripcion/{edicion.slug}"
     asunto = f"{escuela.nombre}: abrió la inscripción a {edicion.curso.nombre}"
-    with transaction.atomic():
-        pendientes = list(
-            Interesada.objects.select_for_update(skip_locked=True).filter(escuela=escuela, avisada_en__isnull=True)
+    for interesada in Interesada.objects.filter(pk__in=ids):
+        cuerpo = render_to_string(
+            "emails/inscripcion_abierta.txt",
+            {"interesada": interesada, "escuela": escuela, "edicion": edicion, "curso": edicion.curso, "link": link},
         )
-        for interesada in pendientes:
-            cuerpo = render_to_string(
-                "emails/inscripcion_abierta.txt",
-                {"interesada": interesada, "escuela": escuela, "edicion": edicion, "curso": edicion.curso, "link": link},
-            )
-            transaction.on_commit(_encolador(asunto, cuerpo, interesada.email, escuela.email_contacto), robust=True)
-        Interesada.objects.filter(pk__in=[i.pk for i in pendientes]).update(avisada_en=ahora, avisada_para=edicion)
-    return len(pendientes)
-
-
-def _encolador(asunto, cuerpo, email, responder_a):
-    def encolar():
-        try:
-            enviar_email.delay(asunto, cuerpo, [email], responder_a)
-        except Exception:
-            logger.exception("No se pudo encolar el aviso de apertura para %s", email)
-
-    return encolar
+        enviar_email.delay(asunto, cuerpo, [interesada.email], escuela.email_contacto)
 
 
 def exportar_csv(queryset):

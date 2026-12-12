@@ -111,7 +111,7 @@ describe("Landing", () => {
     await user.click(within(form).getByRole("checkbox"));
     await user.click(within(form).getByRole("button", { name: "Avisame" }));
 
-    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true });
+    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true, sitio_web: "" });
     expect(await screen.findByText(/Te escribimos a ana@example.com/)).toBeInTheDocument();
   });
 
@@ -129,7 +129,8 @@ describe("Landing", () => {
     publicoApi.edicion.mockResolvedValue({ data: EDICION });
     renderizar();
 
-    const botones = await screen.findAllByRole("link", { name: "Consultar por WhatsApp" });
+    await screen.findByText("ARS 670.000");
+    const botones = screen.getAllByRole("link", { name: "Consultar por WhatsApp" });
     expect(botones).toHaveLength(2); // en la portada y el flotante
     const boton = botones[0];
     expect(boton.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/5493815551234\?text=/);

@@ -53,7 +53,7 @@ def test_should_register_once_and_answer_the_same_when_already_registered(api_cl
 
 
 @pytest.mark.django_db
-def test_should_require_consent_and_a_valid_email(api_client):
+def test_should_reject_the_signup_when_consent_or_email_is_missing(api_client):
     escuela = EscuelaFactory()
     assert _anotar(api_client, escuela, acepta=False).status_code == 400
     assert _anotar(api_client, escuela, email="no-es-un-email").status_code == 400
@@ -61,7 +61,7 @@ def test_should_require_consent_and_a_valid_email(api_client):
 
 
 @pytest.mark.django_db
-def test_should_return_404_for_an_inactive_school(api_client):
+def test_should_return_404_when_the_school_is_inactive(api_client):
     escuela = EscuelaFactory(activa=False)
     assert _anotar(api_client, escuela).status_code == 404
 
@@ -70,7 +70,7 @@ def test_should_return_404_for_an_inactive_school(api_client):
 def test_should_email_pending_interested_people_once_when_enrollment_is_open(django_capture_on_commit_callbacks, api_client):
     edicion = _destacada()
     escuela = edicion.curso.escuela
-    _anotar(api_client, escuela)
+    _anotar(api_client, escuela, nombre="María O'Neil & Cía")
     _anotar(api_client, escuela, nombre="Bea", email="bea@example.com")
     cliente = _cliente("puede_ver_inscripciones", "puede_gestionar_inscripciones")
 
@@ -80,6 +80,8 @@ def test_should_email_pending_interested_people_once_when_enrollment_is_open(dja
     assert sorted(m.to[0] for m in mail.outbox) == ["ana@example.com", "bea@example.com"]
     assert f"/inscripcion/{edicion.slug}" in mail.outbox[0].body
     assert "abrió la inscripción" in mail.outbox[0].subject
+    cuerpo_ana = next(m.body for m in mail.outbox if m.to == ["ana@example.com"])
+    assert "María O'Neil & Cía" in cuerpo_ana and "&amp;" not in cuerpo_ana and "&#x27;" not in cuerpo_ana
 
     with django_capture_on_commit_callbacks(execute=True):
         otra_vez = cliente.post("/api/v1/escuela/interesadas/avisar/")
@@ -153,3 +155,22 @@ def test_should_limit_signups_per_ip(api_client):
     for i in range(10):
         assert _anotar(api_client, escuela, email=f"p{i}@example.com").status_code == 201
     assert _anotar(api_client, escuela, email="otra@example.com").status_code == 429
+
+
+@pytest.mark.django_db
+def test_should_ignore_bots_that_fill_the_trap_field(api_client):
+    escuela = EscuelaFactory()
+    respuesta = _anotar(api_client, escuela, sitio_web="https://spam.example")
+    assert respuesta.status_code == 201 and respuesta.json() == {"ok": True}
+    assert not Interesada.objects.exists()
+
+
+@pytest.mark.django_db
+def test_should_stop_saving_when_the_daily_cap_is_reached(monkeypatch, api_client):
+    from interesadas import services
+
+    monkeypatch.setattr(services, "MAXIMO_POR_DIA", 2)
+    escuela = EscuelaFactory()
+    for email in ("a@example.com", "b@example.com", "c@example.com"):
+        assert _anotar(api_client, escuela, email=email).status_code == 201
+    assert Interesada.objects.count() == 2

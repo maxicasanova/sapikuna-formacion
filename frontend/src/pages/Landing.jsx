@@ -69,7 +69,12 @@ export default function Landing() {
               <h1 className="m-0 font-display font-bold text-4xl md:text-[52px] leading-[1.05]">{portada?.escuela.nombre ?? "Sapikuna"}</h1>
               <p className="m-0 text-lg text-tinta-media">Pronto anunciamos la próxima formación. Dejanos tu email y te avisamos.</p>
               <FormularioInteresada titulo="Avisame cuando abra la próxima formación" />
-              <BotonWhatsapp link={portada?.escuela.whatsapp_link} className={`${CLASES_BOTON_SECUNDARIO} self-start`} />
+              <div className="flex flex-wrap gap-3">
+                <BotonWhatsapp link={portada?.escuela.whatsapp_link} className={CLASES_BOTON_SECUNDARIO} />
+                {portada?.escuela.email_contacto && (
+                  <a href={`mailto:${portada.escuela.email_contacto}`} className={CLASES_BOTON_SECUNDARIO}>{portada.escuela.email_contacto}</a>
+                )}
+              </div>
             </>
           )}
           {edicion && (
@@ -219,6 +224,8 @@ export default function Landing() {
       )}
 
       <PiePagina />
+      {/* Espacio para que el botón flotante no tape el pie en el celular. */}
+      {portada?.escuela.whatsapp_link && <div className="h-20 sm:h-0" aria-hidden="true" />}
       <BotonWhatsapp link={portada?.escuela.whatsapp_link} curso={edicion?.curso.nombre} flotante />
     </div>
   );

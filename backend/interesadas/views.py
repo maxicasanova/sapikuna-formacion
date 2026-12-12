@@ -41,7 +41,8 @@ class AnotarseView(APIView):
         escuela = get_object_or_404(Escuela.objects.select_related("edicion_destacada"), slug=slug, activa=True)
         entrada = AnotarseSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
-        services.anotar(escuela, entrada.validated_data["nombre"], entrada.validated_data["email"])
+        if not entrada.validated_data.get("sitio_web"):
+            services.anotar(escuela, entrada.validated_data["nombre"], entrada.validated_data["email"])
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
 

@@ -1,3 +1,4 @@
+from django.http import Http404
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -18,7 +19,10 @@ class DatosEscuelaView(APIView):
     permission_classes = [PuedeGestionarOferta]
 
     def _escuela(self):
-        return Escuela.objects.filter(activa=True).first()
+        escuela = Escuela.objects.filter(activa=True).first()
+        if escuela is None:
+            raise Http404
+        return escuela
 
     def get(self, request):
         return Response(DatosEscuelaSerializer(self._escuela()).data)

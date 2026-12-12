@@ -8,7 +8,7 @@ import Campo, { CLASES_INPUT } from "./Campo";
 
 /** "Avisame cuando abra": deja nombre y email en la lista de interesadas. */
 export default function FormularioInteresada({ titulo = "Avisame cuando abra la inscripción" }) {
-  const [datos, setDatos] = useState({ nombre: "", email: "", acepta: false });
+  const [datos, setDatos] = useState({ nombre: "", email: "", acepta: false, sitio_web: "" });
   const [estado, setEstado] = useState({ enviando: false, listo: false, errores: {}, error: null });
 
   async function enviar(e) {
@@ -37,7 +37,7 @@ export default function FormularioInteresada({ titulo = "Avisame cuando abra la 
   }
 
   return (
-    <form onSubmit={enviar} className="rounded-xl border border-arena-borde bg-white p-5 flex flex-col gap-3" aria-label={titulo}>
+    <form onSubmit={enviar} className="relative rounded-xl border border-arena-borde bg-white p-5 flex flex-col gap-3" aria-label={titulo}>
       <strong>{titulo}</strong>
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo etiqueta="Nombre" error={estado.errores.nombre}>
@@ -46,6 +46,13 @@ export default function FormularioInteresada({ titulo = "Avisame cuando abra la 
         <Campo etiqueta="Email" error={estado.errores.email}>
           <input type="email" className={CLASES_INPUT} value={datos.email} onChange={(e) => setDatos({ ...datos, email: e.target.value })} required />
         </Campo>
+      </div>
+      {/* Campo trampa para bots: fuera de la vista y del orden de tabulación. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+        <label>
+          Sitio web
+          <input tabIndex={-1} autoComplete="off" value={datos.sitio_web} onChange={(e) => setDatos({ ...datos, sitio_web: e.target.value })} />
+        </label>
       </div>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={datos.acepta} onChange={(e) => setDatos({ ...datos, acepta: e.target.checked })} required />
