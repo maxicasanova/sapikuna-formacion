@@ -1,0 +1,7 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Recibimos tu inscripción a {{ curso.nombre }} ({{ edicion.nombre }}), pero en este momento el cupo está completo, así que quedaste en lista de espera.
+
+Si se libera un lugar te escribimos con el link para pagar. No tenés que hacer nada más por ahora.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

@@ -48,7 +48,7 @@ class Command(BaseCommand):
                 "nombre": "Cohorte abril 2027",
                 "fecha_inicio": date(2027, 4, 5),
                 "fecha_fin": date(2027, 9, 17),
-                "cupo": 20,
+                "cupo": None,  # sin límite por ahora (decisión de la escuela)
                 "inscripcion_abierta": False,
                 "lugar_presencial": "San Miguel de Tucumán",
             },

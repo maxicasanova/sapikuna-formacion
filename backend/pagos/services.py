@@ -4,12 +4,14 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
 from cursos.models import Edicion, PlanPago
 from cursos.services import hay_lugar, monto_primer_pago
+
+from inscripciones import emails
+from inscripciones.emails import formato_monto
 
 from . import mercadopago_client
 from .models import ConfiguracionMercadoPago, Pago
@@ -249,7 +251,7 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
         if pago.estado == Pago.Estado.APROBADO:
             if pago.mp_payment_id and pago.mp_payment_id != mp_payment_id:
                 logger.error("Pago %s cobrado dos veces: %s y %s", pago.pk, pago.mp_payment_id, mp_payment_id)
-                _avisar_despues_del_commit(
+                emails.a_la_escuela(
                     inscripcion,
                     "Pago cobrado dos veces",
                     f"Mercado Pago aprobó una segunda operación ({mp_payment_id}) para el pago #{pago.pk} "
@@ -266,11 +268,11 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
                 "Pago %s aprobado por un monto distinto: esperado %s %s, recibido %s %s",
                 pago.pk, pago.moneda, pago.monto, moneda_mp, monto_mp,
             )
-            _avisar_despues_del_commit(
+            emails.a_la_escuela(
                 inscripcion,
                 "Pago con monto distinto al esperado",
-                f"Mercado Pago aprobó {moneda_mp} {monto_mp} para el pago #{pago.pk} "
-                f"(esperado {pago.moneda} {pago.monto}). No se confirmó: revisalo en Mercado Pago "
+                f"Mercado Pago aprobó {moneda_mp} {formato_monto(monto_mp) if monto_mp is not None else '(sin monto)'} "
+                f"para el pago #{pago.pk} (esperado {pago.moneda} {formato_monto(pago.monto)}). No se confirmó: revisalo en Mercado Pago "
                 f"(operación {mp_payment_id}).",
             )
             return "no confirmado: monto distinto"
@@ -286,7 +288,7 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
         if inscripcion.estado == Inscripcion.Estado.CONFIRMADA:
             return "pago inicial aprobado (ya estaba confirmada)"
         if inscripcion.estado == Inscripcion.Estado.CANCELADA:
-            _avisar_despues_del_commit(
+            emails.a_la_escuela(
                 inscripcion,
                 "Pago acreditado sobre una inscripción cancelada",
                 f"{inscripcion.alumna} pagó el pago #{pago.pk} de {inscripcion.edicion}, pero la "
@@ -304,7 +306,7 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
         ).exclude(pk=inscripcion.pk).exists():
             # Pagó una reserva vencida pero ya se volvió a inscribir: no puede
             # haber dos inscripciones activas, decide la escuela.
-            _avisar_despues_del_commit(
+            emails.a_la_escuela(
                 inscripcion,
                 "Pago acreditado sobre una reserva vencida",
                 f"{inscripcion.alumna} pagó el pago #{pago.pk} de una reserva vencida de {inscripcion.edicion}, "
@@ -320,9 +322,10 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
         inscripcion.confirmada_en = ahora
         inscripcion.save(update_fields=["estado", "confirmada_en", "updated_at"])
         generar_cuotas(inscripcion)
+        emails.inscripcion_confirmada(inscripcion, pago)
 
         if sin_lugar:
-            _avisar_despues_del_commit(
+            emails.a_la_escuela(
                 inscripcion,
                 "Inscripción confirmada sin lugar disponible",
                 f"{inscripcion.alumna} pagó después de que venciera su reserva y el cupo de "
@@ -330,11 +333,8 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
                 "pago está acreditado: decidí si ampliás el cupo o le devolvés el dinero.",
             )
             return "confirmada sin lugar (aviso a la escuela)"
+        emails.nueva_inscripcion_confirmada(inscripcion, pago)
     return "confirmada"
-
-
-def _avisar_despues_del_commit(inscripcion, asunto, mensaje):
-    transaction.on_commit(lambda: avisar_a_la_escuela(inscripcion, asunto, mensaje))
 
 
 def rechazar_pago(pago, *, mp_payment_id):
@@ -346,19 +346,3 @@ def rechazar_pago(pago, *, mp_payment_id):
         pago.mp_payment_id = mp_payment_id
         pago.save(update_fields=["estado", "mp_payment_id", "updated_at"])
     return "rechazado"
-
-
-# ── Avisos ────────────────────────────────────────────────────────────────────
-
-
-def avisar_a_la_escuela(inscripcion, asunto, mensaje):
-    """Aviso por email a la escuela ante situaciones que requieren una decisión
-    humana. (El bloque 5 suma los emails a las alumnas con plantillas.)"""
-    escuela = inscripcion.edicion.curso.escuela
-    send_mail(
-        subject=f"[{escuela.nombre}] {asunto}",
-        message=mensaje,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[escuela.email_contacto],
-        fail_silently=True,
-    )

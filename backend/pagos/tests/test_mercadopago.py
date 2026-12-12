@@ -181,8 +181,9 @@ def test_should_confirm_and_warn_school_when_late_payment_finds_no_place(api_cli
     pago.refresh_from_db()
     assert inscripcion.estado == Inscripcion.Estado.CONFIRMADA
     assert pago.estado == Pago.Estado.APROBADO
-    assert len(mail.outbox) == 1
-    assert "sin lugar" in mail.outbox[0].subject
+    asuntos = [m.subject for m in mail.outbox]
+    assert any("sin lugar" in a for a in asuntos)
+    assert any("confirmada" in a for a in asuntos)  # a la alumna
 
 
 @pytest.mark.django_db
@@ -263,7 +264,7 @@ def test_should_warn_school_when_expired_but_still_pending_reservation_is_paid_w
             respuesta = _webhook(api_client, plan.edicion.curso.escuela)
 
     assert "sin lugar" in respuesta.json()["resultado"]
-    assert len(mail.outbox) == 1
+    assert any("sin lugar" in m.subject for m in mail.outbox)
 
 
 @pytest.mark.django_db

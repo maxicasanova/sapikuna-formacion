@@ -36,7 +36,9 @@ jobs:
           --health-retries 5
 
     env:
-      DJANGO_SETTINGS_MODULE: config.settings.dev
+      # Settings de tests (Celery sincrónico, emails en memoria). Esta variable pisa
+      # al pytest.ini, así que tiene que apuntar a test y no a dev.
+      DJANGO_SETTINGS_MODULE: config.settings.test
       DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
       POSTGRES_DB: plataforma_db
       POSTGRES_USER: plataforma

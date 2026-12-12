@@ -9,6 +9,7 @@ from cursos.serializers import inscripcion_abierta_ahora
 from cursos.services import hay_lugar
 from pagos.services import crear_pago_inicial, preparar_checkout, preparar_reintento
 
+from . import emails
 from .models import ESTADOS_ACTIVOS, Inscripcion
 
 
@@ -93,6 +94,18 @@ def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
 
         pago = crear_pago_inicial(inscripcion) if con_lugar else None
     return inscripcion, pago
+
+
+def inscribir(*, alumna, edicion_id, plan_id, datos):
+    """Flujo completo de la alta: ocupa el lugar (o lista de espera), crea el
+    link de Mercado Pago fuera de la transacción del cupo (si Mercado Pago no
+    responde la inscripción queda creada y se puede reintentar) y avisa por email."""
+    inscripcion, pago = crear_inscripcion(alumna=alumna, edicion_id=edicion_id, plan_id=plan_id, datos=datos)
+    if pago is None:
+        emails.lista_de_espera(inscripcion)
+    else:
+        emails.inscripcion_pendiente_de_pago(inscripcion, preparar_checkout(pago))
+    return inscripcion
 
 
 def reintentar_pago(inscripcion, ahora=None):

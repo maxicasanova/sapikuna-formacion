@@ -41,3 +41,7 @@ Cada escuela carga sus credenciales en Django Admin (**Pagos → Configuración 
 - Si Mercado Pago aprueba un monto o moneda distinto, el pago no se confirma y se avisa por email a la escuela.
 - Un pago que llega con la reserva vencida y sin lugar confirma igual la inscripción (la plata ya entró) y avisa a la escuela.
 - Las reservas vencidas se liberan cada 5 minutos (servicio `beat`).
+
+## Emails
+
+Salen por Celery (`core.tasks.enviar_email`, con reintentos) y recién cuando la transacción confirma. En dev se imprimen en la consola del `worker`; en producción se configura SMTP con las variables `EMAIL_*` y `DEFAULT_FROM_EMAIL` del `.env`. Las plantillas (texto plano) están en `backend/inscripciones/templates/emails/` y se pueden ajustar sin tocar código.
