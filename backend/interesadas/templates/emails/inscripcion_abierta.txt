@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ interesada.nombre }}:
+
+¡Abrió la inscripción a {{ curso.nombre }} ({{ edicion.nombre }})! Nos dejaste tu email para que te avisemos.
+
+Inscribite acá:
+{{ link }}
+
+Te escribimos solo esta vez: no vas a recibir más emails de esta lista.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

@@ -3,6 +3,7 @@ import { client } from "./client";
 export const publicoApi = {
   edicion: (slug) => client.get(`/publico/ediciones/${slug}/`),
   portada: (escuela) => client.get(`/publico/escuelas/${escuela}/portada/`),
+  anotarse: (escuela, datos) => client.post(`/publico/escuelas/${escuela}/interesadas/`, datos),
 };
 
 export const arrepentimientoApi = {

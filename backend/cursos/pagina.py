@@ -12,6 +12,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from core.exceptions import ErrorDeNegocio
+from escuelas.datos import link_whatsapp
 from escuelas.models import Escuela
 
 from .models import Edicion, PaginaCurso
@@ -176,7 +177,12 @@ def portada(escuela):
             .first()
         )
     return {
-        "escuela": {"nombre": escuela.nombre, "email_contacto": escuela.email_contacto, "whatsapp": escuela.whatsapp},
+        "escuela": {
+            "nombre": escuela.nombre,
+            "email_contacto": escuela.email_contacto,
+            "whatsapp": escuela.whatsapp,
+            "whatsapp_link": link_whatsapp(escuela.whatsapp),
+        },
         "edicion_destacada": edicion.slug if edicion else None,
         "pagina": contenido_de(edicion.curso) if edicion else _vacio(),
     }

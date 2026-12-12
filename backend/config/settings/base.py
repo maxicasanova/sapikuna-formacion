@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "arrepentimientos",
     "campus",
     "archivos",
+    "interesadas",
 ]
 
 MIDDLEWARE = [
@@ -231,7 +232,7 @@ LOGGING = {
             app: {"handlers": ["alerta_email"], "level": "ERROR", "propagate": True}
             for app in (
                 "core", "usuarios", "escuelas", "cursos", "inscripciones",
-                "pagos", "arrepentimientos", "campus", "archivos",
+                "pagos", "arrepentimientos", "campus", "archivos", "interesadas",
             )
         },
     },

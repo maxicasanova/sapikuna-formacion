@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
+import BotonWhatsapp from "../components/BotonWhatsapp";
 import Encabezado from "../components/Encabezado";
+import FormularioInteresada from "../components/FormularioInteresada";
 import PiePagina from "../components/PiePagina";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
 import { usePortada } from "../hooks/usePortada";
@@ -14,7 +16,12 @@ import { describirPlan } from "../utils/planes";
 function BotonInscripcion({ edicion, className = CLASES_BOTON_PRINCIPAL, children = "Inscribirme" }) {
   if (!edicion) return null;
   if (!edicion.inscripcion_abierta) {
-    return <span className="text-sm font-semibold text-tinta-suave">La inscripción todavía no está abierta</span>;
+    // Cerrada: en vez del botón de inscripción, se anota en la lista de interesadas.
+    return (
+      <a href="#avisame" className={className}>
+        Avisame cuando abra
+      </a>
+    );
   }
   return (
     <Link to={`/inscripcion/${edicion.slug}`} className={className}>
@@ -60,10 +67,14 @@ export default function Landing() {
           {sinCohorte && (
             <>
               <h1 className="m-0 font-display font-bold text-4xl md:text-[52px] leading-[1.05]">{portada?.escuela.nombre ?? "Sapikuna"}</h1>
-              <p className="m-0 text-lg text-tinta-media">Pronto anunciamos la próxima formación. Escribinos si querés que te avisemos.</p>
-              {portada?.escuela.email_contacto && (
-                <a href={`mailto:${portada.escuela.email_contacto}`} className={CLASES_BOTON_SECUNDARIO}>{portada.escuela.email_contacto}</a>
-              )}
+              <p className="m-0 text-lg text-tinta-media">Pronto anunciamos la próxima formación. Dejanos tu email y te avisamos.</p>
+              <FormularioInteresada titulo="Avisame cuando abra la próxima formación" />
+              <div className="flex flex-wrap gap-3">
+                <BotonWhatsapp link={portada?.escuela.whatsapp_link} className={CLASES_BOTON_SECUNDARIO} />
+                {portada?.escuela.email_contacto && (
+                  <a href={`mailto:${portada.escuela.email_contacto}`} className={CLASES_BOTON_SECUNDARIO}>{portada.escuela.email_contacto}</a>
+                )}
+              </div>
             </>
           )}
           {edicion && (
@@ -84,7 +95,11 @@ export default function Landing() {
               <div className="flex flex-wrap gap-3 mt-2">
                 <BotonInscripcion edicion={edicion} />
                 {muestraPrograma && <a href="#programa" className={CLASES_BOTON_SECUNDARIO}>Ver el programa</a>}
+                <BotonWhatsapp link={portada?.escuela.whatsapp_link} curso={edicion.curso.nombre} className={CLASES_BOTON_SECUNDARIO} />
               </div>
+              {!edicion.inscripcion_abierta && (
+                <span className="text-sm font-semibold text-tinta-suave">La inscripción todavía no está abierta</span>
+              )}
               {!edicion.hay_lugar && edicion.inscripcion_abierta && (
                 <span className="text-sm text-tinta-suave">El cupo está completo: si te inscribís quedás en lista de espera.</span>
               )}
@@ -100,6 +115,12 @@ export default function Landing() {
           placeholder="Foto de un tapiz o del taller"
         />
       </section>
+
+      {edicion && !edicion.inscripcion_abierta && (
+        <section id="avisame" className={`${PAGE_CONTAINER} pt-4 scroll-mt-20`}>
+          <FormularioInteresada />
+        </section>
+      )}
 
       {p?.credenciales.length > 0 && (
         <section className="bg-arena">
@@ -203,6 +224,9 @@ export default function Landing() {
       )}
 
       <PiePagina />
+      {/* Espacio para que el botón flotante no tape el pie en el celular. */}
+      {portada?.escuela.whatsapp_link && <div className="h-20 sm:h-0" aria-hidden="true" />}
+      <BotonWhatsapp link={portada?.escuela.whatsapp_link} curso={edicion?.curso.nombre} flotante />
     </div>
   );
 }
