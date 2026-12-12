@@ -31,6 +31,7 @@ def test_should_create_account_and_open_session_when_registering(csrf_client):
 def test_should_reject_registration_when_csrf_token_is_missing(csrf_client):
     respuesta = csrf_client.post("/api/v1/auth/registro/", DATOS_REGISTRO, format="json")
     assert respuesta.status_code == 403
+    assert respuesta.json()["code"] == "csrf_invalido"
     assert not Usuario.objects.exists()
 
 
@@ -101,3 +102,18 @@ def test_should_use_email_as_login_field_when_creating_superuser():
     admin = Usuario.objects.create_superuser("Admin@Ejemplo.com", "una-clave-bastante-larga")
     assert admin.email == "admin@ejemplo.com"
     assert admin.is_staff and admin.is_superuser
+
+
+@pytest.mark.django_db
+def test_should_return_409_when_email_is_taken_between_validation_and_insert():
+    from usuarios.serializers import RegistroSerializer
+
+    serializer = RegistroSerializer(data=DATOS_REGISTRO)
+    assert serializer.is_valid()
+    # Simula que otra persona se registró con el mismo email justo después de validar.
+    UsuarioFactory(email="ana.perez@ejemplo.com")
+    from core.exceptions import ErrorDeNegocio
+
+    with pytest.raises(ErrorDeNegocio) as error:
+        serializer.save()
+    assert error.value.get_codes() == "email_existente"
