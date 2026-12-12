@@ -19,7 +19,7 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
         model = Edicion
         fields = [
             "id", "curso", "nombre", "slug", "fecha_inicio", "fecha_fin", "cupo", "inscripcion_abierta",
-            "cierre_inscripcion", "lugar_presencial", "minutos_reserva_pago", "horas_reserva_lugar_ofrecido",
+            "cierre_inscripcion", "lugar_presencial", "link_whatsapp", "minutos_reserva_pago", "horas_reserva_lugar_ofrecido",
             "lugares_ocupados", "tiene_inscripciones",
         ]
         read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones"]

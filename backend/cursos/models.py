@@ -47,6 +47,9 @@ class Edicion(models.Model):
     inscripcion_abierta = models.BooleanField(default=False)
     cierre_inscripcion = models.DateTimeField(null=True, blank=True)
     lugar_presencial = models.CharField(max_length=300, blank=True)
+    # Canal de dudas de la cohorte (grupo de WhatsApp). Solo lo ven las
+    # inscriptas confirmadas, en "Mi formación".
+    link_whatsapp = models.URLField(max_length=300, blank=True)
     # Cuánto tiempo retiene un lugar una inscripción con el pago pendiente.
     minutos_reserva_pago = models.PositiveIntegerField(default=60, validators=[MinValueValidator(1)])
     # Cuando la escuela ofrece un lugar a la lista de espera, la persona se

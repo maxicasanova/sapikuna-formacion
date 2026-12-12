@@ -1,0 +1,218 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+from django.contrib.auth.models import Permission
+from django.core import mail
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from campus.models import Clase, Material, Modulo
+from escuelas.tests.factories import EdicionFactory, InscripcionFactory, PlanPagoFactory
+from inscripciones.models import Inscripcion
+from pagos.models import Pago
+from usuarios.tests.factories import UsuarioFactory
+
+ESCUELA = "/api/v1/escuela/campus"
+
+
+def _staff_cliente(con_permiso=True):
+    usuario = UsuarioFactory()
+    if con_permiso:
+        usuario.user_permissions.add(Permission.objects.get(codename="puede_gestionar_campus"))
+    cliente = APIClient()
+    cliente.force_authenticate(user=usuario)
+    return cliente
+
+
+def _cliente_de(usuario):
+    cliente = APIClient()
+    cliente.force_authenticate(user=usuario)
+    return cliente
+
+
+def _inicio(dias=10, hora=18):
+    return timezone.make_aware(datetime.combine(date.today() + timedelta(days=dias), datetime.min.time())) + timedelta(hours=hora)
+
+
+def _clase(edicion, **extra):
+    datos = {"edicion": edicion, "tipo": Clase.Tipo.VIRTUAL, "titulo": "Clase 1", "inicio": _inicio(),
+             "link_reunion": "https://meet.google.com/abc-defg-hij"}
+    datos.update(extra)
+    return Clase.objects.create(**datos)
+
+
+# ── Mi formación (alumna) ─────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_show_calendar_material_and_whatsapp_to_a_confirmed_student():
+    plan = PlanPagoFactory()
+    edicion = plan.edicion
+    edicion.link_whatsapp = "https://chat.whatsapp.com/grupo"
+    edicion.save()
+    inscripcion = InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    abierto = Modulo.objects.create(edicion=edicion, titulo="Cátedra A", orden=1)
+    Material.objects.create(modulo=abierto, titulo="Lectura 1", url="https://drive.google.com/abierto")
+    cerrado = Modulo.objects.create(edicion=edicion, titulo="Cátedra B", orden=2, disponible_desde=date.today() + timedelta(days=30))
+    Material.objects.create(modulo=cerrado, titulo="Lectura secreta", url="https://drive.google.com/cerrado")
+    _clase(edicion)
+
+    datos = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{edicion.pk}/").json()
+
+    assert datos["edicion"]["link_whatsapp"] == "https://chat.whatsapp.com/grupo"
+    assert datos["clases"][0]["link_reunion"].startswith("https://meet.google.com/")
+    assert datos["modulos"][0]["materiales"][0]["url"] == "https://drive.google.com/abierto"
+    assert datos["modulos"][1]["disponible"] is False
+    assert "drive.google.com/cerrado" not in str(datos)
+
+
+@pytest.mark.django_db
+def test_should_keep_access_with_an_overdue_installment():
+    plan = PlanPagoFactory()
+    inscripcion = InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    Pago.objects.create(inscripcion=inscripcion, concepto=Pago.Concepto.CUOTA, numero_cuota=2, monto=1, moneda="ARS",
+                        vencimiento=date.today() - timedelta(days=40))
+    respuesta = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{plan.edicion_id}/")
+    assert respuesta.status_code == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("estado", ["pendiente_pago", "lista_espera", "vencida", "cancelada"])
+def test_should_return_404_when_the_enrollment_is_not_confirmed(estado):
+    inscripcion = InscripcionFactory(estado=estado)
+    respuesta = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{inscripcion.edicion_id}/")
+    assert respuesta.status_code == 404
+
+
+@pytest.mark.django_db
+def test_should_return_404_for_someone_without_an_enrollment_and_403_for_anonymous(api_client):
+    edicion = EdicionFactory()
+    assert _cliente_de(UsuarioFactory()).get(f"/api/v1/campus/ediciones/{edicion.pk}/").status_code == 404
+    assert api_client.get(f"/api/v1/campus/ediciones/{edicion.pk}/").status_code in (401, 403)
+
+
+@pytest.mark.django_db
+def test_should_hide_the_meeting_link_of_a_cancelled_class():
+    plan = PlanPagoFactory()
+    inscripcion = InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    _clase(plan.edicion, cancelada=True)
+    datos = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{plan.edicion_id}/").json()
+    assert datos["clases"][0]["cancelada"] is True and datos["clases"][0]["link_reunion"] == ""
+
+
+# ── Gestión (escuela) ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_return_403_without_the_campus_permission():
+    edicion = EdicionFactory()
+    cliente = _staff_cliente(con_permiso=False)
+    assert cliente.get(f"{ESCUELA}/clases/?edicion={edicion.pk}").status_code == 403
+    assert cliente.post(f"{ESCUELA}/modulos/", {"edicion": edicion.pk, "titulo": "x"}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+def test_should_create_modules_materials_and_classes():
+    edicion = EdicionFactory()
+    cliente = _staff_cliente()
+    modulo = cliente.post(f"{ESCUELA}/modulos/", {"edicion": edicion.pk, "titulo": "Cátedra A"}, format="json").json()
+    material = cliente.post(
+        f"{ESCUELA}/materiales/",
+        {"modulo": modulo["id"], "titulo": "Lectura", "url": "https://drive.google.com/x"},
+        format="json",
+    )
+    clase = cliente.post(
+        f"{ESCUELA}/clases/",
+        {"edicion": edicion.pk, "modulo": modulo["id"], "tipo": "presencial", "titulo": "Encuentro 1",
+         "inicio": _inicio().isoformat(), "lugar": "Taller Sapikuna"},
+        format="json",
+    )
+    assert material.status_code == 201 and clase.status_code == 201
+    assert mail.outbox == []  # crear no avisa por defecto
+
+
+@pytest.mark.django_db
+def test_should_reject_links_that_are_not_https():
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="M")
+    respuesta = _staff_cliente().post(
+        f"{ESCUELA}/materiales/", {"modulo": modulo.pk, "titulo": "x", "url": "http://inseguro.com"}, format="json"
+    )
+    assert respuesta.status_code == 400
+    assert "url" in respuesta.json()["errors"]
+
+
+@pytest.mark.django_db
+def test_should_reject_a_module_from_another_cohort():
+    edicion = EdicionFactory()
+    ajeno = Modulo.objects.create(edicion=EdicionFactory(), titulo="Ajeno")
+    respuesta = _staff_cliente().post(
+        f"{ESCUELA}/clases/",
+        {"edicion": edicion.pk, "modulo": ajeno.pk, "tipo": "virtual", "titulo": "x", "inicio": _inicio().isoformat()},
+        format="json",
+    )
+    assert respuesta.status_code == 400
+    assert respuesta.json()["code"] == "modulo_otra_edicion"
+
+
+@pytest.mark.django_db
+def test_should_email_confirmed_students_when_a_class_moves(django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+    confirmadas = [InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA) for _ in range(2)]
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.LISTA_ESPERA)
+    clase = _clase(plan.edicion)
+    nuevo = clase.inicio + timedelta(days=7)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        respuesta = _staff_cliente().patch(f"{ESCUELA}/clases/{clase.pk}/", {"inicio": nuevo.isoformat()}, format="json")
+
+    assert respuesta.json()["avisos_enviados"] == 2
+    assert sorted(m.to[0] for m in mail.outbox) == sorted(i.alumna.email for i in confirmadas)
+    assert "cambió una clase" in mail.outbox[0].subject
+    assert "Era el" in mail.outbox[0].body and "ahora es el" in mail.outbox[0].body
+    assert f"/mi-formacion/{plan.edicion_id}" in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+def test_should_email_when_a_class_is_cancelled_and_not_for_a_title_fix(django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    clase = _clase(plan.edicion)
+    cliente = _staff_cliente()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        cliente.patch(f"{ESCUELA}/clases/{clase.pk}/", {"titulo": "Clase 1: urdido"}, format="json")
+        assert mail.outbox == []
+        cliente.patch(f"{ESCUELA}/clases/{clase.pk}/", {"cancelada": True}, format="json")
+
+    assert len(mail.outbox) == 1 and "se suspendió" in mail.outbox[0].subject
+
+
+@pytest.mark.django_db
+def test_should_not_email_when_asked_not_to(django_capture_on_commit_callbacks):
+    plan = PlanPagoFactory()
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    clase = _clase(plan.edicion)
+    with django_capture_on_commit_callbacks(execute=True):
+        _staff_cliente().patch(
+            f"{ESCUELA}/clases/{clase.pk}/?avisar=false", {"inicio": (clase.inicio + timedelta(hours=1)).isoformat()}, format="json"
+        )
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_not_delete_classes():
+    clase = _clase(EdicionFactory())
+    assert _staff_cliente().delete(f"{ESCUELA}/clases/{clase.pk}/").status_code == 405
+
+
+@pytest.mark.django_db
+def test_should_save_the_whatsapp_link_from_the_offer_configuration():
+    edicion = EdicionFactory()
+    staff = UsuarioFactory()
+    staff.user_permissions.add(Permission.objects.get(codename="puede_gestionar_oferta"))
+    respuesta = _cliente_de(staff).patch(
+        f"/api/v1/escuela/ediciones/{edicion.pk}/", {"link_whatsapp": "https://chat.whatsapp.com/abc"}, format="json"
+    )
+    assert respuesta.status_code == 200
+    edicion.refresh_from_db()
+    assert edicion.link_whatsapp == "https://chat.whatsapp.com/abc"

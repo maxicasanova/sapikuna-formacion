@@ -1,0 +1,13 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+{% if accion == "cancelada" %}Se suspendió la clase "{{ clase.titulo }}" del {{ cuando }} (hora de Argentina).{% elif accion == "reprogramada" %}La clase "{{ clase.titulo }}" vuelve al calendario: {{ cuando }} (hora de Argentina).{% elif accion == "nueva" %}Se agregó una clase al calendario: "{{ clase.titulo }}", el {{ cuando }} (hora de Argentina).{% else %}Cambió la clase "{{ clase.titulo }}".{% if cuando_antes %} Era el {{ cuando_antes }} y ahora es el {{ cuando }} (hora de Argentina).{% else %} Es el {{ cuando }} (hora de Argentina).{% endif %}{% endif %}
+{% if accion != "cancelada" %}
+{{ clase.get_tipo_display }}{% if clase.tipo == "presencial" and clase.lugar %} en {{ clase.lugar }}{% endif %} · {{ clase.duracion_minutos }} minutos.
+{% endif %}
+El calendario completo, los links y el material están en "Mi formación":
+{{ url }}
+
+Cualquier duda, escribinos a {{ escuela.email_contacto }}{% if escuela.whatsapp %} o por WhatsApp al {{ escuela.whatsapp }}{% endif %}.
+
+{{ escuela.nombre }}
+{% endautoescape %}

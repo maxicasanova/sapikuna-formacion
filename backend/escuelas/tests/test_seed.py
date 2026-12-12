@@ -40,6 +40,7 @@ def test_should_give_admin_group_the_enrollment_permissions_when_seeding(api_cli
         "puede_exportar_inscripciones": True,
         "puede_gestionar_inscripciones": True,
         "puede_gestionar_oferta": True,
+        "puede_gestionar_campus": True,
     }
 
 

@@ -24,6 +24,7 @@ export default function FormCohorte({ edicion, onGuardado }) {
     inscripcion_abierta: edicion.inscripcion_abierta,
     cierre_inscripcion: aLocal(edicion.cierre_inscripcion),
     lugar_presencial: edicion.lugar_presencial,
+    link_whatsapp: edicion.link_whatsapp ?? "",
     minutos_reserva_pago: edicion.minutos_reserva_pago,
     horas_reserva_lugar_ofrecido: edicion.horas_reserva_lugar_ofrecido,
   });
@@ -56,6 +57,10 @@ export default function FormCohorte({ edicion, onGuardado }) {
           <Campo etiqueta="Lugar de los encuentros presenciales" error={errores.lugar_presencial}>
             <input className={CLASES_INPUT} value={datos.lugar_presencial} onChange={cambiar("lugar_presencial")} />
           </Campo>
+          <Campo etiqueta="Link del grupo de WhatsApp (solo lo ven las inscriptas confirmadas)" error={errores.link_whatsapp}>
+            <input type="url" className={CLASES_INPUT} value={datos.link_whatsapp} onChange={cambiar("link_whatsapp")} placeholder="https://chat.whatsapp.com/…" />
+          </Campo>
+          <div className="hidden sm:block" />
           <Campo etiqueta="Empieza" error={errores.fecha_inicio}>
             <input type="date" className={CLASES_INPUT} value={datos.fecha_inicio} onChange={cambiar("fecha_inicio")} required />
           </Campo>

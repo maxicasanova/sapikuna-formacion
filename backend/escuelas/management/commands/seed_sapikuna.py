@@ -19,6 +19,7 @@ PERMISOS_ADMINISTRACION = [
     ("inscripciones", "puede_exportar_inscripciones"),
     ("inscripciones", "puede_gestionar_inscripciones"),
     ("cursos", "puede_gestionar_oferta"),
+    ("campus", "puede_gestionar_campus"),
 ]
 MONTO_EJEMPLO = Decimal("1.00")
 

@@ -48,7 +48,11 @@ export default function MisInscripciones() {
               </div>
               <div className="flex items-center gap-4">
                 <Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge>
-                <Link to={`/inscripciones/${i.id}/resultado`} className="text-sm">Ver detalle</Link>
+                {i.estado === "confirmada" ? (
+                  <Link to={`/mi-formacion/${i.edicion.id}`} className="text-sm font-semibold">Ir a Mi formación</Link>
+                ) : (
+                  <Link to={`/inscripciones/${i.id}/resultado`} className="text-sm">Ver detalle</Link>
+                )}
               </div>
             </div>
             {i.pagos.length > 0 && (
