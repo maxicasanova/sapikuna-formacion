@@ -1,0 +1,37 @@
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { PAGE_CONTAINER } from "../styles/layout";
+import Marca from "./Marca";
+
+export default function Encabezado({ children }) {
+  const { usuario, logout } = useAuth();
+  return (
+    <header className="border-b border-arena-borde bg-white">
+      <div className={`${PAGE_CONTAINER} py-4 flex flex-wrap items-center justify-between gap-4`}>
+        <Marca />
+        <nav className="flex flex-wrap items-center gap-6 text-[15px]">
+          {children}
+          {usuario ? (
+            <>
+              {usuario.permisos?.puede_ver_inscripciones && (
+                <Link to="/panel" className="text-tinta no-underline">
+                  Panel
+                </Link>
+              )}
+              <Link to="/mis-inscripciones" className="text-tinta no-underline">
+                Mis inscripciones
+              </Link>
+              <button type="button" onClick={logout} className="text-tinta-suave hover:text-tinta">
+                Salir
+              </button>
+            </>
+          ) : (
+            <Link to="/ingresar" className="text-tinta no-underline">
+              Iniciar sesión
+            </Link>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
