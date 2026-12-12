@@ -113,8 +113,10 @@ def exportar_csv(queryset):
 
 
 def ofrecer_lugar(inscripcion, ahora=None):
-    """Lista de espera → pendiente de pago con una reserva nueva, el primer
-    pago creado y un email con el link para pagar. Solo si hay lugar."""
+    """Lista de espera → pendiente de pago con una reserva nueva (de
+    `horas_reserva_lugar_ofrecido`, 48 h por defecto), el primer pago creado y
+    un email con el link para pagar. Solo si hay lugar; se puede ofrecer aunque
+    la inscripción ya esté cerrada (decisión de la escuela: cubrir bajas)."""
     ahora = ahora or timezone.now()
     with transaction.atomic():
         edicion = Edicion.objects.select_for_update(of=("self",)).get(pk=inscripcion.edicion_id)
@@ -126,7 +128,7 @@ def ofrecer_lugar(inscripcion, ahora=None):
         if not hay_lugar(edicion, ahora):
             raise ErrorDeNegocio("No hay lugares disponibles en esta cohorte.", code="sin_lugar")
         inscripcion.estado = Inscripcion.Estado.PENDIENTE_PAGO
-        inscripcion.reserva_vence_en = ahora + timedelta(minutes=edicion.minutos_reserva_pago)
+        inscripcion.reserva_vence_en = ahora + timedelta(hours=edicion.horas_reserva_lugar_ofrecido)
         inscripcion.save(update_fields=["estado", "reserva_vence_en", "updated_at"])
         pago = crear_pago_inicial(inscripcion)
     # Fuera de la transacción del cupo, igual que en la inscripción.

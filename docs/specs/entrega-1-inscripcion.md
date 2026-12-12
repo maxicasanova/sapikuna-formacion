@@ -28,7 +28,7 @@
 `escuela` (FK, PROTECT), `nombre`, `slug` (único por escuela), `bajada` (texto corto), `descripcion` (texto largo), `modalidad` (`virtual` | `hibrida` | `presencial`), `publicado` (bool), timestamps.
 
 ### `cursos.Edicion`
-`curso` (FK, PROTECT), `nombre` (ej. "Cohorte abril 2027"), `slug` (único global, usado en la URL pública), `fecha_inicio`, `fecha_fin`, `cupo` (PositiveInteger, **null = sin límite**), `inscripcion_abierta` (bool), `cierre_inscripcion` (datetime, null), `lugar_presencial` (texto, blank), `minutos_reserva_pago` (default 60: cuánto tiempo retiene un lugar una inscripción con pago pendiente).
+`curso` (FK, PROTECT), `nombre` (ej. "Cohorte abril 2027"), `slug` (único global, usado en la URL pública), `fecha_inicio`, `fecha_fin`, `cupo` (PositiveInteger, **null = sin límite**), `inscripcion_abierta` (bool), `cierre_inscripcion` (datetime, null), `lugar_presencial` (texto, blank), `minutos_reserva_pago` (default 60: cuánto tiempo retiene un lugar una inscripción con pago pendiente), `horas_reserva_lugar_ofrecido` (default 48: reserva de un lugar ofrecido a la lista de espera). Ambos con mínimo 1.
 
 Propiedad/servicio `lugares_ocupados(edicion)` = inscripciones `confirmada` + inscripciones `pendiente_pago` cuya reserva no venció.
 
@@ -62,7 +62,7 @@ Copiado de TuClub (singleton con `public_key`, `access_token`, `webhook_secret`,
    - El monto aprobado por Mercado Pago se compara con `Pago.monto`; si no coincide, no se confirma y se registra el error (log + email a la escuela).
 3. **Webhook rechazado:** `Pago` → `rechazado`; la inscripción sigue `pendiente_pago` hasta que venza la reserva. La alumna puede reintentar (genera una preferencia nueva sobre el mismo `Pago`).
 4. **Expiración** (tarea Celery cada 5 minutos): inscripciones `pendiente_pago` con `reserva_vence_en` pasada → `vencida`, y su pago pendiente → `vencido`. Libera el lugar.
-5. **Lista de espera:** la escuela, desde el panel, puede "ofrecer el lugar" a una inscripción en `lista_espera` si hay lugar: pasa a `pendiente_pago` con una reserva nueva, se crea el primer pago y se envía un email con el link para pagar.
+5. **Lista de espera:** la escuela, desde el panel, puede "ofrecer el lugar" a una inscripción en `lista_espera` si hay lugar: pasa a `pendiente_pago` con una reserva nueva de `horas_reserva_lugar_ofrecido` (48 h por defecto: la persona se entera por email), se crea el primer pago y se envía un email con el link para pagar. Se puede ofrecer aunque la inscripción esté cerrada (para cubrir bajas). Decisiones de la escuela del 12/12/2026.
 6. **Cancelar** (escuela): cualquier inscripción no `cancelada` → `cancelada`; sus pagos `pendiente` → `cancelado`. Los pagos aprobados no se tocan (las devoluciones se hacen por fuera en esta entrega).
 
 ## 4. API

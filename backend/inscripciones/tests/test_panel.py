@@ -191,7 +191,8 @@ def test_should_reserve_place_and_email_link_when_offering_place(django_capture_
     assert respuesta.status_code == 200
     insc.refresh_from_db()
     assert insc.estado == Inscripcion.Estado.PENDIENTE_PAGO
-    assert insc.reserva_vence_en > timezone.now()
+    # 48 horas por defecto: la persona se entera por email.
+    assert timedelta(hours=47) < insc.reserva_vence_en - timezone.now() <= timedelta(hours=48)
     assert insc.pagos.get().estado == Pago.Estado.PENDIENTE
     assert "se liberó un lugar" in mail.outbox[0].subject
     assert "https://mp.test/lugar" in mail.outbox[0].body
@@ -362,3 +363,33 @@ def test_should_warn_school_when_a_cancelled_installment_is_paid(django_capture_
     assert any("cancelada" in m.subject for m in mail.outbox)
     cuota.refresh_from_db()
     assert cuota.estado == Pago.Estado.APROBADO  # la plata entró: queda registrada
+
+
+@pytest.mark.django_db
+def test_should_offer_place_even_when_enrollment_is_closed():
+    insc = InscripcionFactory(estado=Inscripcion.Estado.LISTA_ESPERA, plan__edicion__inscripcion_abierta=False)
+
+    with mock.patch("inscripciones.panel.preparar_checkout", return_value=None):
+        respuesta = _cliente(VER, GESTIONAR).post(f"{URL}{insc.pk}/ofrecer_lugar/")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["estado"] == "pendiente_pago"
+
+
+@pytest.mark.django_db
+def test_should_use_the_edition_hours_and_expire_the_payment_link_with_them():
+    insc = InscripcionFactory(estado=Inscripcion.Estado.LISTA_ESPERA, plan__edicion__horas_reserva_lugar_ofrecido=6)
+    from pagos import mercadopago_client
+    from pagos.models import ConfiguracionMercadoPago
+
+    ConfiguracionMercadoPago.objects.create(
+        escuela=insc.edicion.curso.escuela, public_key="pk", access_token="tok", webhook_secret="s"
+    )
+    preferencia = {"id": "pref-6", "init_point": "https://mp.test/pref-6"}
+
+    with mock.patch.object(mercadopago_client, "crear_preferencia", return_value=preferencia) as crear:
+        panel.ofrecer_lugar(insc)
+
+    insc.refresh_from_db()
+    assert timedelta(hours=5) < insc.reserva_vence_en - timezone.now() <= timedelta(hours=6)
+    assert crear.call_args.kwargs["expira_en"] == insc.reserva_vence_en
