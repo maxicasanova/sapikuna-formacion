@@ -27,7 +27,7 @@ function renderizar() {
 }
 
 async function completarDatos(user) {
-  await user.type(screen.getByLabelText("DNI o pasaporte"), "30111222");
+  await user.type(await screen.findByLabelText("DNI o pasaporte"), "30111222");
   await user.type(screen.getByLabelText("Teléfono (WhatsApp)"), "+54 9 381 555");
 }
 
