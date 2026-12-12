@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import Landing from "../pages/Landing";
 import { EDICION } from "./datos";
 
-vi.mock("../api/publico", () => ({ publicoApi: { edicion: vi.fn(), portada: vi.fn() } }));
+vi.mock("../api/publico", () => ({ publicoApi: { edicion: vi.fn(), portada: vi.fn(), anotarse: vi.fn() } }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ usuario: null, logout: vi.fn() }) }));
 
 import { publicoApi } from "../api/publico";
@@ -37,8 +38,10 @@ function renderizar() {
   );
 }
 
-function portada(pagina = PAGINA, slug = EDICION.slug) {
-  publicoApi.portada.mockResolvedValue({ data: { escuela: { nombre: "Sapikuna", email_contacto: "hola@sapikuna.com" }, edicion_destacada: slug, pagina } });
+function portada(pagina = PAGINA, slug = EDICION.slug, whatsapp_link = null) {
+  publicoApi.portada.mockResolvedValue({
+    data: { escuela: { nombre: "Sapikuna", email_contacto: "hola@sapikuna.com", whatsapp_link }, edicion_destacada: slug, pagina },
+  });
 }
 
 describe("Landing", () => {
@@ -92,5 +95,44 @@ describe("Landing", () => {
 
     expect(await screen.findByText(/No pudimos cargar la página/)).toBeInTheDocument();
     expect(screen.queryByText(/Pronto anunciamos/)).not.toBeInTheDocument();
+  });
+
+  it("test_should_sign_up_to_be_notified_when_enrollment_is_closed", async () => {
+    const user = userEvent.setup();
+    portada();
+    publicoApi.edicion.mockResolvedValue({ data: { ...EDICION, inscripcion_abierta: false } });
+    publicoApi.anotarse.mockResolvedValue({ data: { ok: true } });
+    renderizar();
+
+    expect((await screen.findAllByRole("link", { name: "Avisame cuando abra" }))[0]).toHaveAttribute("href", "#avisame");
+    const form = screen.getByRole("form", { name: "Avisame cuando abra la inscripción" });
+    await user.type(within(form).getByLabelText("Nombre"), "Ana Pérez");
+    await user.type(within(form).getByLabelText("Email"), "ana@example.com");
+    await user.click(within(form).getByRole("checkbox"));
+    await user.click(within(form).getByRole("button", { name: "Avisame" }));
+
+    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true });
+    expect(await screen.findByText(/Te escribimos a ana@example.com/)).toBeInTheDocument();
+  });
+
+  it("test_should_hide_the_signup_form_when_enrollment_is_open", async () => {
+    portada();
+    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    renderizar();
+    await screen.findByText("ARS 670.000");
+    expect(screen.queryByRole("form", { name: "Avisame cuando abra la inscripción" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Consultar por WhatsApp" })).not.toBeInTheDocument();
+  });
+
+  it("test_should_show_the_whatsapp_button_only_when_the_school_has_a_number", async () => {
+    portada(PAGINA, EDICION.slug, "https://wa.me/5493815551234");
+    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    renderizar();
+
+    const botones = await screen.findAllByRole("link", { name: "Consultar por WhatsApp" });
+    expect(botones).toHaveLength(2); // en la portada y el flotante
+    const boton = botones[0];
+    expect(boton.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/5493815551234\?text=/);
+    expect(decodeURIComponent(boton.getAttribute("href"))).toContain(EDICION.curso.nombre);
   });
 });

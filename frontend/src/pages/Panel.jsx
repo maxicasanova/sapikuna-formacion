@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { panelApi } from "../api/panel";
 import Badge from "../components/Badge";
@@ -137,6 +138,7 @@ export default function Panel() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display font-bold text-3xl m-0">Inscriptas</h1>
+            <Link to="/panel/interesadas" className="text-sm">Ver interesadas ("Avisame cuando abra")</Link>
           </div>
           {ediciones.length > 0 && (
             <select

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ofertaApi } from "../api/oferta";
 import FormCohorte from "../components/configuracion/FormCohorte";
 import FormCurso from "../components/configuracion/FormCurso";
+import FormDatosEscuela from "../components/configuracion/FormDatosEscuela";
 import ListaPlanes from "../components/configuracion/ListaPlanes";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
@@ -80,6 +81,7 @@ export default function Configuracion() {
         </div>
         {error && <p className="m-0 text-cochinilla" role="alert">{error}</p>}
         {cargando && <p className="m-0 text-tinta-suave">Cargando…</p>}
+        <FormDatosEscuela />
         {curso && (
           <FormCurso key={curso.id} curso={curso} onGuardado={(c) => setCursos(cursos.map((x) => (x.id === c.id ? c : x)))} />
         )}

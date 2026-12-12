@@ -13,6 +13,12 @@ vi.mock("../api/oferta", () => ({
   },
 }));
 const auth = vi.hoisted(() => ({ valor: null }));
+vi.mock("../api/interesadas", () => ({
+  escuelaApi: {
+    datos: vi.fn(() => Promise.resolve({ data: { email_contacto: "hola@sapikuna.com", whatsapp: "" } })),
+    actualizarDatos: vi.fn((datos) => Promise.resolve({ data: datos })),
+  },
+}));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
 import { ofertaApi } from "../api/oferta";
@@ -126,5 +132,18 @@ describe("Configuración", () => {
     await user.click(within(cohorte).getByRole("button", { name: "Guardar cambios" }));
 
     expect(await within(cohorte).findByRole("alert")).toHaveTextContent("Ya hay 3 lugares ocupados");
+  });
+
+  it("test_should_save_the_whatsapp_number_of_the_school", async () => {
+    const { escuelaApi } = await import("../api/interesadas");
+    const user = userEvent.setup();
+    renderizar();
+
+    const campo = await screen.findByLabelText("WhatsApp (con código de país)");
+    await user.type(campo, "+54 9 381 555-1234");
+    const seccion = campo.closest("section");
+    await user.click(within(seccion).getByRole("button", { name: "Guardar cambios" }));
+
+    expect(escuelaApi.actualizarDatos).toHaveBeenCalledWith({ email_contacto: "hola@sapikuna.com", whatsapp: "+54 9 381 555-1234" });
   });
 });
