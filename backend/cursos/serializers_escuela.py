@@ -19,7 +19,7 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
         model = Edicion
         fields = [
             "id", "curso", "nombre", "slug", "fecha_inicio", "fecha_fin", "cupo", "inscripcion_abierta",
-            "cierre_inscripcion", "lugar_presencial", "minutos_reserva_pago", "horas_reserva_lugar_ofrecido",
+            "cierre_inscripcion", "lugar_presencial", "link_whatsapp", "minutos_reserva_pago", "horas_reserva_lugar_ofrecido",
             "lugares_ocupados", "tiene_inscripciones",
         ]
         read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones"]
@@ -27,6 +27,11 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
 
     def get_lugares_ocupados(self, obj):
         return lugares_ocupados(obj)
+
+    def validate_link_whatsapp(self, valor):
+        if valor and not valor.startswith("https://"):
+            raise serializers.ValidationError("Usá un link que empiece con https://")
+        return valor
 
     def get_tiene_inscripciones(self, obj):
         anotado = getattr(obj, "con_inscripciones", None)

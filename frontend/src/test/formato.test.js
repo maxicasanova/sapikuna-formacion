@@ -45,3 +45,12 @@ describe("formato", () => {
     expect(destinoSeguro(null)).toBe("/mis-inscripciones");
   });
 });
+
+describe("fechas de clases", () => {
+  it("test_should_convert_between_argentina_input_and_iso", async () => {
+    const { aInputLocal, desdeInputLocal, diaYHora } = await import("../utils/formato");
+    expect(aInputLocal("2027-04-10T21:00:00Z")).toBe("2027-04-10T18:00");
+    expect(desdeInputLocal("2027-04-10T18:00")).toBe("2027-04-10T18:00:00-03:00");
+    expect(diaYHora("2027-04-10T03:00:00Z")).toBe("sábado 10/04 · 00:00");
+  });
+});

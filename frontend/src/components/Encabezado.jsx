@@ -18,6 +18,11 @@ export default function Encabezado({ children }) {
                   Panel
                 </Link>
               )}
+              {usuario.permisos?.puede_gestionar_campus && (
+                <Link to="/panel/campus" className="text-tinta no-underline">
+                  Clases y material
+                </Link>
+              )}
               {usuario.permisos?.puede_gestionar_oferta && (
                 <Link to="/panel/configuracion" className="text-tinta no-underline">
                   Configuración

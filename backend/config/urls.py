@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/v1/", include("inscripciones.urls")),
     path("api/v1/pagos/", include("pagos.urls")),
     path("api/v1/escuela/", include("cursos.urls_escuela")),
+    path("api/v1/", include("campus.urls")),
 ]
 
 if settings.EXPONER_DOCS_API:

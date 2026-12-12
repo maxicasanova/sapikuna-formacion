@@ -79,3 +79,33 @@ export function erroresPorCampo(error) {
     Object.entries(errores).map(([campo, mensajes]) => [campo, Array.isArray(mensajes) ? mensajes[0] : String(mensajes)])
   );
 }
+
+const ZONA = "America/Argentina/Buenos_Aires";
+
+/** Instante ISO → valor para <input type="datetime-local"> en hora de Argentina. */
+export function aInputLocal(instanteIso) {
+  if (!instanteIso) return "";
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  })
+    .format(new Date(instanteIso))
+    .replace(" ", "T");
+}
+
+/** Valor de <input type="datetime-local"> (hora de Argentina) → ISO con zona. */
+export function desdeInputLocal(valor) {
+  return valor ? `${valor}:00-03:00` : null;
+}
+
+/** "jueves 10/04 · 18:00" en hora de Argentina (armado por partes: el
+ * separador de fecha de Intl cambia entre versiones de ICU). */
+export function diaYHora(instanteIso) {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("es-AR", {
+      timeZone: ZONA, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    })
+      .formatToParts(new Date(instanteIso))
+      .map((p) => [p.type, p.value])
+  );
+  return `${partes.weekday} ${partes.day}/${partes.month} · ${partes.hour}:${partes.minute}`;
+}

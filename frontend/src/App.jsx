@@ -1,10 +1,12 @@
 import { Route, Routes } from "react-router-dom";
 import RutaConPermiso from "./components/RutaConPermiso";
 import Arrepentimiento from "./pages/Arrepentimiento";
+import Campus from "./pages/Campus";
 import Configuracion from "./pages/Configuracion";
 import Ingresar from "./pages/Ingresar";
 import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
+import MiFormacion from "./pages/MiFormacion";
 import MisInscripciones from "./pages/MisInscripciones";
 import OlvideContrasena from "./pages/OlvideContrasena";
 import Panel from "./pages/Panel";
@@ -20,6 +22,15 @@ export default function App() {
       <Route path="/inscripcion/:slug" element={<Inscripcion />} />
       <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
       <Route path="/mis-inscripciones" element={<MisInscripciones />} />
+      <Route path="/mi-formacion/:edicionId" element={<MiFormacion />} />
+      <Route
+        path="/panel/campus"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_campus">
+            <Campus />
+          </RutaConPermiso>
+        }
+      />
       <Route path="/ingresar" element={<Ingresar />} />
       <Route path="/olvide-contrasena" element={<OlvideContrasena />} />
       <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
