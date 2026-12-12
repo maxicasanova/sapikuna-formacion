@@ -91,6 +91,29 @@ services:
         condition: service_healthy
     command: ["sh", "/usr/local/bin/backup.sh"]
 
+  # Copia diaria de los backups a Google Drive, cifrada (infra/backup/copia-drive.sh,
+  # docs/backups.md). Imagen oficial de rclone, versión fija y auditada
+  # (docs/dependencias-auditadas.md), sin root y con los backups en solo lectura.
+  # Credenciales solo en .env.backup-drive (no lo ven backend ni worker).
+  backup-drive:
+    image: rclone/rclone:1.76.0
+    restart: unless-stopped
+    user: "70:70"
+    env_file:
+      - path: .env.backup-drive
+        required: false
+    environment:
+      HOME: /tmp
+      RCLONE_CONFIG: /tmp/rclone.conf
+    volumes:
+      - backups:/var/lib/postgresql:ro
+      - ./infra/backup/copia-drive.sh:/usr/local/bin/copia-drive.sh:ro
+    tmpfs:
+      - /tmp
+    depends_on:
+      - backup
+    entrypoint: ["sh", "/usr/local/bin/copia-drive.sh"]
+
   # Produccion: nginx sirve el build del frontend y proxea /api, /admin y
   # /static al backend. El nginx del servidor (TLS) apunta a 127.0.0.1:8080.
   # En desarrollo, docker-compose.override.yml cambia esto por el dev server
