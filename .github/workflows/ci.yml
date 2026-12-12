@@ -73,6 +73,34 @@ jobs:
         working-directory: backend
         run: python manage.py migrate --noinput
 
+      - name: Backup y restauración de punta a punta
+        # Igual que en producción: imagen postgres:16-alpine, uid 70 y un
+        # volumen con nombre montado en /var/lib/postgresql (prueba que el
+        # dueño del volumen alcanza para escribir sin root). Después restaura
+        # sobre una base CON datos (el camino de emergencia) y compara una
+        # tabla de la aplicación.
+        run: |
+          set -eu
+          PG="docker run --rm --network host -e PGHOST=localhost -e PGUSER=plataforma -e PGPASSWORD=changeme"
+          SCRIPTS="-v $PWD/infra/backup:/scripts:ro -v backups-ci:/var/lib/postgresql"
+          psql_ci() { $PG postgres:16-alpine psql -v ON_ERROR_STOP=1 -tA "$@"; }
+          psql_ci -d plataforma_db -c "insert into escuelas_escuela (nombre, slug, email_contacto, whatsapp, activa, created_at) values ('Escuela CI', 'escuela-ci', 'ci@ejemplo.com', '', true, now())"
+          $PG --user 70:70 -e PGDATABASE=plataforma_db -e BACKUP_UNA_VEZ=1 $SCRIPTS postgres:16-alpine sh /scripts/backup.sh
+          archivo="$($PG --user 70:70 $SCRIPTS postgres:16-alpine sh -c 'ls /var/lib/postgresql/dumps/plataforma_db-*.dump')"
+          # La base cambia después del backup: una fila y una tabla nuevas.
+          psql_ci -d plataforma_db -c "insert into escuelas_escuela (nombre, slug, email_contacto, whatsapp, activa, created_at) values ('Posterior', 'posterior', 'p@ejemplo.com', '', true, now())"
+          psql_ci -d plataforma_db -c "create table tabla_posterior (id int)"
+          # Sin REEMPLAZAR=1 se niega a pisar una base con datos.
+          if $PG --user 70:70 -e DESTINO=plataforma_db $SCRIPTS postgres:16-alpine sh /scripts/restaurar.sh "$archivo"; then
+            echo "restaurar.sh pisó una base con datos sin REEMPLAZAR=1"; exit 1
+          fi
+          $PG --user 70:70 -e DESTINO=plataforma_db -e REEMPLAZAR=1 $SCRIPTS postgres:16-alpine sh /scripts/restaurar.sh "$archivo"
+          escuelas="$(psql_ci -d plataforma_db -c "select string_agg(slug, ',' order by slug) from escuelas_escuela")"
+          posterior="$(psql_ci -d plataforma_db -c "select count(*) from information_schema.tables where table_name = 'tabla_posterior'")"
+          echo "escuelas=$escuelas tabla_posterior=$posterior"
+          test "$escuelas" = "escuela-ci" && test "$posterior" = "0"
+          docker volume rm backups-ci
+
       - name: Correr tests
         working-directory: backend
         run: pytest

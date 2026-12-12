@@ -1,15 +1,23 @@
 from django.contrib.auth import authenticate, login, logout
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
 from core.exceptions import ErrorDeNegocio
 
-from .serializers import LoginSerializer, RegistroSerializer, UsuarioSerializer
+from . import contrasena
+from .serializers import (
+    LoginSerializer,
+    OlvideContrasenaSerializer,
+    RegistroSerializer,
+    RestablecerContrasenaSerializer,
+    UsuarioSerializer,
+)
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -73,3 +81,49 @@ class MeView(APIView):
 
     def get(self, request):
         return Response(UsuarioSerializer(request.user).data)
+
+
+class LimiteContrasena(SimpleRateThrottle):
+    """Por IP, separado del login. La tasa vive acá para no depender de
+    DEFAULT_THROTTLE_RATES (prod.py lo reemplaza entero)."""
+
+    scope = "contrasena"
+    rate = "10/hour"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+RESPUESTA_OLVIDE = "Si hay una cuenta con ese email, te mandamos un link para elegir una contraseña nueva."
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class OlvideContrasenaView(APIView):
+    """POST auth/contrasena/olvide/ {email}. Misma respuesta exista o no la cuenta."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [LimiteContrasena]
+
+    def post(self, request):
+        entrada = OlvideContrasenaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        contrasena.pedir_restablecimiento(entrada.validated_data["email"])
+        return Response({"detail": RESPUESTA_OLVIDE})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class RestablecerContrasenaView(APIView):
+    """POST auth/contrasena/restablecer/ {uid, token, password}."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [LimiteContrasena]
+
+    def post(self, request):
+        entrada = RestablecerContrasenaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        datos = entrada.validated_data
+        try:
+            contrasena.restablecer(datos["uid"], datos["token"], datos["password"])
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": list(error.messages)})
+        return Response({"detail": "Listo, ya podés iniciar sesión con tu contraseña nueva."})

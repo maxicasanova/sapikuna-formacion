@@ -74,6 +74,9 @@ DATABASES = {
 
 AUTH_USER_MODEL = "usuarios.Usuario"
 
+# El link de "olvidé mi contraseña" vence a las 2 horas.
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

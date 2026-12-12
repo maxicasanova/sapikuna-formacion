@@ -6,4 +6,6 @@ export const authApi = {
   login: (email, password) => client.post("/auth/login/", { email, password }),
   registro: (datos) => client.post("/auth/registro/", datos),
   logout: () => client.post("/auth/logout/"),
+  olvideContrasena: (email) => client.post("/auth/contrasena/olvide/", { email }),
+  restablecerContrasena: (datos) => client.post("/auth/contrasena/restablecer/", datos),
 };
