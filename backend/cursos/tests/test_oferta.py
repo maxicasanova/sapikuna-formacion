@@ -202,3 +202,98 @@ def test_should_list_plans_and_cohorts_filtered():
     assert cliente.get(f"{BASE}/planes/?edicion=abc").status_code == 400
     ediciones = cliente.get(f"{BASE}/ediciones/?curso={plan.edicion.curso_id}").json()
     assert [e["id"] for e in ediciones] == [plan.edicion_id]
+
+
+# ── Regresiones de la revisión ────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_lock_prices_even_with_only_a_pending_payment():
+    plan = PlanPagoFactory(monto_cuota=Decimal("500000.00"))
+    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.PENDIENTE_PAGO, reserva_vence_en=timezone.now() + timedelta(minutes=30))
+    respuesta = _cliente().patch(f"{BASE}/planes/{plan.pk}/", {"monto_cuota": "1.00"}, format="json")
+    assert respuesta.status_code == 409
+
+
+@pytest.mark.django_db
+def test_should_not_move_a_plan_to_another_cohort():
+    plan = PlanPagoFactory()
+    otra = EdicionFactory()
+    respuesta = _cliente().patch(f"{BASE}/planes/{plan.pk}/", {"edicion": otra.pk}, format="json")
+    assert respuesta.status_code == 409
+    assert respuesta.json()["code"] == "plan_otra_edicion"
+
+
+@pytest.mark.django_db
+def test_should_return_403_on_course_detail_and_update_without_permission():
+    curso = CursoFactory()
+    cliente = _cliente(con_permiso=False)
+    assert cliente.get(f"{BASE}/cursos/{curso.pk}/").status_code == 403
+    assert cliente.patch(f"{BASE}/cursos/{curso.pk}/", {"nombre": "x"}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+def test_should_reject_a_zero_quota():
+    edicion = EdicionFactory()
+    assert _cliente().patch(f"{BASE}/ediciones/{edicion.pk}/", {"cupo": 0}, format="json").status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_deactivate_a_plan_through_the_api_and_hide_it_from_the_public_page(api_client):
+    plan = PlanPagoFactory(edicion__curso__publicado=True)
+    assert _cliente().patch(f"{BASE}/planes/{plan.pk}/", {"activo": False}, format="json").status_code == 200
+    datos = api_client.get(f"/api/v1/publico/ediciones/{plan.edicion.slug}/").json()
+    assert all(p["id"] != plan.pk for p in datos.get("planes", []))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_never_enroll_with_the_old_price_while_the_plan_is_being_changed():
+    """Edición del precio y una inscripción a la vez: o la inscripción entra con
+    el precio nuevo, o el cambio de precio se rechaza porque ya hay inscriptas.
+    Nunca un primer pago con el precio viejo en un plan que quedó con el nuevo."""
+    import threading
+
+    from django.db import connection
+
+    from cursos import oferta
+    from inscripciones.services import crear_inscripcion
+    from inscripciones.tests.test_concurrencia import DATOS
+    from usuarios.tests.factories import UsuarioFactory
+
+    for _ in range(4):
+        plan = PlanPagoFactory(
+            monto_cuota=Decimal("100.00"), edicion__inscripcion_abierta=True, edicion__cupo=None,
+            edicion__curso__publicado=True,
+        )
+        alumna = UsuarioFactory()
+        barrera = threading.Barrier(2)
+        errores = []
+
+        def cambiar_precio():
+            try:
+                barrera.wait()
+                oferta.actualizar_plan(plan, {"monto_cuota": Decimal("200.00")})
+            except Exception as error:  # 409 si la inscripción llegó primero
+                errores.append(type(error).__name__)
+            finally:
+                connection.close()
+
+        def inscribirse():
+            try:
+                barrera.wait()
+                crear_inscripcion(
+                    alumna=alumna, edicion_id=plan.edicion_id, plan_id=plan.pk,
+                    datos=DATOS,
+                )
+            finally:
+                connection.close()
+
+        hilos = [threading.Thread(target=cambiar_precio), threading.Thread(target=inscribirse)]
+        for hilo in hilos:
+            hilo.start()
+        for hilo in hilos:
+            hilo.join()
+
+        plan.refresh_from_db()
+        pago = Inscripcion.objects.get(alumna=alumna).pagos.get()
+        assert pago.monto == plan.monto_cuota, (pago.monto, plan.monto_cuota, errores)

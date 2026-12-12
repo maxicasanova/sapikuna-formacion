@@ -1,3 +1,4 @@
+from django.db.models import Exists, OuterRef
 from rest_framework import mixins, status, viewsets
 from rest_framework.response import Response
 
@@ -5,6 +6,8 @@ from core.exceptions import ErrorDeNegocio
 from core.permissions import permiso_requerido
 
 from . import oferta
+from inscripciones.models import Inscripcion
+
 from .models import Curso, Edicion, PlanPago
 from .serializers_escuela import CursoEscuelaSerializer, EdicionEscuelaSerializer, PlanEscuelaSerializer
 
@@ -60,7 +63,10 @@ class EdicionEscuelaViewSet(_Base):
     serializer_class = EdicionEscuelaSerializer
 
     def get_queryset(self):
-        qs = Edicion.objects.select_related("curso")
+        # TODO multi-escuela: filtrar por la escuela del usuario cuando haya más de una.
+        qs = Edicion.objects.select_related("curso").annotate(
+            con_inscripciones=Exists(Inscripcion.objects.filter(edicion=OuterRef("pk")))
+        )
         curso = self.request.query_params.get("curso")
         if self.action == "list" and curso:
             qs = qs.filter(curso_id=_entero(curso, "curso_invalido", "Curso inválido."))
@@ -77,7 +83,9 @@ class PlanEscuelaViewSet(_Base):
     serializer_class = PlanEscuelaSerializer
 
     def get_queryset(self):
-        qs = PlanPago.objects.select_related("edicion")
+        qs = PlanPago.objects.select_related("edicion").annotate(
+            con_inscripciones=Exists(Inscripcion.objects.filter(plan=OuterRef("pk")))
+        )
         edicion = self.request.query_params.get("edicion")
         if self.action == "list" and edicion:
             qs = qs.filter(edicion_id=_entero(edicion, "edicion_invalida", "Cohorte inválida."))

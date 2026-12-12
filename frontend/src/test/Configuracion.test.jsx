@@ -109,7 +109,8 @@ describe("Configuración", () => {
     expect(ofertaApi.crearPlan).toHaveBeenCalledWith(
       expect.objectContaining({ nombre: "Desde el exterior (nuevo)", moneda: "USD", monto_cuota: "500.00", edicion: 7, activo: true })
     );
-    expect(ofertaApi.actualizarPlan).toHaveBeenCalledTimes(1);
+    // Y desactiva el anterior (casilla marcada por defecto).
+    expect(ofertaApi.actualizarPlan).toHaveBeenLastCalledWith(12, { activo: false });
   });
 
   it("test_should_show_the_api_error_next_to_the_field", async () => {

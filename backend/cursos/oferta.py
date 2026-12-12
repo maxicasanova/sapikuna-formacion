@@ -62,7 +62,9 @@ def actualizar_edicion(edicion, datos):
 
 
 def crear_plan(datos):
-    return _validar_y_guardar(PlanPago(), datos)
+    with transaction.atomic():
+        Edicion.objects.select_for_update(of=("self",)).get(pk=datos["edicion"].pk)
+        return _validar_y_guardar(PlanPago(), datos)
 
 
 def plan_tiene_inscripciones(plan):
@@ -70,7 +72,11 @@ def plan_tiene_inscripciones(plan):
 
 
 def actualizar_plan(plan, datos):
+    # Lock de la edición primero (como toda operación sobre la oferta y el cupo):
+    # crear_inscripcion la bloquea antes de leer el plan, así que nadie puede
+    # inscribirse con el precio viejo mientras este cambio está en curso.
     with transaction.atomic():
+        Edicion.objects.select_for_update(of=("self",)).get(pk=plan.edicion_id)
         plan = PlanPago.objects.select_for_update().get(pk=plan.pk)
         cambios_economicos = {
             campo for campo in CAMPOS_ECONOMICOS_PLAN & datos.keys() if getattr(plan, campo) != datos[campo]

@@ -45,7 +45,10 @@ export default function Configuracion() {
     if (!edicionId) return;
     ofertaApi
       .planes(edicionId)
-      .then(({ data }) => setPlanes(data))
+      .then(({ data }) => {
+        setPlanes(data);
+        setError(null);
+      })
       .catch((e) => setError(mensajeDeError(e)));
   }, [edicionId]);
 

@@ -42,13 +42,14 @@ export default function ListaPlanes({ planes, edicionId, onCambio }) {
           key={editando.plan ? `editar-${editando.plan.id}` : `nuevo-${editando.nuevo?.nombre ?? ""}`}
           plan={editando.plan ?? null}
           base={editando.nuevo}
+          reemplazaA={editando.reemplazaA}
           edicionId={edicionId}
           onCerrar={() => setEditando(null)}
           onGuardado={() => {
             setEditando(null);
             onCambio();
           }}
-          onDuplicar={(plan) => setEditando({ nuevo: copiaDePlan(plan) })}
+          onDuplicar={(plan) => setEditando({ nuevo: copiaDePlan(plan), reemplazaA: plan })}
         />
       )}
     </Seccion>

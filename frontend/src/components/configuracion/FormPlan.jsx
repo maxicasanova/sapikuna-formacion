@@ -33,9 +33,11 @@ function inicial(plan, edicionId) {
  * cuotas no se editan (la API lo rechaza igual): se ofrece crear uno nuevo con
  * esos valores como punto de partida.
  */
-export default function FormPlan({ plan, base, edicionId, onCerrar, onGuardado, onDuplicar }) {
-  // plan: el que se edita; base: valores de partida para uno nuevo.
+export default function FormPlan({ plan, base, reemplazaA, edicionId, onCerrar, onGuardado, onDuplicar }) {
+  // plan: el que se edita; base: valores de partida para uno nuevo;
+  // reemplazaA: el plan con inscriptas del que sale esta copia.
   const [datos, setDatos] = useState(inicial(plan ?? base, edicionId));
+  const [desactivarAnterior, setDesactivarAnterior] = useState(true);
   const { enviando, errores, error, guardado, guardar } = useGuardar();
   const bloqueado = !!plan?.tiene_inscripciones;
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -57,7 +59,13 @@ export default function FormPlan({ plan, base, edicionId, onCerrar, onGuardado, 
         delete cuerpo[campo];
       }
     }
-    const respuesta = await guardar(() => (plan ? ofertaApi.actualizarPlan(plan.id, cuerpo) : ofertaApi.crearPlan(cuerpo)));
+    const respuesta = await guardar(async () => {
+      if (plan) return ofertaApi.actualizarPlan(plan.id, cuerpo);
+      const creado = await ofertaApi.crearPlan(cuerpo);
+      // Así no quedan dos planes parecidos ofrecidos a la vez.
+      if (reemplazaA && desactivarAnterior) await ofertaApi.actualizarPlan(reemplazaA.id, { activo: false });
+      return creado;
+    });
     if (respuesta) onGuardado(respuesta.data);
   }
 
@@ -131,6 +139,12 @@ export default function FormPlan({ plan, base, edicionId, onCerrar, onGuardado, 
             <input type="number" min="0" className={`${CLASES_INPUT} w-24`} value={datos.orden} onChange={cambiar("orden")} />
           </Campo>
         </div>
+        {reemplazaA && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={desactivarAnterior} onChange={(e) => setDesactivarAnterior(e.target.checked)} />
+            Desactivar «{reemplazaA.nombre}» (deja de ofrecerse; sus inscriptas no cambian)
+          </label>
+        )}
         <Pie enviando={enviando} error={error} guardado={guardado} texto={plan ? "Guardar cambios" : "Crear plan"} />
       </form>
     </Modal>

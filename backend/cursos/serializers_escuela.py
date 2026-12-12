@@ -23,12 +23,14 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
             "lugares_ocupados", "tiene_inscripciones",
         ]
         read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones"]
+        extra_kwargs = {"cupo": {"min_value": 1}}
 
     def get_lugares_ocupados(self, obj):
         return lugares_ocupados(obj)
 
     def get_tiene_inscripciones(self, obj):
-        return obj.inscripciones.exists()
+        anotado = getattr(obj, "con_inscripciones", None)
+        return anotado if anotado is not None else obj.inscripciones.exists()
 
     def get_fields(self):
         fields = super().get_fields()
@@ -52,4 +54,5 @@ class PlanEscuelaSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "total", "tiene_inscripciones"]
 
     def get_tiene_inscripciones(self, obj):
-        return obj.inscripciones.exists()
+        anotado = getattr(obj, "con_inscripciones", None)
+        return anotado if anotado is not None else obj.inscripciones.exists()
