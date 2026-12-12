@@ -22,6 +22,9 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
     e.preventDefault();
     const respuesta = await guardar(async () => {
       if (origen === "link") return campusEscuelaApi.crearMaterial({ ...nuevo, modulo: modulo.id });
+      if (!archivo) {
+        throw Object.assign(new Error("sin archivo"), { response: { data: { detail: "Elegí el archivo a subir." } } });
+      }
       if (archivo.size > LIMITE_MATERIAL) {
         throw Object.assign(new Error("archivo muy grande"), {
           response: { data: { detail: "El archivo pesa más de 30 MB. Para algo más pesado, usá un link." } },
@@ -112,7 +115,6 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
               accept="application/pdf,image/jpeg,image/png"
               className="text-sm min-h-[44px] py-2"
               onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-              required
             />
           </Campo>
         )}

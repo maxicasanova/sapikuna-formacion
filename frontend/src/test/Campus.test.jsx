@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -111,7 +111,8 @@ describe("Campus (panel)", () => {
     await user.upload(within(modulo).getByLabelText("Archivo (PDF, JPG o PNG, hasta 30 MB)"), pdf);
     await user.click(within(modulo).getByRole("button", { name: "Agregar" }));
 
-    expect(archivosApi.subirMaterial).toHaveBeenCalledWith(pdf);
+    await waitFor(() => expect(archivosApi.subirMaterial).toHaveBeenCalledWith(pdf));
+    await waitFor(() => expect(campusEscuelaApi.crearMaterial).toHaveBeenCalled());
     expect(campusEscuelaApi.crearMaterial).toHaveBeenCalledWith({ titulo: "Apunte de urdido", tipo: "lectura", archivo: "abc-123", modulo: 3 });
   });
 });

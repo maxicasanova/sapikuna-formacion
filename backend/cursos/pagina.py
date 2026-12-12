@@ -36,7 +36,10 @@ class _LinkFoto(serializers.CharField):
         if subida:
             from archivos.models import Archivo
 
-            if not Archivo.objects.filter(pk=subida.group(1), tipo=Archivo.Tipo.FOTO).exists():
+            # Solo al guardar: al leer, una foto que falta no debe vaciar toda la página.
+            if self.context.get("verificar_fotos") and not Archivo.objects.filter(
+                pk=subida.group(1), tipo=Archivo.Tipo.FOTO
+            ).exists():
                 raise serializers.ValidationError("Esa foto ya no está. Volvé a subirla.")
             return valor
         if valor and not valor.startswith("https://"):

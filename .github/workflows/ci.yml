@@ -116,7 +116,8 @@ jobs:
           if ls -R /tmp/drive | grep -q "\.dump\|prueba\.jpg"; then echo "los nombres no están cifrados"; exit 1; fi
           mkdir -p /tmp/media-descifrada && chmod 777 /tmp/media-descifrada
           $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/media-descifrada:/salida rclone/rclone:1.76.0 copy cifrado:archivos /salida
-          cmp /tmp/media-ci/foto/2027/04/prueba.jpg /tmp/media-descifrada/foto/2027/04/prueba.jpg && echo "archivos subidos: descifrados idénticos"
+          cmp /tmp/media-ci/foto/2027/04/prueba.jpg /tmp/media-descifrada/foto/2027/04/prueba.jpg || { echo "archivos subidos: no coinciden"; exit 1; }
+          echo "archivos subidos: descifrados idénticos"
           nombre="$(basename "$archivo")"
           mkdir -p /tmp/descifrado && chmod 777 /tmp/descifrado
           $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/descifrado:/salida rclone/rclone:1.76.0 copy "cifrado:$nombre" /salida

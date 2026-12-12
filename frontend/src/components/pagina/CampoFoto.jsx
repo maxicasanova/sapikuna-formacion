@@ -10,6 +10,8 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
   const [subiendo, setSubiendo] = useState(false);
   const [errorSubida, setErrorSubida] = useState(null);
   const [verLink, setVerLink] = useState(Boolean(valor) && valor.startsWith("https://"));
+  // Texto propio del link: mientras se tipea todavía no empieza con https://.
+  const [link, setLink] = useState(valor && !valor.startsWith("/") ? valor : "");
 
   async function alElegir(e) {
     const archivo = e.target.files?.[0];
@@ -24,6 +26,7 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
     try {
       const { data } = await archivosApi.subirFoto(archivo);
       onChange(data.url);
+      setLink("");
     } catch (err) {
       setErrorSubida(mensajeDeError(err, "No se pudo subir la foto."));
     } finally {
@@ -35,7 +38,7 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
     <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
       <legend className="text-sm font-medium mb-1.5">{etiqueta}</legend>
       <div className="flex flex-wrap items-center gap-3">
-        {valor ? (
+        {valor && (valor.startsWith("/") || valor.startsWith("https://")) ? (
           <img src={valor} alt="" className="w-28 h-20 rounded-lg object-cover border border-arena-borde" />
         ) : (
           <div className="w-28 h-20 rounded-lg bg-arena flex items-center justify-center text-xs text-tinta-suave">Sin foto</div>
@@ -45,7 +48,16 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
           {subiendo ? "Subiendo…" : valor ? "Cambiar foto" : "Subir foto"}
         </button>
         {valor && (
-          <button type="button" onClick={() => onChange("")} className="text-sm text-red-700 underline">Quitar</button>
+          <button
+            type="button"
+            onClick={() => {
+              onChange("");
+              setLink("");
+            }}
+            className="text-sm text-red-700 underline"
+          >
+            Quitar
+          </button>
         )}
         <button type="button" onClick={() => setVerLink(!verLink)} className="text-sm underline text-tinta-suave">
           {verLink ? "Ocultar link" : "Usar un link"}
@@ -57,8 +69,11 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
           aria-label={`Link de ${etiqueta}`}
           maxLength={500}
           className={CLASES_INPUT}
-          value={valor.startsWith("https://") ? valor : ""}
-          onChange={(e) => onChange(e.target.value)}
+          value={link}
+          onChange={(e) => {
+            setLink(e.target.value);
+            onChange(e.target.value);
+          }}
           placeholder="https://…"
         />
       )}

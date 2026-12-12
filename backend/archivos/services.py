@@ -19,6 +19,7 @@ from datetime import timedelta
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.utils import timezone
 from PIL import Image, ImageOps
 
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 MB = 1024 * 1024
 TAMANIO_MAXIMO = {Archivo.Tipo.FOTO: 15 * MB, Archivo.Tipo.MATERIAL: 30 * MB}
 LADO_MAXIMO = {Archivo.Tipo.FOTO: 2400, Archivo.Tipo.MATERIAL: 3000}
-PIXELES_MAXIMOS = 60_000_000  # más que cualquier foto de celular; corta "bombas" de descompresión
+PIXELES_MAXIMOS = 40_000_000  # más que cualquier foto de celular; corta "bombas" de descompresión
 FORMATOS_IMAGEN = ["JPEG", "PNG", "WEBP"]
 HORAS_DE_GRACIA = 24
 
@@ -70,7 +71,20 @@ def _procesar_imagen(datos, lado_maximo):
             imagen = Image.open(io.BytesIO(datos), formats=FORMATOS_IMAGEN)
             if imagen.width * imagen.height > PIXELES_MAXIMOS:
                 raise _error("La imagen es demasiado grande.", "imagen_muy_grande")
+            # En JPEG decodifica directamente a una escala menor (menos memoria).
+            imagen.draft("RGB", (lado_maximo, lado_maximo))
             imagen.load()
+            imagen.thumbnail((lado_maximo, lado_maximo))
+            imagen = ImageOps.exif_transpose(imagen)
+            con_transparencia = imagen.mode in ("RGBA", "LA", "PA") or (
+                imagen.mode == "P" and "transparency" in imagen.info
+            )
+            salida = io.BytesIO()
+            if con_transparencia:
+                imagen.convert("RGBA").save(salida, format="PNG", optimize=True)
+                return salida.getvalue(), "image/png"
+            imagen.convert("RGB").save(salida, format="JPEG", quality=85, optimize=True, progressive=True)
+            return salida.getvalue(), "image/jpeg"
     except ErrorDeNegocio:
         raise
     except (Image.DecompressionBombWarning, Image.DecompressionBombError):
@@ -78,16 +92,10 @@ def _procesar_imagen(datos, lado_maximo):
     except Exception:
         raise _error("No pudimos leer la imagen. Usá una foto JPG o PNG.", "imagen_invalida")
 
-    imagen = ImageOps.exif_transpose(imagen)
-    imagen.thumbnail((lado_maximo, lado_maximo))
-    con_transparencia = imagen.mode in ("RGBA", "LA", "PA") or (imagen.mode == "P" and "transparency" in imagen.info)
 
-    salida = io.BytesIO()
-    if con_transparencia:
-        imagen.convert("RGBA").save(salida, format="PNG", optimize=True)
-        return salida.getvalue(), "image/png"
-    imagen.convert("RGB").save(salida, format="JPEG", quality=85, optimize=True, progressive=True)
-    return salida.getvalue(), "image/jpeg"
+def _con_extension(nombre, content_type):
+    base = os.path.splitext(_nombre_limpio(nombre))[0]
+    return f"{base[:190]}{Archivo.EXTENSIONES[content_type]}"
 
 
 def _guardar(tipo, datos, content_type, nombre, usuario):
@@ -110,7 +118,7 @@ def _guardar(tipo, datos, content_type, nombre, usuario):
 def subir_foto(subido, usuario):
     datos = _leer(subido, Archivo.Tipo.FOTO)
     contenido, content_type = _procesar_imagen(datos, LADO_MAXIMO[Archivo.Tipo.FOTO])
-    return _guardar(Archivo.Tipo.FOTO, contenido, content_type, subido.name, usuario)
+    return _guardar(Archivo.Tipo.FOTO, contenido, content_type, _con_extension(subido.name, content_type), usuario)
 
 
 def subir_material(subido, usuario):
@@ -126,9 +134,7 @@ def subir_material(subido, usuario):
         if error.get_codes() == "imagen_invalida":
             raise _error("Formato no permitido: subí un PDF, JPG o PNG.", "formato_no_permitido")
         raise
-    base = os.path.splitext(_nombre_limpio(subido.name))[0]
-    extension = Archivo.EXTENSIONES[content_type]
-    return _guardar(Archivo.Tipo.MATERIAL, contenido, content_type, f"{base[:190]}{extension}", usuario)
+    return _guardar(Archivo.Tipo.MATERIAL, contenido, content_type, _con_extension(subido.name, content_type), usuario)
 
 
 def _borrar(archivo):
@@ -146,19 +152,25 @@ def limpiar_huerfanos(ahora=None):
     from cursos.models import PaginaCurso
 
     limite = (ahora or timezone.now()) - timedelta(hours=HORAS_DE_GRACIA)
-    texto_paginas = "\n".join(json.dumps(p) for p in PaginaCurso.objects.values_list("contenido", flat=True))
+
+    def en_alguna_pagina(archivo):
+        # Se relee justo antes de borrar: una página guardada recién no pierde su foto.
+        return any(str(archivo.id) in json.dumps(c) for c in PaginaCurso.objects.values_list("contenido", flat=True))
 
     borrados = 0
     viejos = Archivo.objects.filter(created_at__lt=limite)
-    for archivo in viejos.filter(tipo=Archivo.Tipo.FOTO):
-        if str(archivo.id) not in texto_paginas:
+    candidatos = list(viejos.filter(tipo=Archivo.Tipo.FOTO)) + list(
+        viejos.filter(tipo=Archivo.Tipo.MATERIAL, material__isnull=True)
+    )
+    for archivo in candidatos:
+        if archivo.tipo == Archivo.Tipo.FOTO and en_alguna_pagina(archivo):
+            continue
+        try:
             with transaction.atomic():
                 _borrar(archivo)
             borrados += 1
-    for archivo in viejos.filter(tipo=Archivo.Tipo.MATERIAL, material__isnull=True):
-        with transaction.atomic():
-            _borrar(archivo)
-        borrados += 1
+        except ProtectedError:
+            pass  # lo acaban de usar en un material: queda
     if borrados:
         logger.info("Se borraron %s archivos sin uso.", borrados)
     return borrados

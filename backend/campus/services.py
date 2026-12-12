@@ -9,7 +9,7 @@ from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 from inscripciones.models import Inscripcion
 
-from .models import Clase, Modulo
+from .models import Clase, Material, Modulo
 
 logger = logging.getLogger(__name__)
 

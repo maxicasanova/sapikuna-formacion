@@ -127,7 +127,7 @@ class PaginaCursoView(APIView):
     def put(self, request, curso_id):
         curso = self._curso(curso_id)
         datos = request.data if isinstance(request.data, dict) else {}
-        entrada = pagina.ContenidoPaginaSerializer(data=datos.get("contenido"))
+        entrada = pagina.ContenidoPaginaSerializer(data=datos.get("contenido"), context={"verificar_fotos": True})
         entrada.is_valid(raise_exception=True)
         pagina.guardar_pagina(curso, entrada.validated_data, request.user)
         return Response({"curso": curso.id, "contenido": pagina.contenido_de(curso)})
