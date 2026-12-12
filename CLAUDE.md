@@ -75,5 +75,19 @@ docker compose exec backend python manage.py makemigrations --check --dry-run
 - **Agregar dependencias:** siempre correr antes el skill `/dependency-security-check` (`.claude/skills/dependency-security-check/`) y preguntar.
 
 ## Flujo de trabajo
-- Rama base `dev`; una rama por tarea (`feature/...`, `fix/...`) desde `dev`.
-- PR hacia `dev` con tests en verde. **Nunca mergear sin aprobación humana. Nunca tocar `main` directo.** `main` + tags para lo que va a producción.
+- Rama base `dev`; una rama por tarea (`feature/...`, `fix/...`, `docs/...`) desde `dev`. Nunca pushear directo a `dev` ni a `main`.
+- Cada rama se integra por PR hacia `dev`.
+
+### Quién mergea a `dev`
+Claude puede mergear un PR a `dev` **solo si se cumplen las tres condiciones**, y deja constancia en un comentario del PR:
+1. **CI en verde** (tests de backend y frontend, `makemigrations --check`, migraciones sobre base vacía, build del frontend).
+2. **Control contra este archivo**: montos calculados en el backend; Mercado Pago confirmado solo por webhook con firma e idempotencia; sin secretos en el código; permisos con doble resguardo; sesión por cookie + CSRF; tests que cubren los criterios de aceptación de la spec.
+3. **Revisión independiente** de un agente que no escribió el código. Todo hallazgo real se corrige (y vuelve a pasar el CI) antes de mergear.
+
+### Siempre frena y se le pregunta al humano
+- Agregar dependencias (correr antes `/dependency-security-check`).
+- Decisiones de negocio que la spec no cubre.
+- Migraciones que borren o transformen datos.
+- Cambios en `config/settings/prod.py` o en la configuración de producción.
+- Cualquier cosa con credenciales reales.
+- **Todo merge a `main`**: es deploy y lo decide siempre el humano. `main` + tags para lo que va a producción.
