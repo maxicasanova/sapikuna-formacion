@@ -1,0 +1,59 @@
+from datetime import timedelta
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from core.exceptions import ErrorDeNegocio
+from cursos.models import Edicion, PlanPago
+from cursos.serializers import inscripcion_abierta_ahora
+from cursos.services import hay_lugar
+from pagos.services import crear_pago_inicial
+
+from .models import ESTADOS_ACTIVOS, Inscripcion
+
+
+def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
+    """Crea una inscripción ocupando un lugar si hay, o en lista de espera si no.
+
+    Todo dentro de una transacción con select_for_update sobre la edición: dos
+    personas que se inscriben a la vez por el último lugar quedan serializadas
+    y nunca se vende el mismo lugar dos veces.
+
+    Devuelve (inscripcion, pago_inicial_o_None).
+    """
+    ahora = ahora or timezone.now()
+    with transaction.atomic():
+        try:
+            edicion = Edicion.objects.select_for_update(of=("self",)).get(
+                pk=edicion_id, curso__publicado=True, curso__escuela__activa=True
+            )
+        except Edicion.DoesNotExist:
+            raise ErrorDeNegocio("La formación no existe.", code="edicion_inexistente", status_code=404)
+
+        if not inscripcion_abierta_ahora(edicion, ahora):
+            raise ErrorDeNegocio("La inscripción está cerrada.", code="inscripcion_cerrada", status_code=400)
+
+        plan = PlanPago.objects.filter(pk=plan_id, edicion=edicion, activo=True).first()
+        if plan is None:
+            raise ErrorDeNegocio("El plan de pago no es válido para esta formación.", code="plan_invalido", status_code=400)
+
+        if Inscripcion.objects.filter(alumna=alumna, edicion=edicion, estado__in=ESTADOS_ACTIVOS).exists():
+            raise ErrorDeNegocio("Ya tenés una inscripción activa en esta formación.", code="inscripcion_existente")
+
+        con_lugar = hay_lugar(edicion, ahora)
+        try:
+            inscripcion = Inscripcion.objects.create(
+                alumna=alumna,
+                edicion=edicion,
+                plan=plan,
+                estado=Inscripcion.Estado.PENDIENTE_PAGO if con_lugar else Inscripcion.Estado.LISTA_ESPERA,
+                reserva_vence_en=ahora + timedelta(minutes=edicion.minutos_reserva_pago) if con_lugar else None,
+                acepto_terminos_en=ahora,
+                **datos,
+            )
+        except IntegrityError:
+            # Red de seguridad del constraint una_inscripcion_activa_por_edicion.
+            raise ErrorDeNegocio("Ya tenés una inscripción activa en esta formación.", code="inscripcion_existente")
+
+        pago = crear_pago_inicial(inscripcion) if con_lugar else None
+    return inscripcion, pago

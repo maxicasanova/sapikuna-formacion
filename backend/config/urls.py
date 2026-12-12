@@ -14,6 +14,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/health/", health_check, name="health"),
     path("api/v1/auth/", include("usuarios.urls")),
+    path("api/v1/publico/", include("cursos.urls")),
+    path("api/v1/", include("inscripciones.urls")),
 ]
 
 if settings.EXPONER_DOCS_API:
