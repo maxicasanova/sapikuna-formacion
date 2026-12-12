@@ -47,8 +47,24 @@ export function mensajeDeError(error, porDefecto = "Algo salió mal. Probá de n
   return datos?.detail || porDefecto;
 }
 
+/** Igual que mensajeDeError, para pedidos con responseType "blob" (el error también llega como Blob). */
+export async function mensajeDeErrorBlob(error, porDefecto) {
+  const datos = error?.response?.data;
+  if (datos instanceof Blob) {
+    try {
+      const json = JSON.parse(await datos.text());
+      return json.detail || porDefecto;
+    } catch {
+      return porDefecto;
+    }
+  }
+  return mensajeDeError(error, porDefecto);
+}
+
 export function erroresPorCampo(error) {
-  const errores = error?.response?.data?.errors || {};
+  const errores = { ...(error?.response?.data?.errors || {}) };
+  // Las validaciones de contraseña de Django llegan como error general del formulario.
+  if (errores.non_field_errors && !errores.password) errores.password = errores.non_field_errors;
   return Object.fromEntries(
     Object.entries(errores).map(([campo, mensajes]) => [campo, Array.isArray(mensajes) ? mensajes[0] : String(mensajes)])
   );

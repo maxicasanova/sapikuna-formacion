@@ -103,12 +103,12 @@ Textos en español rioplatense, cortos, con el nombre de la escuela y su contact
 
 Seguir el canvas de diseño (colores, tipografías Bricolage Grotesque + Inter, componentes):
 
-- `/:slugEdicion` (ej. `/diplomatura-2027`): página pública de la diplomatura. El contenido largo (programa, dirección, avales) puede vivir en el código del frontend en esta entrega; los datos que cambian (fechas, planes, montos, `hay_lugar`) vienen de la API pública.
-- `/:slugEdicion/inscripcion`: registro o login (si no hay sesión) + datos + elección de plan + resumen + aceptar términos + "Pagar con Mercado Pago" (redirige a `checkout_url`). Si queda en lista de espera, mensaje claro en vez de redirigir.
+- `/`: página pública de la cohorte destacada (`EDICION_DESTACADA` en `frontend/src/config/sitio.js`, hoy `diplomatura-2027`). El contenido largo (programa, dirección, avales) puede vivir en el código del frontend en esta entrega; los datos que cambian (fechas, planes, montos, `hay_lugar`) vienen de la API pública.
+- `/inscripcion/:slugEdicion`: registro o login (si no hay sesión) + datos + elección de plan + resumen + aceptar términos + "Pagar con Mercado Pago" (redirige a `checkout_url`). Si queda en lista de espera, mensaje claro en vez de redirigir.
 - `/inscripciones/:id/resultado`: destino de las `back_urls`. Consulta `GET inscripciones/{id}/` cada 3 s por hasta 60 s: confirmada → pantalla de confirmación; rechazado → botón reintentar; sigue pendiente → "Estamos esperando la confirmación de Mercado Pago, te avisamos por email".
-- `/mi-cuenta`: mis inscripciones con estado y pagos.
-- `/escuela/inscriptas`: panel de la escuela (resumen + tabla + filtros por estado + búsqueda + exportar + acciones), gateado por permisos.
-- Páginas legales: política de privacidad, términos de la inscripción y **botón de arrepentimiento** (link visible en el footer de todas las páginas; formulario que envía un email a la escuela y uno de constancia a la persona).
+- `/mis-inscripciones`: mis inscripciones con estado y pagos. `/ingresar`: login (el `?siguiente=` solo acepta rutas internas).
+- `/panel`: panel de la escuela (resumen + tabla + filtros por estado + búsqueda + exportar + acciones), gateado por permisos.
+- **(Bloque 8, pendiente)** Páginas legales: política de privacidad, términos de la inscripción (con link desde el checkbox de aceptación) y **botón de arrepentimiento** (link visible en el footer de todas las páginas; formulario que envía un email a la escuela y uno de constancia a la persona).
 - Responsive: todo usable en el celular.
 
 ## 7. Seed

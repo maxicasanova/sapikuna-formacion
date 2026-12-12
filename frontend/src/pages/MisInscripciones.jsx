@@ -6,7 +6,7 @@ import Encabezado from "../components/Encabezado";
 import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
-import { formatoFecha } from "../utils/formato";
+import { formatoFecha, formatoMonto } from "../utils/formato";
 
 export default function MisInscripciones() {
   const { usuario, cargando: cargandoSesion } = useAuth();
@@ -34,15 +34,30 @@ export default function MisInscripciones() {
     contenido = (
       <ul className="m-0 p-0 list-none flex flex-col gap-3">
         {estado.lista.map((i) => (
-          <li key={i.id} className="rounded-xl border border-arena-borde bg-white p-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col">
-              <strong>{i.edicion.curso}</strong>
-              <span className="text-sm text-tinta-suave">{i.edicion.nombre} · inicio {formatoFecha(i.edicion.fecha_inicio)} · {i.plan.nombre}</span>
+          <li key={i.id} className="rounded-xl border border-arena-borde bg-white p-5 flex flex-col gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col">
+                <strong>{i.edicion.curso}</strong>
+                <span className="text-sm text-tinta-suave">{i.edicion.nombre} · inicio {formatoFecha(i.edicion.fecha_inicio)} · {i.plan.nombre}</span>
+              </div>
+              <div className="flex items-center gap-4">
+                <Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge>
+                <Link to={`/inscripciones/${i.id}/resultado`} className="text-sm">Ver detalle</Link>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge>
-              <Link to={`/inscripciones/${i.id}/resultado`} className="text-sm">Ver detalle</Link>
-            </div>
+            {i.pagos.length > 0 && (
+              <ul className="m-0 p-0 list-none text-sm divide-y divide-arena-borde border-t border-arena-borde">
+                {i.pagos.map((p) => (
+                  <li key={p.id} className="py-2 flex flex-wrap justify-between gap-2">
+                    <span>
+                      {p.concepto_display}{p.numero_cuota ? ` ${p.numero_cuota}` : ""} · {formatoMonto(p.monto, p.moneda)}
+                      {p.vencimiento && <span className="text-tinta-suave"> · vence {formatoFecha(p.vencimiento)}</span>}
+                    </span>
+                    <span className="text-tinta-suave">{p.estado_display}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

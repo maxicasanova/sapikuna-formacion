@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 const SIZE_CLASSES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-2xl" };
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
@@ -15,6 +17,14 @@ export default function Modal({
 }) {
   const sizeClass = SIZE_CLASSES[size] ?? SIZE_CLASSES.sm;
 
+  useEffect(() => {
+    const alPresionar = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", alPresionar);
+    return () => document.removeEventListener("keydown", alPresionar);
+  }, [onClose]);
+
   return (
     <div
       data-testid={dataTestId}
@@ -23,7 +33,7 @@ export default function Modal({
         if (cerrableConBackdrop && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className={`bg-white rounded-t-2xl sm:rounded-xl shadow-xl w-full ${sizeClass} max-h-[90vh] flex flex-col ${className}`}>
+      <div role="dialog" aria-modal="true" className={`bg-white rounded-t-2xl sm:rounded-xl shadow-xl w-full ${sizeClass} max-h-[90vh] flex flex-col ${className}`}>
         {children}
       </div>
     </div>

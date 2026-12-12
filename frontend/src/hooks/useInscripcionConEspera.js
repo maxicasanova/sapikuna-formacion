@@ -23,8 +23,9 @@ export function useInscripcionConEspera(id) {
       setError(null);
       return data;
     } catch (e) {
+      // Un corte momentáneo no borra lo que ya se mostró: se sigue intentando.
       setError(e);
-      return null;
+      return undefined;
     } finally {
       setCargando(false);
     }
@@ -39,6 +40,12 @@ export function useInscripcionConEspera(id) {
     async function ciclo() {
       const data = await consultar();
       if (!activo) return;
+      if (data === undefined) {
+        // Error de red: reintentar mientras quede tiempo de espera.
+        if (Date.now() - inicio.current < ESPERA_MAXIMA_MS) temporizador = setTimeout(ciclo, INTERVALO_MS);
+        else setEsperaAgotada(true);
+        return;
+      }
       const pagoRechazado = data?.pagos?.some((p) => p.estado === "rechazado");
       const sigueEsperando = data?.estado === "pendiente_pago" && !pagoRechazado;
       if (!sigueEsperando) return;

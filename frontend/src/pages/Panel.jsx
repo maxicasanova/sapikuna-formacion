@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { panelApi } from "../api/panel";
 import { publicoApi } from "../api/publico";
 import Badge from "../components/Badge";
@@ -9,7 +9,7 @@ import { EDICION_DESTACADA } from "../config/sitio";
 import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
-import { formatoFecha, mensajeDeError } from "../utils/formato";
+import { formatoFecha, mensajeDeError, mensajeDeErrorBlob } from "../utils/formato";
 
 const FILTROS = [
   ["", "Todas"],
@@ -34,6 +34,9 @@ export default function Panel() {
   const [error, setError] = useState(null);
   const [ficha, setFicha] = useState(null);
   const [aviso, setAviso] = useState(null);
+  const [abriendoFicha, setAbriendoFicha] = useState(false);
+  // Solo vale la respuesta del último pedido (evita que un filtro viejo pise al actual).
+  const ultimoPedido = useRef(0);
 
   useEffect(() => {
     publicoApi
@@ -52,19 +55,21 @@ export default function Panel() {
 
   const cargar = useCallback(async () => {
     if (!edicion) return;
+    const pedido = ++ultimoPedido.current;
     setCargando(true);
     try {
       const params = { edicion: edicion.id, page: pagina };
       if (estado) params.estado = estado;
       if (busquedaAplicada) params.search = busquedaAplicada;
       const [respLista, respResumen] = await Promise.all([panelApi.listar(params), panelApi.resumen(edicion.id)]);
+      if (pedido !== ultimoPedido.current) return;
       setLista(respLista.data);
       setResumen(respResumen.data);
       setError(null);
     } catch (e) {
-      setError(mensajeDeError(e, "No pudimos cargar las inscripciones."));
+      if (pedido === ultimoPedido.current) setError(mensajeDeError(e, "No pudimos cargar las inscripciones."));
     } finally {
-      setCargando(false);
+      if (pedido === ultimoPedido.current) setCargando(false);
     }
   }, [edicion, pagina, estado, busquedaAplicada]);
 
@@ -79,10 +84,12 @@ export default function Panel() {
       const enlace = document.createElement("a");
       enlace.href = url;
       enlace.download = `inscripciones-${edicion.slug}.csv`;
+      document.body.appendChild(enlace);
       enlace.click();
-      URL.revokeObjectURL(url);
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setAviso(mensajeDeError(e, "No pudimos exportar la planilla."));
+      setAviso(await mensajeDeErrorBlob(e, "No pudimos exportar la planilla."));
     }
   }
 
@@ -97,11 +104,15 @@ export default function Panel() {
   }
 
   async function abrirFicha(id) {
+    if (abriendoFicha) return;
+    setAbriendoFicha(true);
     try {
       const { data } = await panelApi.detalle(id);
       setFicha(data);
     } catch (e) {
       setAviso(mensajeDeError(e));
+    } finally {
+      setAbriendoFicha(false);
     }
   }
 
@@ -192,7 +203,7 @@ export default function Panel() {
                       <td className="px-4 py-3"><Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge></td>
                       <td className="px-4 py-3 whitespace-nowrap">{formatoFecha(i.created_at)}</td>
                       <td className="px-4 py-3 text-right">
-                        <button type="button" onClick={() => abrirFicha(i.id)} className="text-cochinilla underline">Ver ficha</button>
+                        <button type="button" onClick={() => abrirFicha(i.id)} disabled={abriendoFicha} className="text-cochinilla underline disabled:opacity-50">Ver ficha</button>
                       </td>
                     </tr>
                   ))}

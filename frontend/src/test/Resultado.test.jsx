@@ -68,6 +68,39 @@ describe("Resultado", () => {
     expect(navegarAfuera).toHaveBeenCalledWith("https://mp.test/pref-2");
   });
 
+  it("test_should_keep_showing_the_enrollment_and_keep_polling_after_a_network_error", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    inscripcionesApi.detalle
+      .mockResolvedValueOnce({ data: inscripcion() })
+      .mockRejectedValueOnce(new Error("sin red"))
+      .mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA] }) });
+    renderizar();
+
+    expect(await screen.findByText("Estamos confirmando tu pago…")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.queryByText(/No encontramos/)).not.toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+  });
+
+  it("test_should_warn_not_to_pay_twice_when_confirmation_takes_too_long", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion() });
+    renderizar();
+
+    await screen.findByText("Estamos confirmando tu pago…");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(61000);
+    });
+
+    expect(await screen.findByText("Todavía no recibimos la confirmación")).toBeInTheDocument();
+    expect(screen.getByText(/Si ya pagaste, no vuelvas a pagar/)).toBeInTheDocument();
+  });
+
   it("test_should_explain_when_the_student_is_on_the_waiting_list", async () => {
     inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion({ estado: "lista_espera", reserva_vence_en: null }) });
     renderizar();

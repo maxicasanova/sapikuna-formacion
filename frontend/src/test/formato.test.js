@@ -1,5 +1,5 @@
 import { destinoSeguro } from "../pages/Ingresar";
-import { formatoFecha, formatoMonto, mensajeDeError, rangoMeses } from "../utils/formato";
+import { erroresPorCampo, formatoFecha, formatoMonto, mensajeDeError, mensajeDeErrorBlob, rangoMeses } from "../utils/formato";
 import { describirPlan } from "../utils/planes";
 import { EDICION } from "./datos";
 
@@ -20,6 +20,16 @@ describe("formato", () => {
   it("test_should_use_the_first_field_error_when_the_api_returns_validation_errors", () => {
     const error = { response: { data: { code: "invalido", detail: "Datos inválidos.", errors: { password: ["Muy corta."] } } } };
     expect(mensajeDeError(error)).toBe("Muy corta.");
+  });
+
+  it("test_should_mark_the_password_field_when_django_rejects_the_password", () => {
+    const error = { response: { data: { errors: { non_field_errors: ["La contraseña es muy común."] } } } };
+    expect(erroresPorCampo(error).password).toBe("La contraseña es muy común.");
+  });
+
+  it("test_should_read_the_error_detail_when_a_blob_request_fails", async () => {
+    const blob = new Blob([JSON.stringify({ code: "edicion_invalida", detail: "Cohorte inválida." })], { type: "application/json" });
+    expect(await mensajeDeErrorBlob({ response: { data: blob } }, "genérico")).toBe("Cohorte inválida.");
   });
 
   it("test_should_describe_what_is_paid_today_for_each_plan", () => {

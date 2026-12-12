@@ -74,7 +74,7 @@ function Pendiente({ inscripcion, esperaAgotada, onReintentar, reintentando, err
         {rechazado
           ? "Mercado Pago rechazó el pago. Podés intentarlo de nuevo con otro medio mientras tu lugar siga reservado."
           : esperaAgotada
-            ? "A veces Mercado Pago tarda unos minutos. Te avisamos por email apenas se acredite. Si todavía no pagaste, podés hacerlo ahora."
+            ? "A veces Mercado Pago tarda unos minutos. Si ya pagaste, no vuelvas a pagar: te avisamos por email apenas se acredite. Si todavía no pagaste, podés hacerlo ahora."
             : "Esto tarda unos segundos. No cierres esta página."}
       </p>
       {inscripcion.reserva_vence_en && (
@@ -85,7 +85,7 @@ function Pendiente({ inscripcion, esperaAgotada, onReintentar, reintentando, err
       {(rechazado || esperaAgotada) && (
         <div className="mt-6 flex flex-col items-center gap-3">
           <button type="button" className={CLASES_BOTON_PRINCIPAL} onClick={onReintentar} disabled={reintentando}>
-            {reintentando ? "Un momento…" : rechazado ? "Intentar de nuevo" : "Ir a pagar"}
+            {reintentando ? "Un momento…" : rechazado ? "Intentar de nuevo" : "Todavía no pagué: ir a pagar"}
           </button>
           {errorReintento && <p className="text-sm text-cochinilla" role="alert">{errorReintento}</p>}
         </div>
@@ -139,8 +139,11 @@ export default function Resultado() {
         <Link to={`/ingresar?siguiente=/inscripciones/${id}/resultado`}>Iniciá sesión</Link> para ver tu inscripción.
       </p>
     );
-  } else if (error || !inscripcion) {
-    contenido = <p className="text-center">No encontramos esta inscripción. <Link to="/mis-inscripciones">Ver mis inscripciones</Link></p>;
+  } else if (!inscripcion) {
+    // Solo si nunca se pudo cargar; un error de red posterior no reemplaza lo ya mostrado.
+    contenido = error?.response?.status === 404 || !error
+      ? <p className="text-center">No encontramos esta inscripción. <Link to="/mis-inscripciones">Ver mis inscripciones</Link></p>
+      : <p className="text-center">No pudimos conectarnos. Revisá tu conexión y recargá la página.</p>;
   } else if (inscripcion.estado === "confirmada") {
     contenido = <Confirmada inscripcion={inscripcion} usuario={usuario} />;
   } else if (inscripcion.estado === "pendiente_pago") {

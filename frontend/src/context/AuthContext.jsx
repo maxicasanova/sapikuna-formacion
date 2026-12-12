@@ -38,8 +38,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    await authApi.logout();
-    setUsuario(null);
+    try {
+      await authApi.logout();
+    } catch {
+      // Sesión ya vencida o cerrada en otra pestaña: igual se sale en esta.
+    } finally {
+      setUsuario(null);
+    }
   }, []);
 
   return (

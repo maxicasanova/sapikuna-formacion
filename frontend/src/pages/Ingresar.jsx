@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
+import { EDICION_DESTACADA } from "../config/sitio";
 import { useAuth } from "../context/AuthContext";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { PAGE_CONTAINER } from "../styles/layout";
@@ -54,6 +55,9 @@ export default function Ingresar() {
           <button type="submit" className={CLASES_BOTON_PRINCIPAL} disabled={enviando}>
             {enviando ? "Un momento…" : "Ingresar"}
           </button>
+          <p className="m-0 text-sm text-tinta-suave">
+            ¿Todavía no tenés cuenta? La creás al <Link to={`/inscripcion/${EDICION_DESTACADA}`}>inscribirte</Link>.
+          </p>
         </form>
       </div>
     </div>

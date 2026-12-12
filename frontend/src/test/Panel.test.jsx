@@ -127,3 +127,32 @@ describe("Panel de la escuela", () => {
     expect(panelApi.cancelar).toHaveBeenCalledWith(9);
   });
 });
+
+
+describe("Panel: respuestas fuera de orden", () => {
+  it("test_should_ignore_a_stale_response_when_filters_change_quickly", async () => {
+    const user = userEvent.setup();
+    auth.usuario = usuario({ puede_ver_inscripciones: true });
+    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    panelApi.resumen.mockResolvedValue({ data: RESUMEN });
+    let resolverLento;
+    const OTRA = { ...FILA, id: 10, alumna: { ...FILA.alumna, nombre: "Lenta", apellido: "Vieja" } };
+    panelApi.listar.mockImplementation((params) => {
+      if (params.estado === "lista_espera") {
+        return new Promise((r) => { resolverLento = () => r({ data: { count: 1, next: null, previous: null, results: [OTRA] } }); });
+      }
+      return Promise.resolve({ data: { count: 1, next: null, previous: null, results: [FILA] } });
+    });
+    renderizar();
+    await screen.findByText("Rosario Ibarra");
+
+    await user.click(screen.getByRole("button", { name: "Lista de espera" }));
+    await user.click(screen.getByRole("button", { name: "Todas" }));
+    await screen.findByText("Rosario Ibarra");
+    resolverLento();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(screen.queryByText("Lenta Vieja")).not.toBeInTheDocument();
+    expect(screen.getByText("Rosario Ibarra")).toBeInTheDocument();
+  });
+});
