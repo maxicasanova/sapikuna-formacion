@@ -165,3 +165,23 @@ def test_should_drop_blank_lines_from_lists():
     datos = cliente.put(f"/api/v1/escuela/cursos/{curso.pk}/pagina/", {"contenido": contenido}, format="json").json()["contenido"]
     assert datos["programa"]["bloques"][0]["temas"] == ["Urdido"]
     assert datos["direccion"]["parrafos"] == ["Uno"]
+
+
+@pytest.mark.django_db
+def test_should_return_400_when_the_body_is_not_an_object():
+    curso = CursoFactory()
+    cliente, _ = _cliente("puede_editar_pagina")
+    assert cliente.put(f"/api/v1/escuela/cursos/{curso.pk}/pagina/", [1, 2], format="json").status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_list_every_cohort_for_the_enrollments_panel():
+    publicada = EdicionFactory()
+    oculta = EdicionFactory(curso=CursoFactory(publicado=False))
+    Escuela.objects.filter(pk=publicada.curso.escuela_id).update(edicion_destacada=publicada)
+    sin, _ = _cliente("puede_gestionar_oferta")
+    assert sin.get("/api/v1/escuela/inscripciones/ediciones/").status_code == 403
+    con, _ = _cliente("puede_ver_inscripciones")
+    datos = {e["id"]: e for e in con.get("/api/v1/escuela/inscripciones/ediciones/").json()}
+    assert datos[publicada.pk]["destacada"] is True
+    assert datos[oculta.pk]["destacada"] is False

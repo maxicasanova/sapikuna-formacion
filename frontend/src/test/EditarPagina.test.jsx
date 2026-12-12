@@ -79,4 +79,16 @@ describe("Editar página principal", () => {
     expect(await screen.findByText("Usá un link que empiece con https://")).toBeInTheDocument();
     expect(screen.getByText("Revisá los campos marcados.")).toBeInTheDocument();
   });
+
+  it("test_should_list_errors_of_list_items_that_have_no_field_of_their_own", async () => {
+    const user = userEvent.setup();
+    paginaApi.guardar.mockRejectedValue({
+      response: { status: 400, data: { errors: { credenciales: { 1: { titulo: ["Asegúrese de que este campo no tenga más de 120 caracteres."] } } } } },
+    });
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "Guardar la página" }));
+
+    expect(await screen.findByText("Credenciales › 2 › título: Asegúrese de que este campo no tenga más de 120 caracteres.")).toBeInTheDocument();
+  });
 });

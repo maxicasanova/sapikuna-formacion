@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { panelApi } from "../api/panel";
-import { publicoApi } from "../api/publico";
 import Badge from "../components/Badge";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import FichaInscripcion from "../components/panel/FichaInscripcion";
 import TarjetasResumen from "../components/panel/TarjetasResumen";
-import { ESCUELA } from "../config/sitio";
+import { CLASES_INPUT } from "../components/Campo";
 import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
@@ -24,7 +23,8 @@ const FILTROS = [
 export default function Panel() {
   const { usuario } = useAuth();
   const permisos = usuario?.permisos ?? {};
-  const [edicion, setEdicion] = useState(null);
+  const [ediciones, setEdiciones] = useState([]);
+  const [edicionId, setEdicionId] = useState(null);
   const [resumen, setResumen] = useState(null);
   const [lista, setLista] = useState({ results: [], count: 0, next: null, previous: null });
   const [estado, setEstado] = useState("");
@@ -40,15 +40,14 @@ export default function Panel() {
   const ultimoPedido = useRef(0);
 
   useEffect(() => {
-    // Muestra la cohorte destacada de la página principal (se elige en Configuración).
-    publicoApi
-      .portada(ESCUELA)
+    // Arranca en la cohorte de la página principal; se puede elegir cualquier otra.
+    panelApi
+      .ediciones()
       .then(({ data }) => {
-        if (!data.edicion_destacada) throw new Error("sin cohorte destacada");
-        return publicoApi.edicion(data.edicion_destacada);
+        setEdiciones(data);
+        setEdicionId((data.find((e) => e.destacada) ?? data[0])?.id ?? null);
       })
-      .then(({ data }) => setEdicion(data))
-      .catch((e) => setError(mensajeDeError(e, "No hay una cohorte publicada en la página principal. Elegila en Configuración.")));
+      .catch((e) => setError(mensajeDeError(e, "No pudimos cargar las cohortes.")));
   }, []);
 
   useEffect(() => {
@@ -58,6 +57,8 @@ export default function Panel() {
     }, 300);
     return () => clearTimeout(t);
   }, [busqueda]);
+
+  const edicion = ediciones.find((e) => e.id === edicionId) ?? null;
 
   const cargar = useCallback(async () => {
     if (!edicion) return;
@@ -135,16 +136,30 @@ export default function Panel() {
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-6`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            {edicion && <span className="text-sm text-tinta-suave">{edicion.curso.nombre} · {edicion.nombre}</span>}
             <h1 className="font-display font-bold text-3xl m-0">Inscriptas</h1>
           </div>
+          {ediciones.length > 0 && (
+            <select
+              aria-label="Cohorte"
+              className={`${CLASES_INPUT} max-w-md`}
+              value={edicionId ?? ""}
+              onChange={(e) => {
+                setEdicionId(Number(e.target.value));
+                setPagina(1);
+              }}
+            >
+              {ediciones.map((e) => (
+                <option key={e.id} value={e.id}>{e.curso.nombre} · {e.nombre}</option>
+              ))}
+            </select>
+          )}
           <div className="flex flex-wrap gap-3">
             {permisos.puede_exportar_inscripciones && (
               <button type="button" onClick={exportar} disabled={!edicion} className="px-4 min-h-[44px] rounded-lg bg-cochinilla text-white font-semibold">
                 Exportar a planilla
               </button>
             )}
-            <button type="button" onClick={copiarLink} className="px-4 min-h-[44px] rounded-lg border border-arena-linea bg-white font-medium">
+            <button type="button" onClick={copiarLink} disabled={!edicion} className="px-4 min-h-[44px] rounded-lg border border-arena-linea bg-white font-medium">
               Copiar link de inscripción
             </button>
           </div>

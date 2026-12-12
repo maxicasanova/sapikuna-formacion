@@ -85,4 +85,12 @@ describe("Landing", () => {
     expect(await screen.findByText(/Pronto anunciamos la próxima formación/)).toBeInTheDocument();
     expect(publicoApi.edicion).not.toHaveBeenCalled();
   });
+
+  it("test_should_show_an_error_when_the_home_data_fails_to_load", async () => {
+    publicoApi.portada.mockRejectedValue({ response: { status: 500 } });
+    renderizar();
+
+    expect(await screen.findByText(/No pudimos cargar la página/)).toBeInTheDocument();
+    expect(screen.queryByText(/Pronto anunciamos/)).not.toBeInTheDocument();
+  });
 });

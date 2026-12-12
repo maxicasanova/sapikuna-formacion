@@ -126,7 +126,8 @@ class PaginaCursoView(APIView):
 
     def put(self, request, curso_id):
         curso = self._curso(curso_id)
-        entrada = pagina.ContenidoPaginaSerializer(data=request.data.get("contenido"))
+        datos = request.data if isinstance(request.data, dict) else {}
+        entrada = pagina.ContenidoPaginaSerializer(data=datos.get("contenido"))
         entrada.is_valid(raise_exception=True)
         pagina.guardar_pagina(curso, entrada.validated_data, request.user)
         return Response({"curso": curso.id, "contenido": pagina.contenido_de(curso)})
@@ -139,14 +140,14 @@ class CursosParaPaginaView(APIView):
 
     def get(self, request):
         # TODO multi-escuela: filtrar por la escuela del usuario.
-        cursos = Curso.objects.select_related("escuela").order_by("nombre")
+        cursos = Curso.objects.select_related("escuela__edicion_destacada").order_by("nombre")
         return Response(
             [
                 {
                     "id": c.id,
                     "nombre": c.nombre,
                     "publicado": c.publicado,
-                    "destacado": Edicion.objects.filter(pk=c.escuela.edicion_destacada_id, curso=c).exists(),
+                    "destacado": c.escuela.edicion_destacada is not None and c.escuela.edicion_destacada.curso_id == c.id,
                 }
                 for c in cursos
             ]

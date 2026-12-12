@@ -22,25 +22,63 @@ function errorDe(errores, ...camino) {
   return null;
 }
 
-function Texto({ etiqueta, valor, onChange, error, area, placeholder, tipo = "text" }) {
+function Texto({ etiqueta, valor, onChange, error, area, placeholder, tipo = "text", max }) {
   return (
     <Campo etiqueta={etiqueta} error={error}>
       {area ? (
-        <textarea className={AREA} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+        <textarea className={AREA} value={valor} maxLength={max} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
       ) : (
-        <input type={tipo} className={CLASES_INPUT} value={valor} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+        <input type={tipo} className={CLASES_INPUT} value={valor} maxLength={max} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
       )}
     </Campo>
+  );
+}
+
+/** Párrafos separados por una línea en blanco. Guarda el texto tal cual se tipea
+ * (así el cursor no salta) y entrega la lista de párrafos. */
+function Parrafos({ etiqueta, parrafos, onChange }) {
+  const [texto, setTexto] = useState(() => parrafos.join("\n\n"));
+  return (
+    <Texto
+      etiqueta={etiqueta}
+      area
+      valor={texto}
+      onChange={(v) => {
+        setTexto(v);
+        onChange(v.split(/\n\s*\n/));
+      }}
+    />
   );
 }
 
 function TituloTexto({ item, onChange, etiquetas = ["Título", "Texto"] }) {
   return (
     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-      <Texto etiqueta={etiquetas[0]} valor={item.titulo} onChange={(v) => onChange({ ...item, titulo: v })} />
-      <Texto etiqueta={etiquetas[1]} valor={item.texto} onChange={(v) => onChange({ ...item, texto: v })} />
+      <Texto max={120} etiqueta={etiquetas[0]} valor={item.titulo} onChange={(v) => onChange({ ...item, titulo: v })} />
+      <Texto max={600} etiqueta={etiquetas[1]} valor={item.texto} onChange={(v) => onChange({ ...item, texto: v })} />
     </div>
   );
+}
+
+const NOMBRES = {
+  etiqueta: "Etiqueta", chips: "Destacados", foto_portada: "Foto de portada", foto_portada_alt: "Descripción de la foto",
+  credenciales: "Credenciales", modalidad: "Cómo se cursa", programa: "Programa", direccion: "Dirección académica",
+  valores: "Valores", cierre: "Cierre", items: "modalidades", bloques: "cátedras", temas: "temas", parrafos: "biografía",
+  titulo: "título", texto: "texto", intro: "introducción", nombre: "nombre", foto: "retrato", foto_alt: "descripción del retrato",
+  requisitos: "requisitos", non_field_errors: "",
+};
+
+/** Todos los errores (anidados) como "Programa › cátedras 2 › título: mensaje", para no perder ninguno. */
+export function listarErrores(errores, camino = []) {
+  if (Array.isArray(errores) && errores.every((x) => typeof x === "string")) {
+    return [`${camino.filter(Boolean).join(" › ")}${camino.some(Boolean) ? ": " : ""}${errores[0]}`];
+  }
+  if (errores && typeof errores === "object") {
+    return Object.entries(errores).flatMap(([clave, valor]) =>
+      listarErrores(valor, [...camino, /^\d+$/.test(clave) ? String(Number(clave) + 1) : NOMBRES[clave] ?? clave])
+    );
+  }
+  return [];
 }
 
 /** Textos y fotos de la página principal (permiso puede_editar_pagina). */
@@ -53,6 +91,7 @@ export default function EditarPagina() {
   const [errores, setErrores] = useState({}); // misma forma anidada que el contenido
   const [error, setError] = useState(null);
   const [guardado, setGuardado] = useState(false);
+  const [version, setVersion] = useState(0); // remonta los campos con texto propio al recibir el contenido guardado
 
   useEffect(() => {
     paginaApi
@@ -67,6 +106,9 @@ export default function EditarPagina() {
   useEffect(() => {
     if (!cursoId) return;
     setContenido(null);
+    setErrorCarga(null);
+    setErrores({});
+    setError(null);
     paginaApi
       .obtener(cursoId)
       .then(({ data }) => setContenido(data.contenido))
@@ -94,6 +136,7 @@ export default function EditarPagina() {
     try {
       const { data } = await paginaApi.guardar(cursoId, contenido);
       setContenido(data.contenido);
+      setVersion((v) => v + 1);
       setGuardado(true);
     } catch (err) {
       const porCampo = err?.response?.data?.errors;
@@ -136,9 +179,9 @@ export default function EditarPagina() {
           <form onSubmit={enviar} className="flex flex-col gap-6">
             <Seccion titulo="Portada" descripcion="El nombre y la bajada de la formación se cambian en Configuración.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Texto etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="DIPLOMATURA" />
-                <Texto etiqueta="Link de la foto de portada (https)" tipo="url" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
-                <Texto etiqueta="Descripción de la foto (para lectores de pantalla)" valor={c.foto_portada_alt} onChange={(v) => cambiar(["foto_portada_alt"], v)} />
+                <Texto max={60} etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="DIPLOMATURA" />
+                <Texto max={500} etiqueta="Link de la foto de portada (https)" tipo="url" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
+                <Texto max={200} etiqueta="Descripción de la foto (para lectores de pantalla)" valor={c.foto_portada_alt} onChange={(v) => cambiar(["foto_portada_alt"], v)} />
               </div>
               <ListaEditable
                 etiqueta="Destacados"
@@ -147,7 +190,7 @@ export default function EditarPagina() {
                 nuevo={() => ""}
                 onChange={(v) => cambiar(["chips"], v)}
                 renderItem={(item, set, i) => (
-                  <input aria-label={`Destacado ${i + 1}`} className={CLASES_INPUT} value={item} onChange={(e) => set(e.target.value)} />
+                  <input aria-label={`Destacado ${i + 1}`} maxLength={60} className={CLASES_INPUT} value={item} onChange={(e) => set(e.target.value)} />
                 )}
               />
             </Seccion>
@@ -189,8 +232,8 @@ export default function EditarPagina() {
                 renderItem={(item, set) => (
                   <div className="rounded-lg border border-arena-borde p-3 flex flex-col gap-2">
                     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
-                      <Texto etiqueta="Etiqueta" valor={item.etiqueta} onChange={(v) => set({ ...item, etiqueta: v })} placeholder="CÁTEDRA A" />
-                      <Texto etiqueta="Nombre" valor={item.titulo} onChange={(v) => set({ ...item, titulo: v })} />
+                      <Texto max={60} etiqueta="Etiqueta" valor={item.etiqueta} onChange={(v) => set({ ...item, etiqueta: v })} placeholder="CÁTEDRA A" />
+                      <Texto max={150} etiqueta="Nombre" valor={item.titulo} onChange={(v) => set({ ...item, titulo: v })} />
                     </div>
                     <Texto
                       etiqueta="Temas (uno por línea)"
@@ -205,16 +248,16 @@ export default function EditarPagina() {
 
             <Seccion titulo="Dirección académica">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Texto etiqueta="Etiqueta" valor={c.direccion.etiqueta} onChange={(v) => cambiar(["direccion", "etiqueta"], v)} placeholder="DIRECCIÓN ACADÉMICA" />
-                <Texto etiqueta="Nombre" valor={c.direccion.nombre} onChange={(v) => cambiar(["direccion", "nombre"], v)} />
-                <Texto etiqueta="Link del retrato (https)" tipo="url" valor={c.direccion.foto} onChange={(v) => cambiar(["direccion", "foto"], v)} error={errorDe(errores, "direccion", "foto")} />
-                <Texto etiqueta="Descripción del retrato" valor={c.direccion.foto_alt} onChange={(v) => cambiar(["direccion", "foto_alt"], v)} />
+                <Texto max={60} etiqueta="Etiqueta" valor={c.direccion.etiqueta} onChange={(v) => cambiar(["direccion", "etiqueta"], v)} placeholder="DIRECCIÓN ACADÉMICA" />
+                <Texto max={150} etiqueta="Nombre" valor={c.direccion.nombre} onChange={(v) => cambiar(["direccion", "nombre"], v)} />
+                <Texto max={500} etiqueta="Link del retrato (https)" tipo="url" valor={c.direccion.foto} onChange={(v) => cambiar(["direccion", "foto"], v)} error={errorDe(errores, "direccion", "foto")} />
+                <Texto max={200} etiqueta="Descripción del retrato" valor={c.direccion.foto_alt} onChange={(v) => cambiar(["direccion", "foto_alt"], v)} />
               </div>
-              <Texto
+              <Parrafos
+                key={`${cursoId}-${version}`}
                 etiqueta="Biografía (un párrafo por línea en blanco)"
-                area
-                valor={c.direccion.parrafos.join("\n\n")}
-                onChange={(v) => cambiar(["direccion", "parrafos"], v.split(/\n\s*\n/))}
+                parrafos={c.direccion.parrafos}
+                onChange={(v) => cambiar(["direccion", "parrafos"], v)}
               />
             </Seccion>
 
@@ -235,6 +278,11 @@ export default function EditarPagina() {
               </button>
               {guardado && <span className="text-sm text-green-700" role="status">Guardado. Ya se ve en la página.</span>}
               {error && <span className="text-sm text-cochinilla" role="alert">{error}</span>}
+              {listarErrores(errores).length > 0 && (
+                <ul className="w-full m-0 pl-5 text-sm text-cochinilla">
+                  {listarErrores(errores).map((linea) => <li key={linea}>{linea}</li>)}
+                </ul>
+              )}
             </div>
           </form>
         )}

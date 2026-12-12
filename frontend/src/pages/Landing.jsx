@@ -31,11 +31,11 @@ function Foto({ src, alt, className, placeholder }) {
 const hay = (texto) => Boolean(texto && texto.trim());
 
 export default function Landing() {
-  const { portada, slug, cargando: cargandoPortada } = usePortada();
+  const { portada, slug, cargando: cargandoPortada, error: errorPortada } = usePortada();
   const { edicion, cargando: cargandoEdicion, error } = useEdicionPublica(slug);
   const p = portada?.pagina;
   const cargando = cargandoPortada || cargandoEdicion;
-  const sinCohorte = !cargandoPortada && !slug;
+  const sinCohorte = !cargandoPortada && !errorPortada && !slug;
 
   const modalidad = p?.modalidad;
   const programa = p?.programa;
@@ -77,8 +77,8 @@ export default function Landing() {
                 <span className="px-3 py-1.5 rounded-full bg-arena first-letter:uppercase">
                   {rangoMeses(edicion.fecha_inicio, edicion.fecha_fin)}
                 </span>
-                {(p?.chips ?? []).map((chip) => (
-                  <span key={chip} className="px-3 py-1.5 rounded-full bg-arena">{chip}</span>
+                {(p?.chips ?? []).map((chip, i) => (
+                  <span key={i} className="px-3 py-1.5 rounded-full bg-arena">{chip}</span>
                 ))}
               </div>
               <div className="flex flex-wrap gap-3 mt-2">
@@ -90,6 +90,7 @@ export default function Landing() {
               )}
             </>
           )}
+          {errorPortada && <p className="text-cochinilla m-0">No pudimos cargar la página. Probá recargar en un rato.</p>}
           {error && slug && <p className="text-cochinilla m-0">No pudimos cargar la formación. Probá recargar la página.</p>}
         </div>
         <Foto

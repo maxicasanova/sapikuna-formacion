@@ -49,6 +49,25 @@ class InscripcionPanelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
             clases.append(PuedeGestionar)
         return [c() for c in clases]
 
+    @action(detail=False, methods=["get"])
+    def ediciones(self, request):
+        """GET /escuela/inscripciones/ediciones/ — cohortes para elegir en el panel
+        (independiente de la página pública: también las no publicadas o pasadas).
+        TODO multi-escuela: filtrar por la escuela del usuario."""
+        ediciones = Edicion.objects.select_related("curso__escuela").order_by("-fecha_inicio", "-id")
+        return Response(
+            [
+                {
+                    "id": e.id,
+                    "slug": e.slug,
+                    "nombre": e.nombre,
+                    "curso": {"nombre": e.curso.nombre},
+                    "destacada": e.curso.escuela.edicion_destacada_id == e.id,
+                }
+                for e in ediciones
+            ]
+        )
+
     def get_queryset(self):
         """Base sin filtros: el detalle y las acciones nunca dependen de los
         parámetros del listado."""

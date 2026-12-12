@@ -5,6 +5,8 @@ ContenidoPaginaSerializer: forma fija, largos acotados y links solo https.
 Las secciones vacías no se muestran en la página.
 """
 
+import logging
+
 from django.db import transaction
 from rest_framework import serializers
 
@@ -105,6 +107,9 @@ class ContenidoPaginaSerializer(_Forma):
     cierre = _TituloTexto(required=False)
 
 
+logger = logging.getLogger(__name__)
+
+
 def _vacio():
     s = ContenidoPaginaSerializer(data={})
     s.is_valid(raise_exception=True)
@@ -116,7 +121,12 @@ def contenido_de(curso):
     if pagina is None:
         return _vacio()
     entrada = ContenidoPaginaSerializer(data=pagina.contenido or {})
-    return entrada.validated_data if entrada.is_valid() else _vacio()
+    if entrada.is_valid():
+        return entrada.validated_data
+    # Contenido que ya no respeta la forma (cambió un límite, o se tocó a mano):
+    # la página se muestra vacía y queda el aviso para corregirlo.
+    logger.error("La página del curso %s tiene contenido inválido: %s", curso.pk, entrada.errors)
+    return _vacio()
 
 
 def guardar_pagina(curso, contenido, usuario):
