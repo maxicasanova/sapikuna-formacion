@@ -9,4 +9,5 @@ PERMISOS_EXPUESTOS = [
     "inscripciones.puede_ver_inscripciones",
     "inscripciones.puede_exportar_inscripciones",
     "inscripciones.puede_gestionar_inscripciones",
+    "cursos.puede_gestionar_oferta",
 ]

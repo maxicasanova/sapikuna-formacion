@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import RutaConPermiso from "./components/RutaConPermiso";
 import Arrepentimiento from "./pages/Arrepentimiento";
+import Configuracion from "./pages/Configuracion";
 import Ingresar from "./pages/Ingresar";
 import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
@@ -25,6 +26,14 @@ export default function App() {
       <Route path="/privacidad" element={<Privacidad />} />
       <Route path="/terminos" element={<Terminos />} />
       <Route path="/arrepentimiento" element={<Arrepentimiento />} />
+      <Route
+        path="/panel/configuracion"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_oferta">
+            <Configuracion />
+          </RutaConPermiso>
+        }
+      />
       <Route
         path="/panel"
         element={
