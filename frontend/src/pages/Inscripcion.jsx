@@ -76,6 +76,9 @@ function PasoCuenta({ cuenta, setCuenta, modo, setModo, errores }) {
             required
           />
         </Campo>
+        {modo === "login" && (
+          <Link to="/olvide-contrasena" className="text-sm self-end sm:col-span-2">Olvidé mi contraseña</Link>
+        )}
       </div>
     </Paso>
   );

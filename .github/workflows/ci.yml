@@ -73,6 +73,29 @@ jobs:
         working-directory: backend
         run: python manage.py migrate --noinput
 
+      - name: Backup y restauración de punta a punta
+        # Corre infra/backup/backup.sh con la misma imagen que producción
+        # (postgres:16-alpine, uid 70) contra la base recién migrada, y
+        # restaura el resultado en una base nueva para confirmar que sirve.
+        run: |
+          mkdir -p /tmp/dumps && chmod 777 /tmp/dumps
+          docker run --rm --network host --user 70:70 \
+            -e PGHOST=localhost -e PGUSER=plataforma -e PGPASSWORD=changeme -e PGDATABASE=plataforma_db \
+            -e BACKUP_DIR=/dumps -e BACKUP_UNA_VEZ=1 \
+            -v "$PWD/infra/backup:/scripts:ro" -v /tmp/dumps:/dumps \
+            postgres:16-alpine sh /scripts/backup.sh
+          archivo="$(ls /tmp/dumps/plataforma_db-*.dump)"
+          docker run --rm --network host -e PGPASSWORD=changeme postgres:16-alpine \
+            psql -h localhost -U plataforma -d plataforma_db -c "CREATE DATABASE restaurada"
+          docker run --rm --network host --user 70:70 \
+            -e PGHOST=localhost -e PGUSER=plataforma -e PGPASSWORD=changeme -e DESTINO=restaurada \
+            -v "$PWD/infra/backup:/scripts:ro" -v /tmp/dumps:/dumps \
+            postgres:16-alpine sh /scripts/restaurar.sh "/dumps/$(basename "$archivo")"
+          original="$(docker run --rm --network host -e PGPASSWORD=changeme postgres:16-alpine psql -h localhost -U plataforma -d plataforma_db -tAc "select count(*) from django_migrations")"
+          copia="$(docker run --rm --network host -e PGPASSWORD=changeme postgres:16-alpine psql -h localhost -U plataforma -d restaurada -tAc "select count(*) from django_migrations")"
+          echo "migraciones: original=$original restaurada=$copia"
+          test "$original" -gt 0 && test "$original" = "$copia"
+
       - name: Correr tests
         working-directory: backend
         run: pytest

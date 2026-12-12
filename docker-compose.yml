@@ -68,6 +68,29 @@ services:
         condition: service_started
     command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
 
+  # Backup diario de la base (infra/backup/backup.sh, docs/backups.md). Misma
+  # imagen que `db`, sin root (uid 70 = postgres). El volumen se monta en
+  # /var/lib/postgresql porque en la imagen ese directorio ya es del usuario
+  # postgres: Docker copia ese dueño al volumen nuevo y así no hace falta root.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    user: "70:70"
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-plataforma}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      PGDATABASE: ${POSTGRES_DB:-plataforma_db}
+      BACKUP_DIAS_RETENCION: ${BACKUP_DIAS_RETENCION:-14}
+    volumes:
+      - backups:/var/lib/postgresql
+      - ./infra/backup/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./infra/backup/restaurar.sh:/usr/local/bin/restaurar.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "/usr/local/bin/backup.sh"]
+
   # Produccion: nginx sirve el build del frontend y proxea /api, /admin y
   # /static al backend. El nginx del servidor (TLS) apunta a 127.0.0.1:8080.
   # En desarrollo, docker-compose.override.yml cambia esto por el dev server
@@ -84,3 +107,4 @@ services:
 
 volumes:
   postgres_data:
+  backups:

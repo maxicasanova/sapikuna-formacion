@@ -52,6 +52,7 @@ export default function Ingresar() {
           <Campo etiqueta="Contraseña">
             <input type="password" className={CLASES_INPUT} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           </Campo>
+          <Link to="/olvide-contrasena" className="text-sm self-start">Olvidé mi contraseña</Link>
           {error && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}
           <button type="submit" className={CLASES_BOTON_PRINCIPAL} disabled={enviando}>
             {enviando ? "Un momento…" : "Ingresar"}
