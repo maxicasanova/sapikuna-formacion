@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "pagos",
     "arrepentimientos",
     "campus",
+    "archivos",
 ]
 
 MIDDLEWARE = [
@@ -92,6 +93,13 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Archivos subidos desde el panel (volumen `media`). Sin MEDIA_URL a propósito:
+# nunca se sirven directo, siempre por una vista que decide quién los ve
+# (archivos/views.py). Ver docs/archivos.md.
+MEDIA_ROOT = config("MEDIA_ROOT", default=str(BASE_DIR / "media"))
+FILE_UPLOAD_PERMISSIONS = 0o644
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -160,6 +168,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "core.tasks.revisar_backups",
         "schedule": crontab(hour=11, minute=0),
     },
+    "limpiar-archivos-huerfanos": {
+        "task": "archivos.tasks.limpiar_archivos_huerfanos",
+        "schedule": crontab(hour=4, minute=30),
+    },
     "recordar-vencimientos-de-cuotas": {
         "task": "pagos.tasks.recordar_vencimientos_de_cuotas",
         # Todos los días a las 10 (hora de Argentina, CELERY_TIMEZONE).
@@ -217,7 +229,10 @@ LOGGING = {
         # Errores propios: webhook de Mercado Pago, pagos con monto distinto, emails que no se encolan…
         **{
             app: {"handlers": ["alerta_email"], "level": "ERROR", "propagate": True}
-            for app in ("core", "usuarios", "escuelas", "cursos", "inscripciones", "pagos", "arrepentimientos")
+            for app in (
+                "core", "usuarios", "escuelas", "cursos", "inscripciones",
+                "pagos", "arrepentimientos", "campus", "archivos",
+            )
         },
     },
 }

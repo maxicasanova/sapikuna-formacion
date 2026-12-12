@@ -9,7 +9,7 @@ from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 from inscripciones.models import Inscripcion
 
-from .models import Clase, Modulo
+from .models import Clase, Material, Modulo
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +121,21 @@ def mi_formacion(alumna, edicion_id, hoy=None):
         raise ErrorDeNegocio("No encontramos esa formación.", code="no_encontrado", status_code=404)
     hoy = hoy or timezone.localdate()
     edicion = Edicion.objects.select_related("curso__escuela").get(pk=edicion_id)
-    modulos = Modulo.objects.filter(edicion=edicion).prefetch_related("materiales")
+    modulos = Modulo.objects.filter(edicion=edicion).prefetch_related("materiales__archivo")
     clases = Clase.objects.filter(edicion=edicion).select_related("modulo")
     return edicion, modulos, clases, hoy
+
+
+def material_para_alumna(alumna, material_id, hoy=None):
+    """Material subido a la plataforma, solo para una inscripta confirmada de su
+    cohorte y con el módulo ya habilitado. Cualquier otro caso: 404."""
+    no_encontrado = ErrorDeNegocio("No encontramos ese material.", code="no_encontrado", status_code=404)
+    material = (
+        Material.objects.select_related("modulo", "archivo").filter(pk=material_id, archivo__isnull=False).first()
+    )
+    if material is None or not inscripta_confirmada(alumna, material.modulo.edicion_id):
+        raise no_encontrado
+    hoy = hoy or timezone.localdate()
+    if material.modulo.disponible_desde and material.modulo.disponible_desde > hoy:
+        raise no_encontrado
+    return material

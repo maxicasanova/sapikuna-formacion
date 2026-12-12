@@ -7,6 +7,9 @@
 #
 # En Linux, si tu usuario no es el uid 1000, exportá UID antes de levantar
 # (`export UID`) para que el contenedor pueda escribir en la carpeta montada.
+# El volumen `media` (fotos y material subidos) nace con dueño 1000: con otro
+# UID, dáselo una vez con
+#   docker compose run --rm --user root backend chown -R "$UID" /app/media
 services:
   backend:
     user: "${UID:-1000}"

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -13,9 +13,11 @@ vi.mock("../api/campus", () => ({
     clases: vi.fn(), crearClase: vi.fn(), actualizarClase: vi.fn(),
   },
 }));
+vi.mock("../api/archivos", () => ({ archivosApi: { subirMaterial: vi.fn() }, LIMITE_MATERIAL: 30 * 1024 * 1024 }));
 const auth = vi.hoisted(() => ({ valor: null }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
+import { archivosApi } from "../api/archivos";
 import { campusEscuelaApi } from "../api/campus";
 
 const CLASE = {
@@ -89,10 +91,28 @@ describe("Campus (panel)", () => {
     renderizar();
 
     const modulo = await screen.findByTestId("modulo-3");
+    await user.click(within(modulo).getByLabelText("Pegar un link"));
     await user.type(within(modulo).getByLabelText("Título del material"), "Lectura 1");
     await user.type(within(modulo).getByLabelText("Link (Google Drive u otro)"), "https://drive.google.com/l1");
     await user.click(within(modulo).getByRole("button", { name: "Agregar" }));
 
     expect(campusEscuelaApi.crearMaterial).toHaveBeenCalledWith({ titulo: "Lectura 1", url: "https://drive.google.com/l1", tipo: "lectura", modulo: 3 });
+  });
+
+  it("test_should_upload_a_file_and_create_the_material_with_it", async () => {
+    const user = userEvent.setup();
+    archivosApi.subirMaterial.mockResolvedValue({ data: { id: "abc-123", nombre: "urdido.pdf" } });
+    campusEscuelaApi.crearMaterial.mockResolvedValue({ data: { id: 2 } });
+    renderizar();
+
+    const modulo = await screen.findByTestId("modulo-3");
+    await user.type(within(modulo).getByLabelText("Título del material"), "Apunte de urdido");
+    const pdf = new File(["%PDF-1.4"], "urdido.pdf", { type: "application/pdf" });
+    await user.upload(within(modulo).getByLabelText("Archivo (PDF, JPG o PNG, hasta 30 MB)"), pdf);
+    await user.click(within(modulo).getByRole("button", { name: "Agregar" }));
+
+    await waitFor(() => expect(archivosApi.subirMaterial).toHaveBeenCalledWith(pdf));
+    await waitFor(() => expect(campusEscuelaApi.crearMaterial).toHaveBeenCalled());
+    expect(campusEscuelaApi.crearMaterial).toHaveBeenCalledWith({ titulo: "Apunte de urdido", tipo: "lectura", archivo: "abc-123", modulo: 3 });
   });
 });

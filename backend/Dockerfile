@@ -25,7 +25,9 @@ RUN chmod +x /usr/local/bin/entrypoint.sh
 # escribir en producción.
 RUN useradd --create-home --uid 1000 app
 COPY --chown=app:app . .
-RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
+# media/ (volumen `media`, archivos subidos desde el panel): Docker copia este
+# dueño al volumen nuevo, así el usuario `app` puede escribir sin root.
+RUN mkdir -p /app/staticfiles /app/media && chown app:app /app/staticfiles /app/media
 USER app
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

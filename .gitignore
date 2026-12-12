@@ -12,3 +12,4 @@ frontend/dist/
 .vscode/
 .idea/
 .env.backup-drive
+backend/media/

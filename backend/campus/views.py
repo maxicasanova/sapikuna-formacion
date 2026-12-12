@@ -1,7 +1,10 @@
+from django.http import Http404
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from archivos.views import servir
 from core.exceptions import ErrorDeNegocio
 from core.permissions import permiso_requerido
 
@@ -59,12 +62,23 @@ class ModuloEscuelaViewSet(_BaseEscuela):
 
 
 class MaterialEscuelaViewSet(_BaseEscuela):
+    """Un archivo que deja de usarse (material borrado o reemplazado) lo borra
+    la limpieza diaria (archivos.services.limpiar_huerfanos)."""
+
     modelo = Material
     serializer_class = MaterialEscuelaSerializer
     filtro = ("modulo", "modulo_id")
 
+    @action(detail=True, methods=["get"])
+    def archivo(self, request, pk=None):
+        """GET /escuela/campus/materiales/{id}/archivo/ — para revisarlo desde el panel."""
+        material = self.get_object()
+        if not material.archivo_id:
+            raise Http404
+        return servir(material.archivo, publico=False)
+
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = super().get_queryset().select_related("archivo")
         edicion = self.request.query_params.get("edicion")
         if self.action == "list" and edicion:
             qs = qs.filter(modulo__edicion_id=_entero(edicion, "edicion_invalido", "Filtro inválido."))
@@ -135,3 +149,11 @@ class MiFormacionView(APIView):
                 "modulos": [modulo_para_alumna(m, hoy) for m in modulos],
             }
         )
+
+
+class MaterialArchivoAlumnaView(APIView):
+    """GET /campus/materiales/{id}/archivo/ — descarga para inscriptas confirmadas."""
+
+    def get(self, request, material_id):
+        material = services.material_para_alumna(request.user, material_id)
+        return servir(material.archivo, publico=False)

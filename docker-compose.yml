@@ -44,6 +44,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Fotos y material subidos desde el panel (docs/archivos.md).
+    volumes:
+      - media:/app/media
     command: python manage.py runserver 0.0.0.0:8000
 
   worker:
@@ -59,6 +62,8 @@ services:
     # avisa por email si el último es viejo o si la copia a Drive falló.
     volumes:
       - backups:/backups:ro
+      # La limpieza diaria borra los archivos que ya no usa nada.
+      - media:/app/media
     command: celery -A config worker -l info
 
   beat:
@@ -114,6 +119,8 @@ services:
       # Escritura solo para dejar su estado en estado/drive.txt (lo lee el
       # worker para avisar si falla); los backups los lee y nunca los toca.
       - backups:/var/lib/postgresql
+      # Fotos y material subidos: también se copian (cifrados) a Drive.
+      - media:/media:ro
       - ./infra/backup/copia-drive.sh:/usr/local/bin/copia-drive.sh:ro
     tmpfs:
       - /tmp
@@ -138,3 +145,4 @@ services:
 volumes:
   postgres_data:
   backups:
+  media:

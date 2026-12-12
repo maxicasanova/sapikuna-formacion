@@ -8,6 +8,11 @@
 # (RCLONE_CONFIG_DRIVE_* y RCLONE_CONFIG_CIFRADO_*, desde .env.backup-drive):
 # no hay archivo de configuración ni credenciales en el repo.
 #
+# También copia los archivos subidos desde el panel (fotos y material, volumen
+# `media` montado en solo lectura en MEDIA_DIR, default /media) a la carpeta
+# "archivos" del mismo remoto cifrado. Esos no tienen retención: cada archivo
+# tiene nombre único y no cambia, así que solo se suben los nuevos.
+#
 # Variables propias: BACKUP_DIR (default /var/lib/postgresql/dumps),
 # DRIVE_DIAS_RETENCION (default 90), DRIVE_INTERVALO_SEGUNDOS (default 21600)
 # DRIVE_MINIMO_ARCHIVOS (default 7: la retención nunca deja menos en Drive)
@@ -15,6 +20,7 @@
 set -u
 
 DIR="${BACKUP_DIR:-/var/lib/postgresql/dumps}"
+MEDIA="${MEDIA_DIR:-/media}"
 # Estado para la alerta diaria del worker (core/alertas.py): OK, ERROR o SIN_CONFIGURAR.
 ESTADO="${DRIVE_ESTADO:-$(dirname "$DIR")/estado/drive.txt}"
 mkdir -p "$(dirname "$ESTADO")" 2>/dev/null || true
@@ -67,6 +73,19 @@ copiar() {
       echo "[drive] ERROR: no se pudo aplicar la retención en Drive." >&2
   else
     echo "[drive] retención en Drive salteada (sin backup local de < 48 h o con $en_drive archivos)."
+  fi
+  # Archivos subidos (fotos y material), si hay.
+  if [ -d "$MEDIA" ] && [ -n "$(find "$MEDIA" -type f | head -n 1)" ]; then
+    if ! correr copy "$MEDIA" cifrado:archivos --ignore-existing --stats-one-line -v; then
+      echo "[drive] ERROR: falló la copia de los archivos subidos." >&2
+      informar "ERROR: falló la copia de los archivos subidos"
+      return 1
+    fi
+    if ! correr cryptcheck "$MEDIA" cifrado:archivos --one-way; then
+      echo "[drive] ERROR: hay archivos subidos que no están bien en Drive." >&2
+      informar "ERROR: hay archivos subidos que no están bien en Drive"
+      return 1
+    fi
   fi
   echo "[drive] OK: backups copiados y verificados ($(date -u +%Y-%m-%dT%H:%MZ))."
   informar "OK"

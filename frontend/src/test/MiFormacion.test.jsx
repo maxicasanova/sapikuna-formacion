@@ -20,7 +20,10 @@ const DATOS = {
     { id: 3, tipo: "presencial", tipo_display: "Encuentro presencial", titulo: "Encuentro", inicio: FUTURO, duracion_minutos: 240, lugar: "Taller", link_reunion: "", link_grabacion: "", cancelada: true, modulo: null },
   ],
   modulos: [
-    { id: 1, titulo: "Cátedra A", descripcion: "", disponible: true, disponible_desde: null, materiales: [{ id: 1, titulo: "Lectura 1", descripcion: "", tipo: "lectura", tipo_display: "Lectura", url: "https://drive.google.com/l1" }] },
+    { id: 1, titulo: "Cátedra A", descripcion: "", disponible: true, disponible_desde: null, materiales: [
+      { id: 1, titulo: "Lectura 1", descripcion: "", tipo: "lectura", tipo_display: "Lectura", url: "https://drive.google.com/l1", es_archivo: false, tamanio_bytes: null },
+      { id: 4, titulo: "Apunte de urdido", descripcion: "", tipo: "lectura", tipo_display: "Lectura", url: "/api/v1/campus/materiales/4/archivo/", es_archivo: true, tamanio_bytes: 1572864 },
+    ] },
     { id: 2, titulo: "Cátedra B", descripcion: "", disponible: false, disponible_desde: "2027-06-01", materiales: [] },
   ],
 };
@@ -51,6 +54,8 @@ describe("Mi formación", () => {
     expect(screen.getByRole("link", { name: "Ver grabación" })).toHaveAttribute("href", "https://drive.google.com/grabacion");
     expect(screen.getByRole("link", { name: "Lectura 1" })).toHaveAttribute("href", "https://drive.google.com/l1");
     expect(screen.getByText(/Disponible desde el/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Apunte de urdido" })).toHaveAttribute("href", "/api/v1/campus/materiales/4/archivo/");
+    expect(screen.getByText(/Descargar · 1,5 MB/)).toBeInTheDocument();
   });
 
   it("test_should_explain_when_the_enrollment_is_not_confirmed", async () => {

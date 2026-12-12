@@ -7,9 +7,11 @@ import EditarPagina from "../pages/EditarPagina";
 import { usuario } from "./datos";
 
 vi.mock("../api/oferta", () => ({ paginaApi: { cursos: vi.fn(), obtener: vi.fn(), guardar: vi.fn() } }));
+vi.mock("../api/archivos", () => ({ archivosApi: { subirFoto: vi.fn() }, LIMITE_FOTO: 15 * 1024 * 1024 }));
 const auth = vi.hoisted(() => ({ valor: null }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
+import { archivosApi } from "../api/archivos";
 import { paginaApi } from "../api/oferta";
 
 const CONTENIDO = {
@@ -90,5 +92,18 @@ describe("Editar página principal", () => {
     await user.click(await screen.findByRole("button", { name: "Guardar la página" }));
 
     expect(await screen.findByText("Credenciales › 2 › título: Asegúrese de que este campo no tenga más de 120 caracteres.")).toBeInTheDocument();
+  });
+
+  it("test_should_upload_the_cover_photo_and_save_its_platform_url", async () => {
+    const user = userEvent.setup();
+    archivosApi.subirFoto.mockResolvedValue({ data: { id: "f1", url: "/api/v1/publico/fotos/f1/" } });
+    renderizar();
+
+    const foto = new File(["jpg"], "tapiz.jpg", { type: "image/jpeg" });
+    await user.upload(await screen.findByLabelText("Archivo de Foto de portada"), foto);
+    await user.click(screen.getByRole("button", { name: "Guardar la página" }));
+
+    expect(archivosApi.subirFoto).toHaveBeenCalledWith(foto);
+    expect(paginaApi.guardar.mock.calls[0][1].foto_portada).toBe("/api/v1/publico/fotos/f1/");
   });
 });

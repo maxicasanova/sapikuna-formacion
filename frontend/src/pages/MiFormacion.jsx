@@ -4,7 +4,7 @@ import { campusApi } from "../api/campus";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { PAGE_CONTAINER } from "../styles/layout";
-import { diaYHora, formatoFecha } from "../utils/formato";
+import { diaYHora, formatoFecha, tamanioLegible } from "../utils/formato";
 
 function Clase({ clase, pasada }) {
   return (
@@ -104,7 +104,10 @@ export default function MiFormacion() {
                         {m.materiales.map((mat) => (
                           <li key={mat.id}>
                             <a href={mat.url} target="_blank" rel="noopener noreferrer">{mat.titulo}</a>
-                            <span className="text-xs text-tinta-suave"> · {mat.tipo_display}</span>
+                            <span className="text-xs text-tinta-suave">
+                              {" · "}
+                              {mat.es_archivo ? `Descargar · ${tamanioLegible(mat.tamanio_bytes)}` : mat.tipo_display}
+                            </span>
                             {mat.descripcion && <span className="block text-sm text-tinta-suave">{mat.descripcion}</span>}
                           </li>
                         ))}

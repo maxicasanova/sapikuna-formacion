@@ -6,6 +6,7 @@ Las secciones vacías no se muestran en la página.
 """
 
 import logging
+import re
 
 from django.db import transaction
 from rest_framework import serializers
@@ -20,12 +21,27 @@ def _texto(max_length, **extra):
     return serializers.CharField(max_length=max_length, required=False, allow_blank=True, default="", **extra)
 
 
+_FOTO_SUBIDA = re.compile(r"^/api/v1/publico/fotos/([0-9a-f-]{36})/$")
+
+
 class _LinkFoto(serializers.CharField):
+    """Una foto subida a la plataforma (/api/v1/publico/fotos/<id>/) o un link https."""
+
     def __init__(self, **kwargs):
         super().__init__(max_length=500, required=False, allow_blank=True, default="", **kwargs)
 
     def to_internal_value(self, data):
         valor = super().to_internal_value(data).strip()
+        subida = _FOTO_SUBIDA.match(valor)
+        if subida:
+            from archivos.models import Archivo
+
+            # Solo al guardar: al leer, una foto que falta no debe vaciar toda la página.
+            if self.context.get("verificar_fotos") and not Archivo.objects.filter(
+                pk=subida.group(1), tipo=Archivo.Tipo.FOTO
+            ).exists():
+                raise serializers.ValidationError("Esa foto ya no está. Volvé a subirla.")
+            return valor
         if valor and not valor.startswith("https://"):
             raise serializers.ValidationError("Usá un link que empiece con https://")
         return valor

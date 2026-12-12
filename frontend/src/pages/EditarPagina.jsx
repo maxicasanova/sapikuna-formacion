@@ -4,6 +4,7 @@ import { paginaApi } from "../api/oferta";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import Seccion from "../components/configuracion/Seccion";
+import CampoFoto from "../components/pagina/CampoFoto";
 import ListaEditable from "../components/pagina/ListaEditable";
 import PiePagina from "../components/PiePagina";
 import { PAGE_CONTAINER } from "../styles/layout";
@@ -180,7 +181,7 @@ export default function EditarPagina() {
             <Seccion titulo="Portada" descripcion="El nombre y la bajada de la formación se cambian en Configuración.">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Texto max={60} etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="DIPLOMATURA" />
-                <Texto max={500} etiqueta="Link de la foto de portada (https)" tipo="url" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
+                <CampoFoto etiqueta="Foto de portada" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
                 <Texto max={200} etiqueta="Descripción de la foto (para lectores de pantalla)" valor={c.foto_portada_alt} onChange={(v) => cambiar(["foto_portada_alt"], v)} />
               </div>
               <ListaEditable
@@ -250,7 +251,7 @@ export default function EditarPagina() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Texto max={60} etiqueta="Etiqueta" valor={c.direccion.etiqueta} onChange={(v) => cambiar(["direccion", "etiqueta"], v)} placeholder="DIRECCIÓN ACADÉMICA" />
                 <Texto max={150} etiqueta="Nombre" valor={c.direccion.nombre} onChange={(v) => cambiar(["direccion", "nombre"], v)} />
-                <Texto max={500} etiqueta="Link del retrato (https)" tipo="url" valor={c.direccion.foto} onChange={(v) => cambiar(["direccion", "foto"], v)} error={errorDe(errores, "direccion", "foto")} />
+                <CampoFoto etiqueta="Retrato" valor={c.direccion.foto} onChange={(v) => cambiar(["direccion", "foto"], v)} error={errorDe(errores, "direccion", "foto")} />
                 <Texto max={200} etiqueta="Descripción del retrato" valor={c.direccion.foto_alt} onChange={(v) => cambiar(["direccion", "foto_alt"], v)} />
               </div>
               <Parrafos

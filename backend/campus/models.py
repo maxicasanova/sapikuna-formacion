@@ -32,7 +32,12 @@ class Material(models.Model):
     titulo = models.CharField(max_length=200)
     descripcion = models.CharField(max_length=300, blank=True)
     tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.LECTURA)
-    url = models.URLField(max_length=500)
+    # Un material es un link (Drive, YouTube…) o un archivo subido a la
+    # plataforma, nunca los dos (lo valida MaterialEscuelaSerializer).
+    url = models.URLField(max_length=500, blank=True)
+    archivo = models.OneToOneField(
+        "archivos.Archivo", on_delete=models.PROTECT, null=True, blank=True, related_name="material"
+    )
     orden = models.PositiveSmallIntegerField(default=0)
 
     class Meta:

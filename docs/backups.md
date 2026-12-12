@@ -13,6 +13,8 @@
 
 Cada 6 horas copia a Google Drive los backups nuevos, **cifrados con rclone crypt**: en Drive no se pueden leer ni los nombres ni el contenido sin la contraseña. Verifica el contenido de cada archivo subido (`rclone cryptcheck`) y guarda 90 días allá (`DRIVE_DIAS_RETENCION`); la retención nunca deja menos de 7 archivos ni corre si no hay un backup local reciente. Si rclone falla, el log dice `[drive] ERROR`, nunca OK. Usa la imagen oficial `rclone/rclone:1.76.0`, sin root y con los backups en solo lectura. Las credenciales están solo en `.env.backup-drive`: backend y worker no las ven. Mientras ese archivo no exista, el servicio no copia nada y lo dice en el log.
 
+También copia, cifrados, los archivos subidos desde el panel (fotos y material, volumen `media`) a la carpeta `archivos` del mismo remoto, sin retención. Ver `docs/archivos.md`, que también explica cómo restaurarlos.
+
 ### Configurarla (una sola vez, la hace una persona)
 
 1. **Cliente OAuth propio en Google Cloud** (en la cuenta de Google donde se guardan los backups):
