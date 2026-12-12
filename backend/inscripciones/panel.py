@@ -43,7 +43,8 @@ def resumen_edicion(edicion, ahora=None):
         "lista_espera": inscripciones.filter(estado=Inscripcion.Estado.LISTA_ESPERA).count(),
         "vencidas": inscripciones.filter(estado=Inscripcion.Estado.VENCIDA).count(),
         "canceladas": inscripciones.filter(estado=Inscripcion.Estado.CANCELADA).count(),
-        "recaudado": [{"moneda": r["moneda"], "total": r["total"]} for r in recaudado],
+        # Montos como texto exacto (nunca float), igual que el resto de la API.
+        "recaudado": [{"moneda": r["moneda"], "total": f"{r['total']:.2f}"} for r in recaudado],
     }
 
 
