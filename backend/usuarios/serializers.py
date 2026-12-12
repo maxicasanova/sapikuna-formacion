@@ -1,5 +1,8 @@
 from django.contrib.auth import password_validation
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
+
+from core.exceptions import ErrorDeNegocio
 
 from .models import Usuario, UsuarioManager
 from .permisos_expuestos import PERMISOS_EXPUESTOS
@@ -38,7 +41,13 @@ class RegistroSerializer(serializers.Serializer):
         return attrs
 
     def create(self, validated_data):
-        return Usuario.objects.create_user(**validated_data)
+        # Dos registros simultáneos con el mismo email pasan validate_email a
+        # la vez; el constraint unique de la base decide y acá se traduce a 409.
+        try:
+            with transaction.atomic():
+                return Usuario.objects.create_user(**validated_data)
+        except IntegrityError:
+            raise ErrorDeNegocio("Ya existe una cuenta con este email.", code="email_existente")
 
 
 class LoginSerializer(serializers.Serializer):

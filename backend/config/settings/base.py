@@ -100,6 +100,8 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 días
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+# Un rechazo por CSRF responde JSON con {"code","detail"}, no la página HTML de Django.
+CSRF_FAILURE_VIEW = "core.views.csrf_rechazado"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework.authentication.SessionAuthentication",),
