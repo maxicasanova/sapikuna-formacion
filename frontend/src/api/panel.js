@@ -1,6 +1,7 @@
 import { client } from "./client";
 
 export const panelApi = {
+  ediciones: () => client.get("/escuela/inscripciones/ediciones/"),
   listar: (params) => client.get("/escuela/inscripciones/", { params }),
   detalle: (id) => client.get(`/escuela/inscripciones/${id}/`),
   resumen: (edicion) => client.get("/escuela/inscripciones/resumen/", { params: { edicion } }),

@@ -69,6 +69,26 @@ class Edicion(models.Model):
             raise ValidationError({"fecha_fin": "La fecha de fin no puede ser anterior a la de inicio."})
 
 
+class PaginaCurso(models.Model):
+    """Textos y fotos de la página pública de un curso, editables por la escuela
+    desde el panel. La forma del contenido la valida cursos/pagina.py."""
+
+    curso = models.OneToOneField(Curso, on_delete=models.CASCADE, related_name="pagina")
+    contenido = models.JSONField(default=dict, blank=True)
+    actualizado_por = models.ForeignKey(
+        "usuarios.Usuario", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "página del curso"
+        verbose_name_plural = "páginas de cursos"
+        permissions = [("puede_editar_pagina", "Puede editar los textos y fotos de la página pública")]
+
+    def __str__(self):
+        return f"Página de {self.curso}"
+
+
 class PlanPago(models.Model):
     class Moneda(models.TextChoices):
         ARS = "ARS", "Pesos argentinos"

@@ -29,6 +29,12 @@ export default function FormCohorte({ edicion, onGuardado }) {
     horas_reserva_lugar_ofrecido: edicion.horas_reserva_lugar_ofrecido,
   });
   const { enviando, errores, error, guardado, guardar } = useGuardar();
+  const destacar = useGuardar();
+
+  async function mostrarEnPortada() {
+    const respuesta = await destacar.guardar(() => ofertaApi.destacarEdicion(edicion.id));
+    if (respuesta) onGuardado(respuesta.data);
+  }
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
   async function enviar(e) {
@@ -48,6 +54,18 @@ export default function FormCohorte({ edicion, onGuardado }) {
     <Seccion
       titulo="Cohorte"
       descripcion={`Lugares ocupados ahora: ${edicion.lugares_ocupados}${edicion.cupo !== null ? ` de ${edicion.cupo}` : ""}.`}
+      acciones={
+        edicion.destacada ? (
+          <span className="text-sm text-green-700">Es la que muestra la página principal</span>
+        ) : (
+          <div className="flex flex-col items-end gap-1">
+            <button type="button" onClick={mostrarEnPortada} disabled={destacar.enviando} className="px-4 min-h-[40px] rounded-lg border border-arena-linea font-medium">
+              Mostrar en la página principal
+            </button>
+            {destacar.error && <span className="text-sm text-cochinilla" role="alert">{destacar.error}</span>}
+          </div>
+        )
+      }
     >
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">

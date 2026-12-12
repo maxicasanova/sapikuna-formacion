@@ -1,169 +1,174 @@
 import { Link } from "react-router-dom";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
-import { EDICION_DESTACADA } from "../config/sitio";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
+import { usePortada } from "../hooks/usePortada";
 import { CLASES_BOTON_PRINCIPAL, CLASES_BOTON_SECUNDARIO } from "../styles/botones";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { rangoMeses } from "../utils/formato";
 import { describirPlan } from "../utils/planes";
 
-const CREDENCIALES = [
-  ["Interés Cultural", "Declarado por el Ente Cultural de Tucumán (Res. N.º 1739/01 ECT)"],
-  ["Sello Marca Tucumán", "Distinción del IDEP sostenida desde 2018"],
-  ["Desde 2010", "Taller de telar con alumnas de todo el país y del exterior"],
-  ["Aval internacional", "Carta de aval de L'Isola Felice (Italia), IAAL y UMPPL"],
-];
-
-const MODALIDADES = [
-  ["Encuentros presenciales", "Seminarios intensivos de taller en San Miguel de Tucumán, para trabajar en el telar con acompañamiento directo."],
-  ["Clases sincrónicas virtuales", "Clases teóricas en vivo por videollamada. Quedan grabadas para verlas cuando quieras."],
-  ["Seguimiento asincrónico", "Tutorías, material y entregas de tus muestrarios desde la plataforma, con devolución de las docentes."],
-];
-
-const CATEDRAS = [
-  ["CÁTEDRA A", "Taller proyectual y técnicas", [
-    "Física de la tensión, densidad e interrelación de fibras",
-    "Tejido balanceado, faz de trama y faz de urdimbre",
-    "Urdido, montaje y control de bordes en bastidores",
-  ]],
-  ["CÁTEDRA B", "Historia, antropología e identidad", [
-    "Vocabulario textil del NOA y del Abya Yala",
-    "El textil como hecho cultural; historia del telar en Latinoamérica",
-    "Trama vincular: el vínculo persona-telar y el valor del proceso",
-  ]],
-  ["CÁTEDRA C", "Morfología, tecnología y gestión", [
-    "Fibras naturales: lana de oveja, algodón y llama",
-    "Alfabetización visual: punto, línea, plano y textura",
-    "Diseño técnico y ficha técnica de urdido",
-  ]],
-];
+// Los textos y fotos salen de la página del curso, que la escuela edita desde
+// el panel. Una sección sin contenido no se muestra.
 
 function BotonInscripcion({ edicion, className = CLASES_BOTON_PRINCIPAL, children = "Inscribirme" }) {
-  if (edicion && !edicion.inscripcion_abierta) {
+  if (!edicion) return null;
+  if (!edicion.inscripcion_abierta) {
     return <span className="text-sm font-semibold text-tinta-suave">La inscripción todavía no está abierta</span>;
   }
   return (
-    <Link to={`/inscripcion/${EDICION_DESTACADA}`} className={className}>
+    <Link to={`/inscripcion/${edicion.slug}`} className={className}>
       {children}
     </Link>
   );
 }
 
+function Foto({ src, alt, className, placeholder }) {
+  if (src) return <img src={src} alt={alt || ""} className={`${className} object-cover`} loading="lazy" />;
+  return <div className={`${className} bg-[#EFE6DA] flex items-center justify-center text-sm text-tinta-suave`}>{placeholder}</div>;
+}
+
+const hay = (texto) => Boolean(texto && texto.trim());
+
 export default function Landing() {
-  const { edicion, cargando, error } = useEdicionPublica(EDICION_DESTACADA);
-  const titulo = edicion?.curso.nombre ?? "Diplomatura en Formación Integral en Telar";
+  const { portada, slug, cargando: cargandoPortada, error: errorPortada } = usePortada();
+  const { edicion, cargando: cargandoEdicion, error } = useEdicionPublica(slug);
+  const p = portada?.pagina;
+  const cargando = cargandoPortada || cargandoEdicion;
+  const sinCohorte = !cargandoPortada && !errorPortada && !slug;
+
+  const modalidad = p?.modalidad;
+  const programa = p?.programa;
+  const direccion = p?.direccion;
+  const valores = p?.valores;
+  const cierre = p?.cierre;
+  const muestraModalidad = modalidad && (hay(modalidad.titulo) || modalidad.items.length > 0);
+  const muestraPrograma = programa && (hay(programa.titulo) || programa.bloques.length > 0);
+  const muestraDireccion = direccion && (hay(direccion.nombre) || direccion.parrafos.length > 0);
 
   return (
     <div className="font-sans text-tinta bg-white">
       <Encabezado>
-        <a href="#programa" className="text-tinta no-underline">Programa</a>
-        <a href="#modalidad" className="text-tinta no-underline">Modalidad</a>
-        <a href="#valores" className="text-tinta no-underline">Valores</a>
+        {muestraPrograma && <a href="#programa" className="text-tinta no-underline">Programa</a>}
+        {muestraModalidad && <a href="#modalidad" className="text-tinta no-underline">Modalidad</a>}
+        {edicion && <a href="#valores" className="text-tinta no-underline">Valores</a>}
       </Encabezado>
 
       <section className={`${PAGE_CONTAINER} pt-14 pb-12 flex flex-wrap gap-12 items-center`}>
         <div className="flex-[1_1_480px] min-w-0 flex flex-col gap-5">
-          <span className="text-sm font-semibold text-cochinilla tracking-[0.04em]">
-            DIPLOMATURA · {edicion ? edicion.nombre.toUpperCase() : "INICIO ABRIL 2027"}
-          </span>
-          <h1 className="m-0 font-display font-bold text-4xl md:text-[52px] leading-[1.05]">{titulo}</h1>
-          <p className="m-0 text-lg leading-relaxed text-tinta-media">
-            {edicion?.curso.bajada ||
-              "Un año para aprender el oficio del telar desde la técnica, la historia y el vínculo, con la dirección pedagógica de la Prof. Marisa Taborelli."}
-          </p>
-          <div className="flex flex-wrap gap-2 text-sm">
-            {edicion && (
-              <span className="px-3 py-1.5 rounded-full bg-arena first-letter:uppercase">
-                {rangoMeses(edicion.fecha_inicio, edicion.fecha_fin)}
-              </span>
-            )}
-            <span className="px-3 py-1.5 rounded-full bg-arena">Híbrida: presencial + virtual</span>
-            <span className="px-3 py-1.5 rounded-full bg-arena">Sin conocimientos previos</span>
-          </div>
-          <div className="flex flex-wrap gap-3 mt-2">
-            <BotonInscripcion edicion={edicion} />
-            <a href="#programa" className={CLASES_BOTON_SECUNDARIO}>Ver el programa</a>
-          </div>
-          {edicion && !edicion.hay_lugar && edicion.inscripcion_abierta && (
-            <span className="text-sm text-tinta-suave">
-              El cupo está completo: si te inscribís quedás en lista de espera.
-            </span>
+          {cargando && <p className="text-tinta-suave m-0">Cargando…</p>}
+          {sinCohorte && (
+            <>
+              <h1 className="m-0 font-display font-bold text-4xl md:text-[52px] leading-[1.05]">{portada?.escuela.nombre ?? "Sapikuna"}</h1>
+              <p className="m-0 text-lg text-tinta-media">Pronto anunciamos la próxima formación. Escribinos si querés que te avisemos.</p>
+              {portada?.escuela.email_contacto && (
+                <a href={`mailto:${portada.escuela.email_contacto}`} className={CLASES_BOTON_SECUNDARIO}>{portada.escuela.email_contacto}</a>
+              )}
+            </>
           )}
+          {edicion && (
+            <>
+              <span className="text-sm font-semibold text-cochinilla tracking-[0.04em]">
+                {[p?.etiqueta, edicion.nombre.toUpperCase()].filter(hay).join(" · ")}
+              </span>
+              <h1 className="m-0 font-display font-bold text-4xl md:text-[52px] leading-[1.05]">{edicion.curso.nombre}</h1>
+              {hay(edicion.curso.bajada) && <p className="m-0 text-lg leading-relaxed text-tinta-media">{edicion.curso.bajada}</p>}
+              <div className="flex flex-wrap gap-2 text-sm">
+                <span className="px-3 py-1.5 rounded-full bg-arena first-letter:uppercase">
+                  {rangoMeses(edicion.fecha_inicio, edicion.fecha_fin)}
+                </span>
+                {(p?.chips ?? []).map((chip, i) => (
+                  <span key={i} className="px-3 py-1.5 rounded-full bg-arena">{chip}</span>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-3 mt-2">
+                <BotonInscripcion edicion={edicion} />
+                {muestraPrograma && <a href="#programa" className={CLASES_BOTON_SECUNDARIO}>Ver el programa</a>}
+              </div>
+              {!edicion.hay_lugar && edicion.inscripcion_abierta && (
+                <span className="text-sm text-tinta-suave">El cupo está completo: si te inscribís quedás en lista de espera.</span>
+              )}
+            </>
+          )}
+          {errorPortada && <p className="text-cochinilla m-0">No pudimos cargar la página. Probá recargar en un rato.</p>}
+          {error && slug && <p className="text-cochinilla m-0">No pudimos cargar la formación. Probá recargar la página.</p>}
         </div>
-        <div className="flex-[1_1_420px] min-w-0 aspect-[4/3] rounded-xl bg-[#EFE6DA] flex items-center justify-center text-sm text-tinta-suave">
-          Foto de un tapiz o del taller
-        </div>
+        <Foto
+          src={p?.foto_portada}
+          alt={p?.foto_portada_alt}
+          className="flex-[1_1_420px] min-w-0 aspect-[4/3] rounded-xl"
+          placeholder="Foto de un tapiz o del taller"
+        />
       </section>
 
-      <section className="bg-arena">
-        <div className={`${PAGE_CONTAINER} py-7 grid gap-6 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] text-sm leading-snug`}>
-          {CREDENCIALES.map(([titulo, texto]) => (
-            <div key={titulo}>
-              <strong className="block mb-1">{titulo}</strong>
-              <span className="text-tinta-suave">{texto}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {p?.credenciales.length > 0 && (
+        <section className="bg-arena">
+          <div className={`${PAGE_CONTAINER} py-7 grid gap-6 grid-cols-[repeat(auto-fit,minmax(240px,1fr))] text-sm leading-snug`}>
+            {p.credenciales.map((c, i) => (
+              <div key={i}>
+                <strong className="block mb-1">{c.titulo}</strong>
+                <span className="text-tinta-suave">{c.texto}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section id="modalidad" className={`${PAGE_CONTAINER} pt-16`}>
-        <h2 className="font-display font-bold text-3xl m-0">Cómo se cursa</h2>
-        <p className="text-tinta-media mt-3 max-w-2xl">
-          La práctica del telar necesita tiempo y acompañamiento: por eso la cursada combina tres formas de encuentro.
-        </p>
-        <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
-          {MODALIDADES.map(([titulo, texto]) => (
-            <div key={titulo} className="rounded-xl border border-arena-borde p-6">
-              <h3 className="font-display font-semibold text-xl m-0">{titulo}</h3>
-              <p className="text-tinta-media mt-2 mb-0 leading-relaxed">{texto}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {muestraModalidad && (
+        <section id="modalidad" className={`${PAGE_CONTAINER} pt-16`}>
+          {hay(modalidad.titulo) && <h2 className="font-display font-bold text-3xl m-0">{modalidad.titulo}</h2>}
+          {hay(modalidad.intro) && <p className="text-tinta-media mt-3 max-w-2xl">{modalidad.intro}</p>}
+          <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+            {modalidad.items.map((item, i) => (
+              <div key={i} className="rounded-xl border border-arena-borde p-6">
+                <h3 className="font-display font-semibold text-xl m-0">{item.titulo}</h3>
+                <p className="text-tinta-media mt-2 mb-0 leading-relaxed">{item.texto}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section id="programa" className={`${PAGE_CONTAINER} pt-16`}>
-        <h2 className="font-display font-bold text-3xl m-0">Qué vas a aprender</h2>
-        <p className="text-tinta-media mt-3 max-w-2xl">
-          Generalidades del telar: la palabra, la materia y el vínculo. Tres cátedras que dialogan entre sí, dictadas por especialistas en cada campo.
-        </p>
-        <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
-          {CATEDRAS.map(([etiqueta, titulo, temas]) => (
-            <div key={etiqueta} className="rounded-xl bg-arena p-6">
-              <span className="text-xs font-semibold text-cochinilla tracking-[0.06em]">{etiqueta}</span>
-              <h3 className="font-display font-semibold text-xl mt-2 mb-3">{titulo}</h3>
-              <ul className="m-0 pl-5 text-tinta-media leading-relaxed space-y-1">
-                {temas.map((tema) => <li key={tema}>{tema}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+      {muestraPrograma && (
+        <section id="programa" className={`${PAGE_CONTAINER} pt-16`}>
+          {hay(programa.titulo) && <h2 className="font-display font-bold text-3xl m-0">{programa.titulo}</h2>}
+          {hay(programa.intro) && <p className="text-tinta-media mt-3 max-w-2xl">{programa.intro}</p>}
+          <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+            {programa.bloques.map((b, i) => (
+              <div key={i} className="rounded-xl bg-arena p-6">
+                {hay(b.etiqueta) && <span className="text-xs font-semibold text-cochinilla tracking-[0.06em]">{b.etiqueta}</span>}
+                <h3 className="font-display font-semibold text-xl mt-2 mb-3">{b.titulo}</h3>
+                <ul className="m-0 pl-5 text-tinta-media leading-relaxed space-y-1">
+                  {b.temas.map((tema, j) => <li key={j}>{tema}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className={`${PAGE_CONTAINER} pt-16 flex flex-wrap gap-10 items-center`}>
-        <div className="flex-[0_1_360px] min-w-[240px] aspect-square rounded-xl bg-[#EFE6DA] flex items-center justify-center text-sm text-tinta-suave">
-          Retrato de Marisa
-        </div>
-        <div className="flex-[1_1_420px] min-w-0">
-          <span className="text-xs font-semibold text-cochinilla tracking-[0.06em]">DIRECCIÓN ACADÉMICA</span>
-          <h2 className="font-display font-bold text-3xl mt-2 mb-3">Prof. Marisa Taborelli</h2>
-          <p className="text-tinta-media leading-relaxed">
-            Docente, psicóloga social y artista textil. Fundó el taller Sapikuna en 2010 para enseñar, difundir y rescatar el arte textil de la región, y resignificarlo desde un lenguaje contemporáneo.
-          </p>
-          <p className="text-tinta-media leading-relaxed">
-            Autora del "Manual de Tapiz en Telar" (2013) y de "La Práctica Textil" (2022). Co-organizadora del Encuentro de Arte Textil de Buenos Aires.
-          </p>
-        </div>
-      </section>
+      {muestraDireccion && (
+        <section className={`${PAGE_CONTAINER} pt-16 flex flex-wrap gap-10 items-center`}>
+          <Foto
+            src={direccion.foto}
+            alt={direccion.foto_alt || direccion.nombre}
+            className="flex-[0_1_360px] min-w-[240px] aspect-square rounded-xl"
+            placeholder="Retrato"
+          />
+          <div className="flex-[1_1_420px] min-w-0">
+            {hay(direccion.etiqueta) && <span className="text-xs font-semibold text-cochinilla tracking-[0.06em]">{direccion.etiqueta}</span>}
+            <h2 className="font-display font-bold text-3xl mt-2 mb-3">{direccion.nombre}</h2>
+            {direccion.parrafos.map((parrafo, i) => (
+              <p key={i} className="text-tinta-media leading-relaxed">{parrafo}</p>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section id="valores" className={`${PAGE_CONTAINER} pt-16`}>
-        <h2 className="font-display font-bold text-3xl m-0">Valores e inscripción</h2>
-        <p className="text-tinta-media mt-3">
-          Elegí cómo pagar. Podés abonar con Mercado Pago, con tarjeta, débito o dinero en cuenta.
-        </p>
-        {cargando && <p className="text-tinta-suave mt-6">Cargando valores…</p>}
-        {error && <p className="text-cochinilla mt-6">No pudimos cargar los valores. Probá recargar la página.</p>}
-        {edicion && (
+      {edicion && (
+        <section id="valores" className={`${PAGE_CONTAINER} pt-16`}>
+          <h2 className="font-display font-bold text-3xl m-0">{hay(valores?.titulo) ? valores.titulo : "Valores e inscripción"}</h2>
+          {hay(valores?.intro) && <p className="text-tinta-media mt-3">{valores.intro}</p>}
           <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(260px,1fr))]">
             {edicion.planes.map((plan) => {
               const texto = describirPlan(plan);
@@ -176,24 +181,26 @@ export default function Landing() {
               );
             })}
           </div>
-        )}
-        <div className="mt-6 rounded-xl bg-arena p-5 text-sm leading-relaxed">
-          <strong>Para cursar necesitás:</strong> conexión a internet, una computadora con cámara y micrófono, manejo básico de videollamadas y YouTube, y poder asistir a los encuentros presenciales en San Miguel de Tucumán.
-        </div>
-      </section>
+          {hay(valores?.requisitos) && (
+            <div className="mt-6 rounded-xl bg-arena p-5 text-sm leading-relaxed">{valores.requisitos}</div>
+          )}
+        </section>
+      )}
 
-      <section className={`${PAGE_CONTAINER} pt-16`}>
-        <div className="rounded-2xl bg-cochinilla text-white p-8 md:p-10 flex flex-wrap items-center justify-between gap-6">
-          <div>
-            <h2 className="font-display font-bold text-3xl m-0">Reservá tu lugar en la cohorte 2027</h2>
-            <p className="mt-2 mb-0 text-white/85">Las clases empiezan en abril. La inscripción se confirma con el primer pago.</p>
+      {edicion && hay(cierre?.titulo) && (
+        <section className={`${PAGE_CONTAINER} pt-16`}>
+          <div className="rounded-2xl bg-cochinilla text-white p-8 md:p-10 flex flex-wrap items-center justify-between gap-6">
+            <div>
+              <h2 className="font-display font-bold text-3xl m-0">{cierre.titulo}</h2>
+              {hay(cierre.texto) && <p className="mt-2 mb-0 text-white/85">{cierre.texto}</p>}
+            </div>
+            <BotonInscripcion
+              edicion={edicion}
+              className="inline-flex items-center min-h-[48px] px-7 rounded-lg bg-white text-cochinilla font-semibold no-underline hover:bg-arena"
+            />
           </div>
-          <BotonInscripcion
-            edicion={edicion}
-            className="inline-flex items-center min-h-[48px] px-7 rounded-lg bg-white text-cochinilla font-semibold no-underline hover:bg-arena"
-          />
-        </div>
-      </section>
+        </section>
+      )}
 
       <PiePagina />
     </div>

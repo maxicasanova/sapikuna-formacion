@@ -6,15 +6,13 @@ import RutaConPermiso from "../components/RutaConPermiso";
 import Panel from "../pages/Panel";
 import { EDICION, usuario } from "./datos";
 
-vi.mock("../api/publico", () => ({ publicoApi: { edicion: vi.fn() } }));
 vi.mock("../api/panel", () => ({
-  panelApi: { listar: vi.fn(), resumen: vi.fn(), detalle: vi.fn(), exportar: vi.fn(), ofrecerLugar: vi.fn(), cancelar: vi.fn() },
+  panelApi: { ediciones: vi.fn(), listar: vi.fn(), resumen: vi.fn(), detalle: vi.fn(), exportar: vi.fn(), ofrecerLugar: vi.fn(), cancelar: vi.fn() },
 }));
 const auth = vi.hoisted(() => ({ usuario: null, cargando: false, logout: vi.fn() }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => auth }));
 
 import { panelApi } from "../api/panel";
-import { publicoApi } from "../api/publico";
 
 const FILA = {
   id: 9,
@@ -53,7 +51,7 @@ function renderizar() {
 describe("Panel de la escuela", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    panelApi.ediciones.mockResolvedValue({ data: [{ id: EDICION.id, slug: EDICION.slug, nombre: EDICION.nombre, curso: EDICION.curso, destacada: true }] });
     panelApi.listar.mockResolvedValue({ data: { count: 1, next: null, previous: null, results: [FILA] } });
     panelApi.resumen.mockResolvedValue({ data: RESUMEN });
     panelApi.detalle.mockResolvedValue({ data: FILA });
@@ -133,7 +131,7 @@ describe("Panel: respuestas fuera de orden", () => {
   it("test_should_ignore_a_stale_response_when_filters_change_quickly", async () => {
     const user = userEvent.setup();
     auth.usuario = usuario({ puede_ver_inscripciones: true });
-    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    panelApi.ediciones.mockResolvedValue({ data: [{ id: EDICION.id, slug: EDICION.slug, nombre: EDICION.nombre, curso: EDICION.curso, destacada: true }] });
     panelApi.resumen.mockResolvedValue({ data: RESUMEN });
     let resolverLento;
     const OTRA = { ...FILA, id: 10, alumna: { ...FILA.alumna, nombre: "Lenta", apellido: "Vieja" } };

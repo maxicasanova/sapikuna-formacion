@@ -88,7 +88,10 @@ export default function Configuracion() {
             <FormCohorte
               key={edicion.id}
               edicion={edicion}
-              onGuardado={(e) => setEdiciones(ediciones.map((x) => (x.id === e.id ? e : x)))}
+              onGuardado={(e) =>
+                // Si esta pasó a ser la destacada, las demás dejan de serlo.
+                setEdiciones(ediciones.map((x) => (x.id === e.id ? e : e.destacada ? { ...x, destacada: false } : x)))
+              }
             />
             <ListaPlanes planes={planes} edicionId={edicion.id} onCambio={cargarPlanes} />
           </>
