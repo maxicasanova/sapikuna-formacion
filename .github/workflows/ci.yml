@@ -60,6 +60,9 @@ jobs:
         working-directory: backend
         run: pip install -r requirements/dev.txt -r requirements/prod.txt
 
+      - name: Auditoría de dependencias (CVE conocidos)
+        working-directory: backend
+        run: pip-audit -r requirements/base.txt -r requirements/prod.txt
       - name: Verificar que no falten migraciones
         working-directory: backend
         run: python manage.py makemigrations --check --dry-run
