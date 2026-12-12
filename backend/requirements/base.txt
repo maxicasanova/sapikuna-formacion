@@ -1,7 +1,10 @@
-Django==5.1.4
-djangorestframework==3.15.2
+Django==5.2.20
+djangorestframework==3.18.3
 psycopg2-binary==2.9.10
 celery==5.4.0
+# Transitiva de celery, fijada: kombu 5.7 exige redis>=6.1 y rompía la conexión
+# del worker/beat con redis==5.2.1 (ver docs/dependencias-auditadas.md).
+kombu==5.6.2
 redis==5.2.1
 django-redis==5.4.0
 python-decouple==3.8
