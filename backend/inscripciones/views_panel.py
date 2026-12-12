@@ -27,6 +27,13 @@ PuedeGestionar = permiso_requerido(
 )
 
 
+def _entero(valor, code, mensaje):
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        raise ErrorDeNegocio(mensaje, code=code, status_code=400)
+
+
 class InscripcionPanelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """Panel de la escuela. Ver es la base; exportar y gestionar exigen además
     su propio permiso (cada acción pide los dos)."""
@@ -43,38 +50,41 @@ class InscripcionPanelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
         return [c() for c in clases]
 
     def get_queryset(self):
-        qs = Inscripcion.objects.select_related(
+        """Base sin filtros: el detalle y las acciones nunca dependen de los
+        parámetros del listado."""
+        return Inscripcion.objects.select_related(
             "alumna", "edicion__curso", "plan", "cancelada_por"
         ).prefetch_related("pagos")
+
+    def filter_queryset(self, queryset):
+        # Los filtros solo aplican al listado y a la exportación.
+        if self.action not in ("list", "exportar"):
+            return queryset
         params = self.request.query_params
-        if params.get("edicion"):
-            qs = qs.filter(edicion_id=params["edicion"])
-        if params.get("estado"):
-            qs = qs.filter(estado=params["estado"])
+        edicion = params.get("edicion")
+        if edicion:
+            queryset = queryset.filter(edicion_id=_entero(edicion, "edicion_invalida", "Cohorte inválida."))
+        estado = params.get("estado")
+        if estado:
+            if estado not in Inscripcion.Estado.values:
+                raise ErrorDeNegocio("Estado inválido.", code="estado_invalido", status_code=400)
+            queryset = queryset.filter(estado=estado)
         busqueda = (params.get("search") or "").strip()
         if busqueda:
-            qs = qs.filter(
+            queryset = queryset.filter(
                 Q(alumna__first_name__icontains=busqueda)
                 | Q(alumna__last_name__icontains=busqueda)
                 | Q(alumna__email__icontains=busqueda)
                 | Q(documento__icontains=busqueda)
             )
-        return qs
+        return queryset
 
     def _edicion_requerida(self):
         edicion_id = self.request.query_params.get("edicion")
-        if not edicion_id or not edicion_id.isdigit():
+        if not edicion_id:
             raise ErrorDeNegocio("Indicá la cohorte (?edicion=).", code="edicion_requerida", status_code=400)
+        edicion_id = _entero(edicion_id, "edicion_invalida", "Cohorte inválida.")
         return get_object_or_404(Edicion.objects.select_related("curso"), pk=edicion_id)
-
-    def list(self, request, *args, **kwargs):
-        estado = request.query_params.get("estado")
-        if estado and estado not in Inscripcion.Estado.values:
-            raise ErrorDeNegocio("Estado inválido.", code="estado_invalido", status_code=400)
-        edicion = request.query_params.get("edicion")
-        if edicion and not edicion.isdigit():
-            raise ErrorDeNegocio("Cohorte inválida.", code="edicion_invalida", status_code=400)
-        return super().list(request, *args, **kwargs)
 
     @action(detail=False, methods=["get"])
     def resumen(self, request):
@@ -83,7 +93,9 @@ class InscripcionPanelViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, 
     @action(detail=False, methods=["get"])
     def exportar(self, request):
         edicion = self._edicion_requerida()
-        contenido = panel.exportar_csv(self.get_queryset().order_by("created_at"))
+        contenido = panel.exportar_csv(
+            self.filter_queryset(self.get_queryset()).filter(edicion=edicion).order_by("created_at")
+        )
         respuesta = HttpResponse(contenido, content_type="text/csv; charset=utf-8")
         nombre = f"inscripciones-{edicion.slug}-{timezone.localdate():%Y%m%d}.csv"
         respuesta["Content-Disposition"] = content_disposition("attachment", nombre)

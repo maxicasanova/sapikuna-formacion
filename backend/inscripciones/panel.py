@@ -61,7 +61,9 @@ def _celda_segura(valor):
     """Evita la inyección de fórmulas al abrir el CSV en Excel (un nombre que
     empieza con "=" se ejecutaría como fórmula)."""
     texto = "" if valor is None else str(valor)
-    if texto[:1] in ("=", "+", "-", "@", "\t", "\r"):
+    # Excel ignora espacios y saltos de línea al principio: se miran después de sacarlos.
+    # Efecto aceptado: un teléfono "+54 9 ..." se ve como "'+54 9 ..." en Excel.
+    if texto.lstrip()[:1] in ("=", "+", "-", "@") or texto[:1] in ("\t", "\r", "\n"):
         return "'" + texto
     return texto
 

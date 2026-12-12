@@ -104,6 +104,9 @@ def preparar_checkout(pago):
     """Crea la preferencia de Mercado Pago del pago (si no tiene una vigente) y
     guarda su URL. Devuelve la URL o None si la escuela todavía no configuró
     Mercado Pago o Mercado Pago no respondió (la alumna puede reintentar)."""
+    # Se relee: entre la transacción que creó el pago y este punto la escuela
+    # pudo haber cancelado la inscripción (no generar un link pagable para eso).
+    pago.refresh_from_db(fields=["estado", "mp_checkout_url", "mp_preference_id", "updated_at"])
     if pago.estado != Pago.Estado.PENDIENTE:
         return None
     if pago.mp_checkout_url:
@@ -263,6 +266,7 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
 
         monto_mp = _monto_de(pago_mp)
         moneda_mp = pago_mp.get("currency_id")
+        estaba_cancelado = pago.estado == Pago.Estado.CANCELADO
         if monto_mp != pago.monto or moneda_mp != pago.moneda:
             logger.error(
                 "Pago %s aprobado por un monto distinto: esperado %s %s, recibido %s %s",
@@ -284,6 +288,15 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
         pago.save(update_fields=["estado", "mp_payment_id", "aprobado_en", "updated_at"])
 
         if not es_pago_inicial(pago):
+            if estaba_cancelado or inscripcion.estado == Inscripcion.Estado.CANCELADA:
+                emails.a_la_escuela(
+                    inscripcion,
+                    "Pago acreditado sobre una inscripción cancelada",
+                    f"{inscripcion.alumna} pagó el pago #{pago.pk} ({pago.get_concepto_display()} "
+                    f"{pago.numero_cuota or ''}) de {inscripcion.edicion}, pero la inscripción o ese pago "
+                    "estaban cancelados. Revisalo y, si corresponde, devolvé el dinero.",
+                )
+                return "cuota sobre inscripción cancelada (aviso a la escuela)"
             return "cuota aprobada"
         if inscripcion.estado == Inscripcion.Estado.CONFIRMADA:
             return "pago inicial aprobado (ya estaba confirmada)"

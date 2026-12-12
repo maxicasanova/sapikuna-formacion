@@ -10,6 +10,7 @@ from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from core.exceptions import ErrorDeNegocio
 from escuelas.tests.factories import InscripcionFactory, PlanPagoFactory
 from inscripciones import panel
 from inscripciones.models import Inscripcion
@@ -228,19 +229,22 @@ def test_should_give_the_last_place_only_once_when_offering_it_twice_at_the_same
     def ofrecer(insc):
         try:
             barrera.wait()
-            with mock.patch("inscripciones.panel.preparar_checkout", return_value=None):
-                panel.ofrecer_lugar(insc)
+            panel.ofrecer_lugar(insc)
             resultados.append("ok")
-        except Exception as error:
-            resultados.append(getattr(error, "detail", error).code if hasattr(error, "detail") else repr(error))
+        except ErrorDeNegocio as error:
+            resultados.append(error.detail.code)
+        except Exception as error:  # pragma: no cover - se reporta abajo
+            resultados.append(repr(error))
         finally:
             connection.close()
 
-    hilos = [threading.Thread(target=ofrecer, args=(e,)) for e in esperas]
-    for hilo in hilos:
-        hilo.start()
-    for hilo in hilos:
-        hilo.join()
+    # El patch se aplica una sola vez en el hilo principal (patchear en paralelo no es seguro).
+    with mock.patch("inscripciones.panel.preparar_checkout", return_value=None):
+        hilos = [threading.Thread(target=ofrecer, args=(e,)) for e in esperas]
+        for hilo in hilos:
+            hilo.start()
+        for hilo in hilos:
+            hilo.join()
 
     assert sorted(resultados) == ["ok", "sin_lugar"]
     assert Inscripcion.objects.filter(edicion=plan.edicion, estado=Inscripcion.Estado.PENDIENTE_PAGO).count() == 1
@@ -292,3 +296,68 @@ def test_should_free_the_place_when_a_pending_enrollment_is_cancelled():
 
     resumen = cliente.get(f"{URL}resumen/?edicion={plan.edicion_id}").json()
     assert resumen["hay_lugar"] is True
+
+
+# ── Regresiones de la revisión ────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_ignore_list_filters_when_acting_on_one_enrollment():
+    insc = InscripcionFactory(estado=Inscripcion.Estado.CONFIRMADA)
+    cliente = _cliente(VER, GESTIONAR)
+
+    assert cliente.get(f"{URL}{insc.pk}/?estado=lista_espera&edicion=abc").status_code == 200
+    respuesta = cliente.post(f"{URL}{insc.pk}/cancelar/?estado=confirmada&edicion=abc")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["estado"] == "cancelada"
+
+
+@pytest.mark.django_db
+def test_should_return_400_when_edition_param_is_not_a_number():
+    cliente = _cliente(VER, EXPORTAR)
+    for url in (f"{URL}?edicion=²", f"{URL}resumen/?edicion=abc", f"{URL}exportar/?edicion=1x"):
+        respuesta = cliente.get(url)
+        assert respuesta.status_code == 400, url
+        assert respuesta.json()["code"] == "edicion_invalida"
+
+
+@pytest.mark.django_db
+def test_should_neutralize_formulas_in_the_exported_file():
+    plan = PlanPagoFactory()
+    InscripcionFactory(plan=plan, alumna__first_name=' =HYPERLINK("http://x")')
+
+    texto = _cliente(VER, EXPORTAR).get(f"{URL}exportar/?edicion={plan.edicion_id}").content.decode("utf-8")
+
+    assert ";' =HYPERLINK" in texto
+
+
+@pytest.mark.django_db
+def test_should_not_create_payment_link_when_enrollment_was_cancelled_meanwhile():
+    from pagos.services import preparar_checkout
+
+    insc = InscripcionFactory(estado=Inscripcion.Estado.PENDIENTE_PAGO, reserva_vence_en=timezone.now())
+    pago = crear_pago_inicial(insc)
+    panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    with mock.patch("pagos.mercadopago_client.crear_preferencia") as crear:
+        assert preparar_checkout(pago) is None  # el objeto en memoria todavía decía "pendiente"
+    crear.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_should_warn_school_when_a_cancelled_installment_is_paid(django_capture_on_commit_callbacks):
+    from pagos.services import aprobar_pago
+
+    insc = InscripcionFactory(estado=Inscripcion.Estado.CONFIRMADA)
+    cuota = Pago.objects.create(inscripcion=insc, concepto=Pago.Concepto.CUOTA, numero_cuota=2,
+                                monto=Decimal("10"), moneda="ARS")
+    panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    with django_capture_on_commit_callbacks(execute=True):
+        resultado = aprobar_pago(cuota, {"transaction_amount": 10.0, "currency_id": "ARS"}, mp_payment_id="9")
+
+    assert "cancelada" in resultado
+    assert any("cancelada" in m.subject for m in mail.outbox)
+    cuota.refresh_from_db()
+    assert cuota.estado == Pago.Estado.APROBADO  # la plata entró: queda registrada
