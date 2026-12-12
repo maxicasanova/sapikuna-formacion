@@ -1,10 +1,28 @@
 import { Route, Routes } from "react-router-dom";
-import Inicio from "./pages/Inicio";
+import RutaConPermiso from "./components/RutaConPermiso";
+import Ingresar from "./pages/Ingresar";
+import Inscripcion from "./pages/Inscripcion";
+import Landing from "./pages/Landing";
+import MisInscripciones from "./pages/MisInscripciones";
+import Panel from "./pages/Panel";
+import Resultado from "./pages/Resultado";
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Inicio />} />
+      <Route path="/" element={<Landing />} />
+      <Route path="/inscripcion/:slug" element={<Inscripcion />} />
+      <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
+      <Route path="/mis-inscripciones" element={<MisInscripciones />} />
+      <Route path="/ingresar" element={<Ingresar />} />
+      <Route
+        path="/panel"
+        element={
+          <RutaConPermiso permiso="puede_ver_inscripciones">
+            <Panel />
+          </RutaConPermiso>
+        }
+      />
     </Routes>
   );
 }

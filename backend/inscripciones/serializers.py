@@ -42,6 +42,9 @@ class PagoAlumnaSerializer(serializers.ModelSerializer):
             "vencimiento",
             "estado",
             "estado_display",
+            "aprobado_en",
+            # Número de operación de Mercado Pago de su propio pago (comprobante).
+            "mp_payment_id",
         ]
 
 

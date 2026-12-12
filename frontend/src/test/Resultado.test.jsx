@@ -1,0 +1,77 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { vi } from "vitest";
+import Resultado from "../pages/Resultado";
+import { inscripcion, usuario } from "./datos";
+
+vi.mock("../utils/navegacion", () => ({ navegarAfuera: vi.fn() }));
+vi.mock("../api/inscripciones", () => ({ inscripcionesApi: { detalle: vi.fn(), reintentarPago: vi.fn() } }));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ usuario: usuario(), cargando: false, logout: vi.fn() }) }));
+
+import { inscripcionesApi } from "../api/inscripciones";
+import { navegarAfuera } from "../utils/navegacion";
+
+function renderizar() {
+  return render(
+    <MemoryRouter initialEntries={["/inscripciones/33/resultado"]}>
+      <Routes>
+        <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+const PAGO_MATRICULA = { id: 1, concepto: "matricula", concepto_display: "Matrícula", numero_cuota: null, monto: "90000.00", moneda: "ARS", vencimiento: null, estado: "aprobado", estado_display: "Aprobado", mp_payment_id: "555" };
+const CUOTA_1 = { id: 2, concepto: "cuota", concepto_display: "Cuota", numero_cuota: 1, monto: "100000.00", moneda: "ARS", vencimiento: "2027-04-10", estado: "pendiente", estado_display: "Pendiente", mp_payment_id: null };
+
+describe("Resultado", () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.useRealTimers());
+
+  it("test_should_show_confirmation_with_paid_amount_and_next_installment", async () => {
+    inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA, CUOTA_1] }) });
+    renderizar();
+
+    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+    expect(screen.getByText("ARS 90.000 (matrícula)")).toBeInTheDocument();
+    expect(screen.getByText("10/04/2027 · ARS 100.000")).toBeInTheDocument();
+    expect(screen.getByText("555")).toBeInTheDocument();
+  });
+
+  it("test_should_poll_until_the_webhook_confirms_the_payment", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    inscripcionesApi.detalle
+      .mockResolvedValueOnce({ data: inscripcion() })
+      .mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA] }) });
+    renderizar();
+
+    expect(await screen.findByText("Estamos confirmando tu pago…")).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+    expect(inscripcionesApi.detalle).toHaveBeenCalledTimes(2);
+  });
+
+  it("test_should_offer_to_retry_when_the_payment_was_rejected", async () => {
+    const user = userEvent.setup();
+    inscripcionesApi.detalle.mockResolvedValue({
+      data: inscripcion({ pagos: [{ ...PAGO_MATRICULA, estado: "rechazado", estado_display: "Rechazado" }] }),
+    });
+    inscripcionesApi.reintentarPago.mockResolvedValue({ data: inscripcion({ checkout_url: "https://mp.test/pref-2" }) });
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "Intentar de nuevo" }));
+
+    expect(inscripcionesApi.reintentarPago).toHaveBeenCalledWith("33");
+    expect(navegarAfuera).toHaveBeenCalledWith("https://mp.test/pref-2");
+  });
+
+  it("test_should_explain_when_the_student_is_on_the_waiting_list", async () => {
+    inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion({ estado: "lista_espera", reserva_vence_en: null }) });
+    renderizar();
+
+    expect(await screen.findByText("Quedaste en lista de espera")).toBeInTheDocument();
+  });
+});
