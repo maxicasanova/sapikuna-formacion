@@ -7,7 +7,7 @@ from core.exceptions import ErrorDeNegocio
 from cursos.models import Edicion, PlanPago
 from cursos.serializers import inscripcion_abierta_ahora
 from cursos.services import hay_lugar
-from pagos.services import crear_pago_inicial
+from pagos.services import crear_pago_inicial, preparar_checkout, preparar_reintento
 
 from .models import ESTADOS_ACTIVOS, Inscripcion
 
@@ -85,3 +85,28 @@ def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
 
         pago = crear_pago_inicial(inscripcion) if con_lugar else None
     return inscripcion, pago
+
+
+def reintentar_pago(inscripcion, ahora=None):
+    """Genera un link de pago nuevo para el pago inicial de una inscripción con
+    la reserva todavía vigente (por ejemplo, después de un pago rechazado)."""
+    from pagos.models import Pago
+
+    ahora = ahora or timezone.now()
+    with transaction.atomic():
+        inscripcion = Inscripcion.objects.select_for_update().get(pk=inscripcion.pk)
+        if inscripcion.estado != Inscripcion.Estado.PENDIENTE_PAGO:
+            raise ErrorDeNegocio("Esta inscripción no tiene un pago pendiente.", code="sin_pago_pendiente")
+        if inscripcion.reserva_vence_en is None or inscripcion.reserva_vence_en <= ahora:
+            raise ErrorDeNegocio(
+                "Tu reserva venció. Volvé a inscribirte para tomar un lugar.", code="reserva_vencida"
+            )
+        pago = (
+            inscripcion.pagos.filter(estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO])
+            .order_by("id")
+            .first()
+        )
+        if pago is None:
+            raise ErrorDeNegocio("Esta inscripción no tiene un pago pendiente.", code="sin_pago_pendiente")
+        preparar_reintento(pago)
+    return preparar_checkout(pago)
