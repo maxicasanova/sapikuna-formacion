@@ -6,7 +6,7 @@ import RutaConPermiso from "../components/RutaConPermiso";
 import Interesadas from "../pages/Interesadas";
 import { usuario } from "./datos";
 
-vi.mock("../api/interesadas", () => ({ interesadasApi: { listar: vi.fn(), exportar: vi.fn(), avisar: vi.fn(), borrar: vi.fn() } }));
+vi.mock("../api/interesadas", () => ({ interesadasApi: { listar: vi.fn(), estadoAviso: vi.fn(), exportar: vi.fn(), avisar: vi.fn(), borrar: vi.fn() } }));
 const auth = vi.hoisted(() => ({ valor: null }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
@@ -33,6 +33,7 @@ describe("Interesadas", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     interesadasApi.listar.mockResolvedValue({ data: LISTA });
+    interesadasApi.estadoAviso.mockResolvedValue({ data: { puede_avisar: true, motivo: "" } });
   });
 
   it("test_should_not_exist_without_permission_to_see_enrollments", () => {
@@ -75,5 +76,24 @@ describe("Interesadas", () => {
     await user.click(await screen.findByRole("button", { name: "Avisar a las 2 pendientes" }));
     await user.click(screen.getByRole("button", { name: "Sí, avisar" }));
     expect(await screen.findByText(/tiene que tener la inscripción abierta/)).toBeInTheDocument();
+  });
+
+  it("test_should_explain_instead_of_offering_to_notify_when_enrollment_is_closed", async () => {
+    auth.valor = { usuario: usuario({ puede_ver_inscripciones: true, puede_gestionar_inscripciones: true }), cargando: false, logout: vi.fn() };
+    interesadasApi.estadoAviso.mockResolvedValue({
+      data: { puede_avisar: false, motivo: "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta." },
+    });
+    renderizar();
+
+    expect(await screen.findByText(/Cuando la abras vas a poder avisarles/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Avisar a/ })).not.toBeInTheDocument();
+  });
+
+  it("test_should_use_singular_when_only_one_person_is_pending", async () => {
+    auth.valor = { usuario: usuario({ puede_ver_inscripciones: true, puede_gestionar_inscripciones: true }), cargando: false, logout: vi.fn() };
+    interesadasApi.listar.mockResolvedValue({ data: [LISTA[0], LISTA[2]] });
+    renderizar();
+
+    expect(await screen.findByRole("button", { name: "Avisar a la pendiente" })).toBeInTheDocument();
   });
 });

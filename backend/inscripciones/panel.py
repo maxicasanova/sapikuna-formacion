@@ -152,6 +152,7 @@ def cancelar_inscripcion(inscripcion, *, usuario, ahora=None):
         inscripcion = Inscripcion.objects.select_for_update().get(pk=inscripcion.pk)
         if inscripcion.estado == Inscripcion.Estado.CANCELADA:
             raise ErrorDeNegocio("La inscripción ya estaba cancelada.", code="ya_cancelada")
+        estado_anterior = inscripcion.estado
         inscripcion.estado = Inscripcion.Estado.CANCELADA
         inscripcion.cancelada_en = ahora
         inscripcion.cancelada_por = usuario
@@ -161,4 +162,6 @@ def cancelar_inscripcion(inscripcion, *, usuario, ahora=None):
         ).update(
             estado=Pago.Estado.CANCELADO, updated_at=ahora
         )
+        # on_commit: sale solo si la cancelación queda guardada.
+        emails.inscripcion_cancelada(inscripcion, estado_anterior)
     return inscripcion

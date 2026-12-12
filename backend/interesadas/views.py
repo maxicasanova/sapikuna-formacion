@@ -57,7 +57,7 @@ class InteresadaPanelViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, vi
         clases = [PuedeVer]
         if self.action == "exportar":
             clases.append(PuedeExportar)
-        elif self.action in ("avisar", "destroy"):
+        elif self.action in ("avisar", "estado_aviso", "destroy"):
             clases.append(PuedeGestionar)
         return [c() for c in clases]
 
@@ -75,10 +75,21 @@ class InteresadaPanelViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, vi
         respuesta["Content-Disposition"] = content_disposition("attachment", nombre)
         return respuesta
 
+    @staticmethod
+    def _escuela():
+        return Escuela.objects.select_related("edicion_destacada__curso").filter(activa=True).first()
+
+    @action(detail=False, methods=["get"], url_path="estado_aviso")
+    def estado_aviso(self, request):
+        """Si hoy se puede avisar: el panel muestra el motivo en vez del botón,
+        así la escuela no se entera recién después de confirmar."""
+        motivo = services.motivo_para_no_avisar(self._escuela())
+        return Response({"puede_avisar": motivo is None, "motivo": motivo or ""})
+
     @action(detail=False, methods=["post"])
     def avisar(self, request):
         """Avisa por email a todas las pendientes (una sola vez a cada una)."""
-        escuela = Escuela.objects.select_related("edicion_destacada__curso").filter(activa=True).first()
+        escuela = self._escuela()
         if escuela is None:
             return Response({"avisadas": 0})
         return Response({"avisadas": services.avisar_apertura(escuela)})

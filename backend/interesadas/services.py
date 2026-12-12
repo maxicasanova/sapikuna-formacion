@@ -49,17 +49,28 @@ def anotar(escuela, nombre, email, ahora=None):
         return Interesada.objects.filter(escuela=escuela, email=email).first()
 
 
+MOTIVO_INSCRIPCION_CERRADA = "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta."
+
+
+def motivo_para_no_avisar(escuela, ahora=None):
+    """None si hoy se puede avisar; si no, el motivo para mostrar en el panel
+    (antes de que la escuela confirme) y para el 409 de `avisar_apertura`."""
+    ahora = ahora or timezone.now()
+    edicion = escuela.edicion_destacada if escuela else None
+    if edicion is None or not edicion.curso.publicado or not inscripcion_abierta_ahora(edicion, ahora):
+        return MOTIVO_INSCRIPCION_CERRADA
+    return None
+
+
 def avisar_apertura(escuela, ahora=None):
     """Manda un email a cada interesada pendiente con el link para inscribirse
     en la cohorte de la página principal. Solo si la inscripción está abierta.
     Cada interesada recibe el aviso una sola vez."""
     ahora = ahora or timezone.now()
+    motivo = motivo_para_no_avisar(escuela, ahora)
+    if motivo:
+        raise ErrorDeNegocio(motivo, code="inscripcion_cerrada")
     edicion = escuela.edicion_destacada
-    if edicion is None or not edicion.curso.publicado or not inscripcion_abierta_ahora(edicion, ahora):
-        raise ErrorDeNegocio(
-            "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta.",
-            code="inscripcion_cerrada",
-        )
     with transaction.atomic():
         ids = list(
             Interesada.objects.select_for_update(skip_locked=True)

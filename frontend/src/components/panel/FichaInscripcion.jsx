@@ -90,7 +90,7 @@ export default function FichaInscripcion({ inscripcion, puedeGestionar, onCerrar
           {confirmandoCancelacion ? (
             <>
               <span className="text-sm self-center mr-auto">
-                ¿Cancelar la inscripción? Los pagos pendientes se anulan; los ya cobrados se devuelven por fuera.
+                ¿Cancelar la inscripción? Los pagos pendientes se anulan; los ya cobrados se devuelven por fuera. Le avisamos por email.
               </span>
               <button type="button" onClick={() => setConfirmandoCancelacion(false)} className="px-4 min-h-[40px] rounded-lg border border-arena-linea" disabled={enviando}>
                 Volver

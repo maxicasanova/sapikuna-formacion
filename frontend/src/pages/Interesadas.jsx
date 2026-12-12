@@ -18,6 +18,9 @@ export default function Interesadas() {
   const [error, setError] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // { puede_avisar, motivo }: null mientras carga o si falló (el 409 del aviso sigue de resguardo).
+  const [estadoAviso, setEstadoAviso] = useState(null);
+  const puedeGestionar = Boolean(permisos.puede_gestionar_inscripciones);
 
   const cargar = useCallback(async () => {
     try {
@@ -30,6 +33,11 @@ export default function Interesadas() {
       setCargando(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!puedeGestionar) return;
+    interesadasApi.estadoAviso().then(({ data }) => setEstadoAviso(data)).catch(() => setEstadoAviso(null));
+  }, [puedeGestionar]);
 
   useEffect(() => {
     cargar();
@@ -96,13 +104,19 @@ export default function Interesadas() {
                 Descargar planilla
               </button>
             )}
-            {permisos.puede_gestionar_inscripciones && pendientes.length > 0 && !confirmando && (
+            {puedeGestionar && pendientes.length > 0 && !confirmando && estadoAviso?.puede_avisar !== false && (
               <button type="button" onClick={() => setConfirmando(true)} className="px-4 min-h-[44px] rounded-lg bg-cochinilla text-white font-semibold">
-                Avisar a las {pendientes.length} pendientes
+                {pendientes.length === 1 ? "Avisar a la pendiente" : `Avisar a las ${pendientes.length} pendientes`}
               </button>
             )}
           </div>
         </div>
+
+        {puedeGestionar && pendientes.length > 0 && estadoAviso?.puede_avisar === false && (
+          <p className="m-0 rounded-xl bg-arena p-4 text-sm">
+            {estadoAviso.motivo} Cuando la abras vas a poder avisarles desde acá.
+          </p>
+        )}
 
         {confirmando && (
           <div className="rounded-xl border border-arena-borde bg-white p-4 flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Confirmar aviso">
