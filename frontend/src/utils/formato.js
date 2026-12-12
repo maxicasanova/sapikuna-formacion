@@ -47,12 +47,22 @@ export function mensajeDeError(error, porDefecto = "Algo salió mal. Probá de n
   return datos?.detail || porDefecto;
 }
 
+function leerTexto(blob) {
+  // FileReader en vez de blob.text(): funciona en todos los navegadores y en jsdom.
+  return new Promise((resolve, reject) => {
+    const lector = new FileReader();
+    lector.onload = () => resolve(lector.result);
+    lector.onerror = () => reject(lector.error);
+    lector.readAsText(blob);
+  });
+}
+
 /** Igual que mensajeDeError, para pedidos con responseType "blob" (el error también llega como Blob). */
 export async function mensajeDeErrorBlob(error, porDefecto) {
   const datos = error?.response?.data;
   if (datos instanceof Blob) {
     try {
-      const json = JSON.parse(await datos.text());
+      const json = JSON.parse(await leerTexto(datos));
       return json.detail || porDefecto;
     } catch {
       return porDefecto;
