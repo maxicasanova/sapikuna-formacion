@@ -3,10 +3,10 @@
 ¡Listo! Tu inscripción a {{ curso.nombre }} ({{ edicion.nombre }}) está confirmada.
 
 Plan: {{ plan.nombre }}
-Pagaste: {{ pago.moneda }} {{ pago.monto }} ({{ pago.get_concepto_display|lower }}{% if pago.numero_cuota %} {{ pago.numero_cuota }}{% endif %})
+Pagaste: {{ pago.moneda }} {{ pago.monto|floatformat:"2g" }} ({{ pago.get_concepto_display|lower }}{% if pago.numero_cuota %} {{ pago.numero_cuota }}{% endif %})
 {% if cuotas %}
 Tus próximas cuotas:
-{% for cuota in cuotas %}- Cuota {{ cuota.numero_cuota }}: {{ cuota.moneda }} {{ cuota.monto }}, vence el {{ cuota.vencimiento|date:"d/m/Y" }}
+{% for cuota in cuotas %}- Cuota {{ cuota.numero_cuota }}: {{ cuota.moneda }} {{ cuota.monto|floatformat:"2g" }}, vence el {{ cuota.vencimiento|date:"d/m/Y" }}
 {% endfor %}{% endif %}
 Arrancamos el {{ edicion.fecha_inicio|date:"d/m/Y" }}. Antes del inicio te vamos a escribir con todos los detalles.
 

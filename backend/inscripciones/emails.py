@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.formats import number_format
 
 from core.tasks import enviar_email
 
@@ -44,6 +45,11 @@ def _a_la_alumna(inscripcion, asunto, plantilla, **extra):
         [inscripcion.alumna.email],
         responder_a=escuela.email_contacto,
     )
+
+
+def formato_monto(monto):
+    """90000 → "90.000,00" (formato argentino)."""
+    return number_format(monto, decimal_pos=2, use_l10n=True, force_grouping=True)
 
 
 def _hora_local(momento):
@@ -106,5 +112,5 @@ def nueva_inscripcion_confirmada(inscripcion, pago):
         "Nueva inscripción confirmada",
         f"{inscripcion.alumna.get_full_name() or inscripcion.alumna.email} ({inscripcion.alumna.email}) "
         f"confirmó su inscripción a {inscripcion.edicion.curso.nombre} · {inscripcion.edicion.nombre} "
-        f"con el plan «{inscripcion.plan.nombre}». Pagó {pago.moneda} {pago.monto}.",
+        f"con el plan «{inscripcion.plan.nombre}». Pagó {pago.moneda} {formato_monto(pago.monto)}.",
     )

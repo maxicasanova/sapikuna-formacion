@@ -115,9 +115,9 @@ def test_should_email_student_and_school_with_upcoming_installments_when_confirm
     a_la_alumna = next(m for m in mail.outbox if m.to == [inscripcion.alumna.email])
     assert "confirmada" in a_la_alumna.subject
     assert "Matrícula + 2 cuotas" in a_la_alumna.body
-    assert "ARS 90000.00" in a_la_alumna.body
-    assert "Cuota 1: ARS 100000.00, vence el 10/04/2027" in a_la_alumna.body
-    assert "Cuota 2: ARS 100000.00, vence el 10/05/2027" in a_la_alumna.body
+    assert "ARS 90.000,00" in a_la_alumna.body
+    assert "Cuota 1: ARS 100.000,00, vence el 10/04/2027" in a_la_alumna.body
+    assert "Cuota 2: ARS 100.000,00, vence el 10/05/2027" in a_la_alumna.body
     a_la_escuela = next(m for m in mail.outbox if m.to == [plan.edicion.curso.escuela.email_contacto])
     assert "Nueva inscripción confirmada" in a_la_escuela.subject
     assert inscripcion.alumna.email in a_la_escuela.body
