@@ -1,0 +1,12 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Te recordamos que la cuota {{ pago.numero_cuota }} de {{ curso.nombre }} ({{ edicion.nombre }}) vence el {{ vence }}.
+
+Monto: {{ monto }}
+
+Podés pagarla con Mercado Pago desde tus inscripciones:
+{{ url_pagar }}
+
+Si ya la pagaste, no hace falta que hagas nada.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

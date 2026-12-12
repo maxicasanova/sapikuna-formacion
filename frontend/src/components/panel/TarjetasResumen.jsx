@@ -20,6 +20,11 @@ export default function TarjetasResumen({ resumen }) {
         <Tarjeta etiqueta="Pago pendiente" valor={resumen.pendientes} />
         <Tarjeta etiqueta="Lista de espera" valor={resumen.lista_espera} />
       </div>
+      {resumen.cuotas_vencidas > 0 && (
+        <p className="m-0 text-sm text-red-700">
+          {resumen.cuotas_vencidas === 1 ? "1 cuota vencida sin pagar" : `${resumen.cuotas_vencidas} cuotas vencidas sin pagar`}
+        </p>
+      )}
       {resumen.recaudado.length > 0 && (
         <p className="m-0 text-sm text-tinta-suave">
           Recaudado: {resumen.recaudado.map((r) => formatoMonto(r.total, r.moneda)).join(" · ")}

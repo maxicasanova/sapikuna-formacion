@@ -44,6 +44,13 @@ def resumen_edicion(edicion, ahora=None):
         "vencidas": inscripciones.filter(estado=Inscripcion.Estado.VENCIDA).count(),
         "canceladas": inscripciones.filter(estado=Inscripcion.Estado.CANCELADA).count(),
         # Montos como texto exacto (nunca float), igual que el resto de la API.
+        "cuotas_vencidas": Pago.objects.filter(
+            inscripcion__edicion=edicion,
+            inscripcion__estado=Inscripcion.Estado.CONFIRMADA,
+            concepto=Pago.Concepto.CUOTA,
+            estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO],
+            vencimiento__lt=timezone.localdate(),
+        ).count(),
         "recaudado": [{"moneda": r["moneda"], "total": f"{r['total']:.2f}"} for r in recaudado],
     }
 

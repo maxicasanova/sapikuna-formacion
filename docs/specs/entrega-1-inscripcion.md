@@ -133,3 +133,14 @@ Nombrados `test_should_<resultado>_when_<condición>`:
 - API pública no expone cupo exacto ni datos personales.
 - CSV exportado se abre bien (BOM, `;`) y respeta los filtros.
 - Frontend: la pantalla de resultado nunca muestra "confirmada" sin que el backend lo diga.
+
+
+## Adelanto de la entrega 2: cuotas (bloque 10, diciembre 2026)
+
+Antes de abrir la inscripción se adelantó lo mínimo para cobrar las cuotas (la primera vence el 10/04/2027):
+
+- `POST /api/v1/pagos/{id}/pagar/`: link de Mercado Pago para una cuota propia de una inscripción confirmada (sin vencimiento del link; si el intento anterior fue rechazado, link nuevo). La cuota se confirma solo por webhook, como el resto. Cualquier cuota impaga se puede pagar en cualquier orden.
+- "Mis inscripciones" muestra cada cuota con botón "Pagar" y marca las vencidas.
+- Tarea diaria (10 h, hora de Argentina): aviso por email 5 días antes de cada vencimiento y otro al día siguiente si sigue impaga; cada aviso sale una sola vez. Constancia por email al acreditarse una cuota.
+- El resumen del panel muestra la cantidad de cuotas vencidas sin pagar.
+- Queda para la entrega 2: política ante cuotas impagas (definición de la escuela), intereses o recargos, y el campus.

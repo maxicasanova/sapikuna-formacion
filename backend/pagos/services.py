@@ -1,6 +1,6 @@
 import calendar
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
@@ -132,7 +132,13 @@ def preparar_checkout(pago):
             moneda=pago.moneda,
             external_reference=pago.external_reference,
             notification_url=_notification_url(configuracion),
-            back_url=f"{settings.FRONTEND_URL}/inscripciones/{inscripcion.pk}/resultado",
+            # La vuelta del primer pago confirma la inscripción; la de una cuota
+            # vuelve a "Mis inscripciones" (donde se ve el estado de cada cuota).
+            back_url=(
+                f"{settings.FRONTEND_URL}/inscripciones/{inscripcion.pk}/resultado"
+                if es_pago_inicial(pago)
+                else f"{settings.FRONTEND_URL}/mis-inscripciones?pago={pago.pk}"
+            ),
             email_pagador=inscripcion.alumna.email,
             expira_en=expira_en,
             idempotency_key=f"{pago.external_reference}-{intento}",
@@ -297,6 +303,7 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
                     "estaban cancelados. Revisalo y, si corresponde, devolvé el dinero.",
                 )
                 return "cuota sobre inscripción cancelada (aviso a la escuela)"
+            emails.cuota_acreditada(inscripcion, pago)
             return "cuota aprobada"
         if inscripcion.estado == Inscripcion.Estado.CONFIRMADA:
             return "pago inicial aprobado (ya estaba confirmada)"
@@ -359,3 +366,75 @@ def rechazar_pago(pago, *, mp_payment_id):
         pago.mp_payment_id = mp_payment_id
         pago.save(update_fields=["estado", "mp_payment_id", "updated_at"])
     return "rechazado"
+
+
+# ── Cuotas ───────────────────────────────────────────────────────────────────
+
+
+def pagar_cuota(pago):
+    """Link de Mercado Pago para que la alumna pague una cuota (2 en adelante,
+    o todas en el plan de matrícula + cuotas). Solo con la inscripción
+    confirmada. Si el intento anterior fue rechazado, genera un link nuevo."""
+    from core.exceptions import ErrorDeNegocio
+    from inscripciones.models import Inscripcion
+
+    with transaction.atomic():
+        pago = Pago.objects.select_for_update().select_related("inscripcion").get(pk=pago.pk)
+        if pago.concepto != Pago.Concepto.CUOTA or es_pago_inicial(pago):
+            raise ErrorDeNegocio("Este pago no es una cuota.", code="no_es_cuota")
+        if pago.inscripcion.estado != Inscripcion.Estado.CONFIRMADA:
+            raise ErrorDeNegocio("La inscripción no está confirmada.", code="inscripcion_no_confirmada")
+        if pago.estado == Pago.Estado.APROBADO:
+            raise ErrorDeNegocio("Esta cuota ya está paga.", code="cuota_pagada")
+        if pago.estado not in (Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO):
+            raise ErrorDeNegocio("Esta cuota no se puede pagar.", code="cuota_no_pagable")
+        if pago.estado == Pago.Estado.RECHAZADO:
+            preparar_reintento(pago)
+    url = preparar_checkout(pago)
+    if url is None:
+        raise ErrorDeNegocio(
+            "No pudimos generar el link de pago. Probá de nuevo en un rato.",
+            code="mercadopago_no_disponible",
+            status_code=503,
+        )
+    return url
+
+
+DIAS_AVISO_PREVIO = 5
+
+
+def recordar_vencimientos(hoy=None):
+    """Tarea diaria. Por cada cuota pendiente de una inscripción confirmada:
+    un aviso DIAS_AVISO_PREVIO días antes del vencimiento y otro al día
+    siguiente de vencer si sigue impaga. Cada aviso sale una sola vez."""
+    from inscripciones.models import Inscripcion
+
+    hoy = hoy or timezone.localdate()
+    ahora = timezone.now()
+    base = Pago.objects.select_related("inscripcion__alumna", "inscripcion__edicion__curso__escuela", "inscripcion__plan").filter(
+        concepto=Pago.Concepto.CUOTA,
+        estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO],
+        inscripcion__estado=Inscripcion.Estado.CONFIRMADA,
+        vencimiento__isnull=False,
+    )
+    enviados = {"recordatorios": 0, "vencidas": 0}
+
+    proximas = base.filter(
+        recordatorio_enviado_en__isnull=True,
+        vencimiento__gte=hoy,
+        vencimiento__lte=hoy + timedelta(days=DIAS_AVISO_PREVIO),
+    )
+    for pago in proximas:
+        with transaction.atomic():
+            # Marca y encola juntos: si dos tareas corrieran a la vez, solo una gana.
+            if Pago.objects.filter(pk=pago.pk, recordatorio_enviado_en__isnull=True).update(recordatorio_enviado_en=ahora):
+                emails.recordatorio_cuota(pago.inscripcion, pago)
+                enviados["recordatorios"] += 1
+
+    vencidas = base.filter(aviso_vencida_enviado_en__isnull=True, vencimiento__lt=hoy)
+    for pago in vencidas:
+        with transaction.atomic():
+            if Pago.objects.filter(pk=pago.pk, aviso_vencida_enviado_en__isnull=True).update(aviso_vencida_enviado_en=ahora):
+                emails.cuota_vencida(pago.inscripcion, pago)
+                enviados["vencidas"] += 1
+    return enviados
