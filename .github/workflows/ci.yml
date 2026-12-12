@@ -99,6 +99,32 @@ jobs:
           posterior="$(psql_ci -d plataforma_db -c "select count(*) from information_schema.tables where table_name = 'tabla_posterior'")"
           echo "escuelas=$escuelas tabla_posterior=$posterior"
           test "$escuelas" = "escuela-ci" && test "$posterior" = "0"
+          # Copia "a Drive" con la imagen y el script reales, usando un remoto
+          # local en lugar de Google Drive (sin credenciales en el CI): prueba
+          # que se sube cifrado y que se descifra idéntico al original.
+          mkdir -p /tmp/drive && chmod 777 /tmp/drive
+          RCLONE="docker run --rm --user 70:70 -e HOME=/tmp -e RCLONE_CONFIG=/tmp/rclone.conf --tmpfs /tmp:uid=70,gid=70"
+          clave="$(docker run --rm rclone/rclone:1.76.0 obscure clave-de-prueba-ci)"
+          sal="$(docker run --rm rclone/rclone:1.76.0 obscure sal-de-prueba-ci)"
+          CONFIG="-e RCLONE_CONFIG_DRIVE_TYPE=local -e RCLONE_CONFIG_CIFRADO_TYPE=crypt -e RCLONE_CONFIG_CIFRADO_REMOTE=drive:/drive/sapikuna-backups -e RCLONE_CONFIG_CIFRADO_PASSWORD=$clave -e RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"
+          $RCLONE $CONFIG -e DRIVE_UNA_VEZ=1 -v backups-ci:/var/lib/postgresql:ro -v /tmp/drive:/drive \
+            -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh
+          echo "en el Drive simulado:"; ls -R /tmp/drive
+          if ls -R /tmp/drive | grep -q "\.dump"; then echo "los nombres no están cifrados"; exit 1; fi
+          nombre="$(basename "$archivo")"
+          mkdir -p /tmp/descifrado && chmod 777 /tmp/descifrado
+          $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/descifrado:/salida rclone/rclone:1.76.0 copy "cifrado:$nombre" /salida
+          $PG --user 70:70 $SCRIPTS -v /tmp/descifrado:/salida:ro postgres:16-alpine \
+            sh -c "cmp /var/lib/postgresql/dumps/$nombre /salida/$nombre && echo 'descifrado idéntico al original'"
+          # Si rclone falla, el script tiene que fallar (nunca decir OK).
+          FALLA="-e RCLONE_CONFIG_DRIVE_TYPE=local -e RCLONE_CONFIG_CIFRADO_TYPE=crypt -e RCLONE_CONFIG_CIFRADO_REMOTE=drive:/sys/no-escribible -e RCLONE_CONFIG_CIFRADO_PASSWORD=$clave -e RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"
+          if $RCLONE $FALLA -e DRIVE_UNA_VEZ=1 -v backups-ci:/var/lib/postgresql:ro \
+              -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh; then
+            echo "copia-drive.sh dijo OK aunque rclone falló"; exit 1
+          fi
+          # Sin configuración, el servicio no copia nada y lo dice.
+          $RCLONE -e DRIVE_UNA_VEZ=1 -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh \
+            && { echo "sin configuración no debería salir OK"; exit 1; } || true
           docker volume rm backups-ci
 
       - name: Correr tests

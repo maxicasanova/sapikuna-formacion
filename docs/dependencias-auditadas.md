@@ -33,6 +33,17 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Lockfile con hashes**: pendiente.
 - **Decisión**: instalado, con OK del usuario (2026-12-11).
 
+## rclone 1.76.0 (imagen Docker oficial `rclone/rclone:1.76.0`) — 2026-12-12
+- **Tipo**: imagen Docker (servicio `backup-drive`); no se instala nada en la imagen del backend.
+- **Motivo**: copia cifrada de los backups de la base a Google Drive (pedido del usuario: copia fuera del servidor).
+- **Resultado auditoría CVE**: 2026 tuvo muchas vulnerabilidades en rclone, casi todas en `serve`, `rcd`/`rc` y backends que no se usan acá. La 1.76.0 es posterior a todas las correcciones publicadas (1.73.5, 1.74.3, 1.75.0, 1.75.1, 1.75.2). El servicio solo usa `copy`, `check` y `delete` contra Drive con crypt, sin servidor `rc` ni `serve`.
+- **Antigüedad de la versión**: publicada el 6/11/2026 (más de un mes).
+- **Repo verificado**: sí — https://github.com/rclone/rclone (releases firmados con GPG por el mantenedor) e imagen oficial `rclone/rclone` en Docker Hub.
+- **Changelog presente**: sí — https://forum.rclone.org/t/rclone-release-v1-76-0/54456 y rclone.org/changelog.
+- **Lockfile con hashes**: tag de versión fija (pendiente: fijar también por digest `@sha256:` al desplegar).
+- **Superficie**: sin root (uid 70), backups montados en solo lectura, credenciales solo en `.env.backup-drive`, permiso de Drive `drive.file` (solo ve lo que crea).
+- **Decisión**: instalado, con OK del usuario ("me gusta una copia al drive", 2026-12-12).
+
 ---
 
 **Nota sobre el paso `pip-audit` del CI:** audita también las dependencias transitivas que no están fijadas, así que el CI puede ponerse en rojo sin ningún cambio en el repo cuando se publica un CVE nuevo. Es a propósito: se resuelve con una actualización auditada con este mismo procedimiento.
