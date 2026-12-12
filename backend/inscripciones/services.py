@@ -12,6 +12,31 @@ from pagos.services import crear_pago_inicial
 from .models import ESTADOS_ACTIVOS, Inscripcion
 
 
+def vencer_reservas(queryset, ahora=None):
+    """Pasa a `vencida` las inscripciones pendientes de pago cuya reserva ya
+    venció (liberando el lugar) y sus pagos pendientes a `vencido`.
+
+    La usa crear_inscripcion para que una reserva vencida no bloquee volver a
+    inscribirse, y la va a usar la tarea periódica de expiración (bloque 4).
+    Devuelve la cantidad de inscripciones vencidas.
+    """
+    from pagos.models import Pago
+
+    ahora = ahora or timezone.now()
+    vencidas = list(
+        queryset.filter(estado=Inscripcion.Estado.PENDIENTE_PAGO, reserva_vence_en__lte=ahora).values_list(
+            "pk", flat=True
+        )
+    )
+    if not vencidas:
+        return 0
+    Inscripcion.objects.filter(pk__in=vencidas).update(estado=Inscripcion.Estado.VENCIDA, updated_at=ahora)
+    Pago.objects.filter(inscripcion_id__in=vencidas, estado=Pago.Estado.PENDIENTE).update(
+        estado=Pago.Estado.VENCIDO, updated_at=ahora
+    )
+    return len(vencidas)
+
+
 def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
     """Crea una inscripción ocupando un lugar si hay, o en lista de espera si no.
 
@@ -36,6 +61,9 @@ def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
         plan = PlanPago.objects.filter(pk=plan_id, edicion=edicion, activo=True).first()
         if plan is None:
             raise ErrorDeNegocio("El plan de pago no es válido para esta formación.", code="plan_invalido", status_code=400)
+
+        # Una reserva propia ya vencida no cuenta como inscripción activa.
+        vencer_reservas(Inscripcion.objects.filter(alumna=alumna, edicion=edicion), ahora)
 
         if Inscripcion.objects.filter(alumna=alumna, edicion=edicion, estado__in=ESTADOS_ACTIVOS).exists():
             raise ErrorDeNegocio("Ya tenés una inscripción activa en esta formación.", code="inscripcion_existente")

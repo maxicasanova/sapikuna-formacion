@@ -131,3 +131,45 @@ def test_should_return_payments_when_requesting_own_enrollment(alumna_client):
 
     assert len(datos["pagos"]) == 1
     assert datos["pagos"][0]["estado"] == "pendiente"
+
+
+@pytest.mark.django_db
+def test_should_allow_enrolling_again_when_own_reservation_has_expired(alumna_client, alumna):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    plan = PlanPagoFactory()
+    vieja = InscripcionFactory(
+        alumna=alumna,
+        plan=plan,
+        estado=Inscripcion.Estado.PENDIENTE_PAGO,
+        reserva_vence_en=timezone.now() - timedelta(minutes=1),
+    )
+    pago_viejo = Pago.objects.create(
+        inscripcion=vieja, concepto=Pago.Concepto.PAGO_UNICO, monto=Decimal("1"), moneda="ARS"
+    )
+
+    respuesta = alumna_client.post(URL, _datos(plan), format="json")
+
+    assert respuesta.status_code == 201
+    vieja.refresh_from_db()
+    pago_viejo.refresh_from_db()
+    assert vieja.estado == Inscripcion.Estado.VENCIDA
+    assert pago_viejo.estado == Pago.Estado.VENCIDO
+
+
+@pytest.mark.django_db
+def test_should_keep_blocking_when_own_reservation_is_still_valid(alumna_client, alumna):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    plan = PlanPagoFactory()
+    InscripcionFactory(
+        alumna=alumna,
+        plan=plan,
+        estado=Inscripcion.Estado.PENDIENTE_PAGO,
+        reserva_vence_en=timezone.now() + timedelta(minutes=30),
+    )
+    assert alumna_client.post(URL, _datos(plan), format="json").status_code == 409

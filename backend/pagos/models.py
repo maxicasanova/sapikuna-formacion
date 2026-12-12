@@ -48,6 +48,8 @@ class Pago(models.Model):
         detalle = f"cuota {self.numero_cuota}" if self.concepto == self.Concepto.CUOTA else self.get_concepto_display()
         return f"Pago #{self.pk} · {detalle} · {self.moneda} {self.monto} ({self.get_estado_display()})"
 
+    # external_reference se completa en save(): crear pagos siempre de a uno
+    # (nunca bulk_create), o el webhook no va a poder encontrarlos.
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.external_reference:
