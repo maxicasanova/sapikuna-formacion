@@ -329,7 +329,8 @@ def test_should_neutralize_formulas_in_the_exported_file():
 
     texto = _cliente(VER, EXPORTAR).get(f"{URL}exportar/?edicion={plan.edicion_id}").content.decode("utf-8")
 
-    assert ";' =HYPERLINK" in texto
+    # La celda tiene comillas, así que el CSV la encierra entre comillas; adentro empieza con el apóstrofo.
+    assert ';"\' =HYPERLINK(""http://x"")";' in texto
 
 
 @pytest.mark.django_db
