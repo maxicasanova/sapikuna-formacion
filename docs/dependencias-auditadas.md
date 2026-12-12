@@ -11,4 +11,24 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Repo verificado**: sí — https://github.com/celery/kombu (mismo proyecto que mantiene Celery).
 - **Changelog presente**: sí — 5.6.2 incluye "Fix credential_provider compatibility with redis-py < 5.3.0".
 - **Lockfile con hashes**: pendiente (el proyecto todavía no usa `pip-compile --generate-hashes`).
-- **Decisión**: en espera de confirmación del usuario.
+- **Decisión**: instalado, con OK del usuario (2026-12-11).
+
+## Django 5.2.18 (antes 5.1.4) — 2026-12-11
+- **Tipo**: Python
+- **Motivo**: `pip-audit` en el CI encontró 20 vulnerabilidades conocidas en 5.1.4 (entre ellas PYSEC-2025-*, PYSEC-2026-3717/4035 y GHSA-923m/h7pc/8cjm/3h9f/crhf/8qcx). La serie 5.1 ya no recibe parches; 5.2 es LTS (soporte hasta abril de 2028).
+- **Resultado auditoría CVE**: `pip-audit` en el CI después del cambio.
+- **Antigüedad de la versión**: publicada el 6/10/2026 (más de dos meses).
+- **Repo verificado**: sí — https://github.com/django/django (release notes oficiales en docs.djangoproject.com).
+- **Changelog presente**: sí — release notes de 5.2 y de cada parche 5.2.x.
+- **Lockfile con hashes**: pendiente.
+- **Decisión**: instalado, con OK del usuario (2026-12-11).
+
+## djangorestframework 3.18.3 (antes 3.15.2) — 2026-12-11
+- **Tipo**: Python
+- **Motivo**: `pip-audit` encontró 5 vulnerabilidades en 3.15.2 (PYSEC-2026-3827/3828, GHSA-33wh-fxxf-88vv, GHSA-3547-9m27-7rxg, GHSA-xw6w-gcfp-cf8m), corregidas en 3.18.2.
+- **Resultado auditoría CVE**: `pip-audit` en el CI después del cambio.
+- **Antigüedad de la versión**: posterior al 9/10/2026 (3.18.2), con más de 72 h.
+- **Repo verificado**: sí — https://github.com/encode/django-rest-framework (publicación con attestation desde el workflow oficial del repo).
+- **Changelog presente**: sí — release notes de la serie 3.16–3.18.
+- **Lockfile con hashes**: pendiente.
+- **Decisión**: instalado, con OK del usuario (2026-12-11).
