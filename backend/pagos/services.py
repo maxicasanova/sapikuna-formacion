@@ -1,7 +1,7 @@
 import calendar
 import logging
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -46,6 +46,8 @@ def es_pago_inicial(pago):
 
 
 def _sumar_meses(fecha, meses, dia):
+    if meses == 0:
+        return fecha
     anio = fecha.year + (fecha.month - 1 + meses) // 12
     mes = (fecha.month - 1 + meses) % 12 + 1
     return date(anio, mes, min(dia, calendar.monthrange(anio, mes)[1]))
@@ -141,8 +143,9 @@ def preparar_checkout(pago):
 
 
 def preparar_reintento(pago):
-    """Permite volver a intentar un pago rechazado: lo deja pendiente y sin
-    preferencia, para que preparar_checkout cree una nueva."""
+    """Solo para pagos rechazados: lo deja pendiente y sin preferencia, para
+    que preparar_checkout cree una nueva. Un pago pendiente conserva su link
+    (regenerarlo dejaría dos links pagables para el mismo pago)."""
     if pago.estado == Pago.Estado.RECHAZADO:
         pago.estado = Pago.Estado.PENDIENTE
     pago.mp_preference_id = None
@@ -183,8 +186,20 @@ def procesar_webhook(*, escuela_slug, query_params, headers, body):
     if tipo != "payment":
         return f"ignorado: tipo {tipo!r}"
 
-    pago_mp = mercadopago_client.obtener_pago(configuracion, data_id)
-    pago = _pago_por_referencia(pago_mp.get("external_reference") or "", configuracion.escuela_id)
+    try:
+        pago_mp = mercadopago_client.obtener_pago(configuracion, data_id)
+    except mercadopago_client.MercadoPagoError as error:
+        if error.status_code == 404:
+            # Ids de prueba del panel de Mercado Pago: no hay nada que hacer, y
+            # responder error haría que Mercado Pago reintente para siempre.
+            logger.warning("Webhook de un pago inexistente en Mercado Pago: %s", data_id)
+            return "ignorado: pago inexistente en Mercado Pago"
+        raise
+    referencia = pago_mp.get("external_reference") or ""
+    pago = _pago_por_referencia(referencia, configuracion.escuela_id)
+    if pago is None:
+        logger.warning("Webhook con external_reference no reconocida: %r (escuela %s)", referencia, escuela_slug)
+        return "ignorado: referencia no reconocida"
     estado_mp = pago_mp.get("status")
     if estado_mp == "approved":
         return aprobar_pago(pago, pago_mp, mp_payment_id=str(data_id))
@@ -200,27 +215,51 @@ def _pago_por_referencia(external_reference, escuela_id):
         .first()
     )
     if pago is None or pago.inscripcion.edicion.curso.escuela_id != escuela_id:
-        raise WebhookInvalidoError(f"external_reference no reconocida: {external_reference!r}")
+        return None
     return pago
+
+
+def _monto_de(pago_mp):
+    try:
+        return Decimal(str(pago_mp.get("transaction_amount")))
+    except (InvalidOperation, TypeError):
+        return None
 
 
 def aprobar_pago(pago, pago_mp, *, mp_payment_id):
     """Registra un pago aprobado por Mercado Pago, todo en una sola transacción.
 
+    Orden de locks en todo el proyecto: edición → inscripción → pago (el mismo
+    que crear_inscripcion y reintentar_pago), para no generar deadlocks.
+
     Nunca se pierde un pago: si la reserva había vencido y ya no hay lugar, la
     inscripción se confirma igual y se avisa a la escuela. Un pago sobre una
-    inscripción cancelada se registra como aprobado pero no la reactiva. Los
-    avisos salen recién después del commit.
+    inscripción cancelada, o sobre una reserva vencida cuando la alumna ya se
+    volvió a inscribir, se registra como aprobado pero no reactiva nada y se
+    avisa. Los avisos salen recién después del commit.
     """
     from inscripciones.models import ESTADOS_ACTIVOS, Inscripcion
 
+    ids = Pago.objects.filter(pk=pago.pk).values("inscripcion_id", "inscripcion__edicion_id").get()
     with transaction.atomic():
-        pago = Pago.objects.select_for_update().select_related("inscripcion").get(pk=pago.pk)
-        if pago.estado == Pago.Estado.APROBADO:
-            return "idempotente: ya estaba aprobado"
-        inscripcion = pago.inscripcion
+        edicion = Edicion.objects.select_for_update(of=("self",)).get(pk=ids["inscripcion__edicion_id"])
+        inscripcion = Inscripcion.objects.select_for_update().get(pk=ids["inscripcion_id"])
+        pago = Pago.objects.select_for_update().get(pk=pago.pk)
 
-        monto_mp = Decimal(str(pago_mp.get("transaction_amount", "0")))
+        if pago.estado == Pago.Estado.APROBADO:
+            if pago.mp_payment_id and pago.mp_payment_id != mp_payment_id:
+                logger.error("Pago %s cobrado dos veces: %s y %s", pago.pk, pago.mp_payment_id, mp_payment_id)
+                _avisar_despues_del_commit(
+                    inscripcion,
+                    "Pago cobrado dos veces",
+                    f"Mercado Pago aprobó una segunda operación ({mp_payment_id}) para el pago #{pago.pk} "
+                    f"de {inscripcion.alumna}, que ya estaba pagado con la operación {pago.mp_payment_id}. "
+                    "Revisalo y devolvé el cobro que sobra.",
+                )
+                return "pago duplicado (aviso a la escuela)"
+            return "idempotente: ya estaba aprobado"
+
+        monto_mp = _monto_de(pago_mp)
         moneda_mp = pago_mp.get("currency_id")
         if monto_mp != pago.monto or moneda_mp != pago.moneda:
             logger.error(
@@ -244,11 +283,6 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
 
         if not es_pago_inicial(pago):
             return "cuota aprobada"
-
-        # Mismo orden de locks que crear_inscripcion (edición, después inscripción).
-        edicion = Edicion.objects.select_for_update(of=("self",)).get(pk=inscripcion.edicion_id)
-        inscripcion = Inscripcion.objects.select_for_update().get(pk=inscripcion.pk)
-
         if inscripcion.estado == Inscripcion.Estado.CONFIRMADA:
             return "pago inicial aprobado (ya estaba confirmada)"
         if inscripcion.estado == Inscripcion.Estado.CANCELADA:
@@ -260,7 +294,12 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
             )
             return "pago sobre inscripción cancelada (aviso a la escuela)"
 
-        if inscripcion.estado != Inscripcion.Estado.PENDIENTE_PAGO and Inscripcion.objects.filter(
+        reserva_perdida = (
+            inscripcion.estado != Inscripcion.Estado.PENDIENTE_PAGO
+            or inscripcion.reserva_vence_en is None
+            or inscripcion.reserva_vence_en <= ahora
+        )
+        if reserva_perdida and Inscripcion.objects.filter(
             alumna_id=inscripcion.alumna_id, edicion_id=inscripcion.edicion_id, estado__in=ESTADOS_ACTIVOS
         ).exclude(pk=inscripcion.pk).exists():
             # Pagó una reserva vencida pero ya se volvió a inscribir: no puede
@@ -274,7 +313,9 @@ def aprobar_pago(pago, pago_mp, *, mp_payment_id):
             )
             return "pago sobre reserva vencida con otra inscripción activa (aviso a la escuela)"
 
-        sin_lugar = inscripcion.estado != Inscripcion.Estado.PENDIENTE_PAGO and not hay_lugar(edicion, ahora)
+        # Con la reserva vencida su lugar ya no cuenta como ocupado: si otra
+        # persona lo tomó, hay_lugar da False.
+        sin_lugar = reserva_perdida and not hay_lugar(edicion, ahora)
         inscripcion.estado = Inscripcion.Estado.CONFIRMADA
         inscripcion.confirmada_en = ahora
         inscripcion.save(update_fields=["estado", "confirmada_en", "updated_at"])

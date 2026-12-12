@@ -35,10 +35,12 @@ class WebhookMercadoPagoView(APIView):
             return Response({"code": "firma_invalida", "detail": "Firma inválida."}, status=status.HTTP_401_UNAUTHORIZED)
         except WebhookInvalidoError as error:
             logger.warning("Webhook de Mercado Pago inválido: %s", error)
-            return Response({"code": "webhook_invalido", "detail": str(error)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"code": "webhook_invalido", "detail": "Notificación inválida."}, status=status.HTTP_400_BAD_REQUEST
+            )
         except MercadoPagoError:
             # Mercado Pago reintenta ante un error: no perdemos el aviso.
             logger.exception("Error consultando el pago notificado a Mercado Pago")
             return Response({"code": "mercadopago_no_disponible", "detail": "Reintentar."}, status=503)
         logger.info("Webhook de Mercado Pago procesado: %s", resultado)
-        return Response({"detail": resultado})
+        return Response({"detail": "ok", "resultado": resultado})

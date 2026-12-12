@@ -16,24 +16,32 @@ def vencer_reservas(queryset, ahora=None):
     """Pasa a `vencida` las inscripciones pendientes de pago cuya reserva ya
     venció (liberando el lugar) y sus pagos pendientes a `vencido`.
 
-    La usa crear_inscripcion para que una reserva vencida no bloquee volver a
-    inscribirse, y la va a usar la tarea periódica de expiración (bloque 4).
+    La usan crear_inscripcion (para que una reserva propia vencida no bloquee
+    volver a inscribirse) y la tarea periódica de expiración. Toma lock de las
+    filas y salta las que otro proceso tiene tomadas (por ejemplo, un webhook
+    confirmando ese pago en este momento); el UPDATE vuelve a exigir el estado
+    para no pisar nunca una inscripción que se acaba de confirmar.
     Devuelve la cantidad de inscripciones vencidas.
     """
     from pagos.models import Pago
 
     ahora = ahora or timezone.now()
-    vencidas = list(
-        queryset.filter(estado=Inscripcion.Estado.PENDIENTE_PAGO, reserva_vence_en__lte=ahora).values_list(
-            "pk", flat=True
+    condicion = {"estado": Inscripcion.Estado.PENDIENTE_PAGO, "reserva_vence_en__lte": ahora}
+    with transaction.atomic():
+        candidatas = list(
+            queryset.filter(**condicion).select_for_update(skip_locked=True).values_list("pk", flat=True)
         )
-    )
-    if not vencidas:
-        return 0
-    Inscripcion.objects.filter(pk__in=vencidas).update(estado=Inscripcion.Estado.VENCIDA, updated_at=ahora)
-    Pago.objects.filter(inscripcion_id__in=vencidas, estado=Pago.Estado.PENDIENTE).update(
-        estado=Pago.Estado.VENCIDO, updated_at=ahora
-    )
+        if not candidatas:
+            return 0
+        vencidas = list(
+            Inscripcion.objects.filter(pk__in=candidatas, **condicion).values_list("pk", flat=True)
+        )
+        Inscripcion.objects.filter(pk__in=vencidas, **condicion).update(
+            estado=Inscripcion.Estado.VENCIDA, updated_at=ahora
+        )
+        Pago.objects.filter(inscripcion_id__in=vencidas, estado=Pago.Estado.PENDIENTE).update(
+            estado=Pago.Estado.VENCIDO, updated_at=ahora
+        )
     return len(vencidas)
 
 
@@ -88,8 +96,13 @@ def crear_inscripcion(*, alumna, edicion_id, plan_id, datos, ahora=None):
 
 
 def reintentar_pago(inscripcion, ahora=None):
-    """Genera un link de pago nuevo para el pago inicial de una inscripción con
-    la reserva todavía vigente (por ejemplo, después de un pago rechazado)."""
+    """Devuelve el link de pago del pago inicial de una inscripción con la
+    reserva todavía vigente. Si el pago anterior fue rechazado genera uno nuevo;
+    si sigue pendiente con link, devuelve el mismo (no crea un segundo link
+    pagable para el mismo pago).
+
+    Orden de locks: inscripción y después pago, igual que aprobar_pago.
+    """
     from pagos.models import Pago
 
     ahora = ahora or timezone.now()
@@ -102,11 +115,13 @@ def reintentar_pago(inscripcion, ahora=None):
                 "Tu reserva venció. Volvé a inscribirte para tomar un lugar.", code="reserva_vencida"
             )
         pago = (
-            inscripcion.pagos.filter(estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO])
+            Pago.objects.select_for_update()
+            .filter(inscripcion=inscripcion, estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO])
             .order_by("id")
             .first()
         )
         if pago is None:
             raise ErrorDeNegocio("Esta inscripción no tiene un pago pendiente.", code="sin_pago_pendiente")
-        preparar_reintento(pago)
+        if pago.estado == Pago.Estado.RECHAZADO:
+            preparar_reintento(pago)
     return preparar_checkout(pago)

@@ -16,6 +16,10 @@ TIMEOUT_SEGUNDOS = 10
 class MercadoPagoError(Exception):
     """La API respondió con error o con una forma inesperada."""
 
+    def __init__(self, mensaje, status_code=None):
+        super().__init__(mensaje)
+        self.status_code = status_code
+
 
 class FirmaInvalidaError(Exception):
     """La notificación no trae una firma válida de Mercado Pago."""
@@ -42,7 +46,10 @@ def _post(configuracion, path, payload, idempotency_key=None):
     except requests.RequestException as error:
         raise MercadoPagoError(f"Error de conexión con Mercado Pago: {error}") from error
     if respuesta.status_code >= 400:
-        raise MercadoPagoError(f"Mercado Pago respondió {respuesta.status_code} en POST {path}: {respuesta.text[:500]}")
+        raise MercadoPagoError(
+            f"Mercado Pago respondió {respuesta.status_code} en POST {path}: {respuesta.text[:500]}",
+            status_code=respuesta.status_code,
+        )
     return respuesta.json()
 
 
@@ -52,7 +59,10 @@ def _get(configuracion, path):
     except requests.RequestException as error:
         raise MercadoPagoError(f"Error de conexión con Mercado Pago: {error}") from error
     if respuesta.status_code >= 400:
-        raise MercadoPagoError(f"Mercado Pago respondió {respuesta.status_code} en GET {path}: {respuesta.text[:500]}")
+        raise MercadoPagoError(
+            f"Mercado Pago respondió {respuesta.status_code} en GET {path}: {respuesta.text[:500]}",
+            status_code=respuesta.status_code,
+        )
     return respuesta.json()
 
 
@@ -80,8 +90,10 @@ def crear_preferencia(
         "external_reference": external_reference,
         "notification_url": notification_url,
         "back_urls": {"success": back_url, "pending": back_url, "failure": back_url},
-        "auto_return": "approved",
     }
+    if back_url.startswith("https://"):
+        # Mercado Pago rechaza auto_return con back_urls que no son https (dev).
+        payload["auto_return"] = "approved"
     if expira_en is not None:
         payload["expires"] = True
         payload["expiration_date_to"] = expira_en.isoformat(timespec="milliseconds")
