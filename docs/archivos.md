@@ -9,6 +9,9 @@ Las fotos de la página principal y el material de los módulos se pueden subir 
   - **Fotos:** `GET /api/v1/publico/fotos/<id>/`. Son públicas, porque son las de la página.
   - **Material:** `GET /api/v1/campus/materiales/<id>/archivo/`. Solo lo ve una inscripta confirmada de esa cohorte, y solo cuando su módulo ya está habilitado; para cualquier otra persona da 404.
   - **Panel:** `GET /api/v1/escuela/campus/materiales/<id>/archivo/`.
+- El volumen tiene que ser del usuario `app` (uid 1000) de la imagen del backend. `backup-drive` lo monta con `nocopy` para no llenarlo con el `/media` de la imagen de rclone si arranca primero.
+- Si subir un archivo da `Permission denied: '/app/media/...'` (volumen creado antes de ese arreglo), se corrige una vez con:
+  `docker compose exec -u root backend sh -c 'rmdir /app/media/cdrom /app/media/floppy /app/media/usb 2>/dev/null; chown app:app /app/media'`
 
 ## Qué se acepta
 | | Formatos | Máximo | Qué se hace |

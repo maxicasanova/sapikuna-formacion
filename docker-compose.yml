@@ -120,7 +120,16 @@ services:
       # worker para avisar si falla); los backups los lee y nunca los toca.
       - backups:/var/lib/postgresql
       # Fotos y material subidos: también se copian (cifrados) a Drive.
-      - media:/media:ro
+      # `nocopy`: si este servicio arranca antes que el backend, Docker llenaría
+      # el volumen vacío con el /media de la imagen de rclone (cdrom, floppy,
+      # usb, dueño root) y el backend ya no podría escribir ahí. Sin copiar, el
+      # volumen queda vacío y el backend o el worker le ponen su dueño (app).
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
       - ./infra/backup/copia-drive.sh:/usr/local/bin/copia-drive.sh:ro
     tmpfs:
       - /tmp
