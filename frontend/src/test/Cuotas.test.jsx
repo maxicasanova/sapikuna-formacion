@@ -8,7 +8,8 @@ import { inscripcion, usuario } from "./datos";
 vi.mock("../utils/navegacion", () => ({ navegarAfuera: vi.fn() }));
 vi.mock("../api/pagos", () => ({ pagosApi: { pagarCuota: vi.fn() } }));
 vi.mock("../api/inscripciones", () => ({ inscripcionesApi: { mias: vi.fn() } }));
-vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ usuario: usuario(), cargando: false, logout: vi.fn() }) }));
+const auth = vi.hoisted(() => ({ valor: null }));
+vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
 import { inscripcionesApi } from "../api/inscripciones";
 import { pagosApi } from "../api/pagos";
@@ -28,7 +29,10 @@ function renderizar(url = "/mis-inscripciones") {
 }
 
 describe("Cuotas en Mis inscripciones", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.valor = { usuario: usuario(), cargando: false, logout: vi.fn() };
+  });
 
   it("test_should_offer_to_pay_unpaid_installments_and_mark_overdue_ones", async () => {
     inscripcionesApi.mias.mockResolvedValue({

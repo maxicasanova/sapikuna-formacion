@@ -17,8 +17,9 @@ export default function MisInscripciones() {
   const [params] = useSearchParams();
   const volvioDePagar = params.has("pago");
 
+  const usuarioId = usuario?.id;
   useEffect(() => {
-    if (cargandoSesion || !usuario) return;
+    if (cargandoSesion || !usuarioId) return;
     let activo = true;
     inscripcionesApi
       .mias()
@@ -27,7 +28,7 @@ export default function MisInscripciones() {
     return () => {
       activo = false;
     };
-  }, [usuario, cargandoSesion]);
+  }, [usuarioId, cargandoSesion]);
 
   let contenido;
   if (cargandoSesion) contenido = <p className="text-tinta-suave">Cargando…</p>;
