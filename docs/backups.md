@@ -46,6 +46,10 @@ En cualquier computadora con rclone, con el Client ID, el Client secret y las do
    ```
 3. Restaurarlo en el servidor nuevo con `restaurar.sh` (ver abajo).
 
+## Avisos automáticos
+
+Todos los días a las 11 (hora de Argentina) el worker revisa los backups y manda un email a `ALERTAS_EMAILS` (en `.env`) si el último backup tiene más de 26 horas, si la última copia a Drive falló o tiene más de 13 horas, o si la copia a Drive no está configurada. El worker ve los backups en solo lectura; `backup-drive` deja su estado en `estado/drive.txt` del mismo volumen.
+
 ## Comandos
 
 ```bash

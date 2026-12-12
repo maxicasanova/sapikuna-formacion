@@ -55,6 +55,10 @@ services:
     depends_on:
       backend:
         condition: service_started
+    # Backups en solo lectura: la tarea diaria core.tasks.revisar_backups
+    # avisa por email si el último es viejo o si la copia a Drive falló.
+    volumes:
+      - backups:/backups:ro
     command: celery -A config worker -l info
 
   beat:
@@ -93,7 +97,7 @@ services:
 
   # Copia de los backups a Google Drive cada 6 horas, cifrada (infra/backup/copia-drive.sh,
   # docs/backups.md). Imagen oficial de rclone, versión fija y auditada
-  # (docs/dependencias-auditadas.md), sin root y con los backups en solo lectura.
+  # (docs/dependencias-auditadas.md), sin root.
   # Credenciales solo en .env.backup-drive (no lo ven backend ni worker).
   # El env_file con `required: false` necesita Docker Compose 2.24 o más nuevo.
   backup-drive:
@@ -107,7 +111,9 @@ services:
       HOME: /tmp
       RCLONE_CONFIG: /tmp/rclone.conf
     volumes:
-      - backups:/var/lib/postgresql:ro
+      # Escritura solo para dejar su estado en estado/drive.txt (lo lee el
+      # worker para avisar si falla); los backups los lee y nunca los toca.
+      - backups:/var/lib/postgresql
       - ./infra/backup/copia-drive.sh:/usr/local/bin/copia-drive.sh:ro
     tmpfs:
       - /tmp

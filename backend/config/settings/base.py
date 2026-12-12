@@ -155,6 +155,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "pagos.tasks.expirar_reservas_vencidas",
         "schedule": 300.0,  # cada 5 minutos
     },
+    "revisar-backups": {
+        "task": "core.tasks.revisar_backups",
+        "schedule": crontab(hour=11, minute=0),
+    },
     "recordar-vencimientos-de-cuotas": {
         "task": "pagos.tasks.recordar_vencimientos_de_cuotas",
         # Todos los días a las 10 (hora de Argentina, CELERY_TIMEZONE).
@@ -171,6 +175,43 @@ EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 # Un SMTP colgado no puede bloquear un worker de Celery para siempre.
 EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=20, cast=int)
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-responder@localhost")
+
+# Avisos de errores (core/alertas.py): a quién le llega un email cuando algo
+# falla en producción. ALERTAS_EMAILS=persona@ejemplo.com,otra@ejemplo.com
+ADMINS = [(email.strip(), email.strip()) for email in config("ALERTAS_EMAILS", default="").split(",") if email.strip()]
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = "[Plataforma] "
+
+# Carpeta de backups montada en el worker (solo lectura) para revisarlos.
+BACKUPS_DIR = config("BACKUPS_DIR", default="/backups/dumps")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"solo_produccion": {"()": "django.utils.log.RequireDebugFalse"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        # Errores (nivel ERROR) por email a ADMINS; el mismo error, como mucho
+        # una vez cada 15 minutos. Sin ADMINS configurado no manda nada.
+        "alerta_email": {
+            "class": "core.alertas.AlertaPorEmailHandler",
+            "level": "ERROR",
+            "filters": ["solo_produccion"],
+        },
+    },
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {
+        # 500 del servidor
+        "django.request": {"handlers": ["console", "alerta_email"], "level": "ERROR", "propagate": False},
+        # Tareas de Celery que fallan (emails, vencimientos, backups)
+        "celery.app.trace": {"handlers": ["alerta_email"], "level": "ERROR", "propagate": True},
+        # Errores propios: webhook de Mercado Pago, pagos con monto distinto, emails que no se encolan…
+        **{
+            app: {"handlers": ["alerta_email"], "level": "ERROR", "propagate": True}
+            for app in ("core", "usuarios", "escuelas", "cursos", "inscripciones", "pagos", "arrepentimientos")
+        },
+    },
+}
 
 # URL pública del frontend (links en emails, back_urls de Mercado Pago).
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")

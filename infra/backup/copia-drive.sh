@@ -15,11 +15,16 @@
 set -u
 
 DIR="${BACKUP_DIR:-/var/lib/postgresql/dumps}"
+# Estado para la alerta diaria del worker (core/alertas.py): OK, ERROR o SIN_CONFIGURAR.
+ESTADO="${DRIVE_ESTADO:-$(dirname "$DIR")/estado/drive.txt}"
+mkdir -p "$(dirname "$ESTADO")" 2>/dev/null || true
+informar() { echo "$1 $(date -u +%Y-%m-%dT%H:%MZ)" > "$ESTADO" 2>/dev/null || true; }
 RETENCION="${DRIVE_DIAS_RETENCION:-90}"
 INTERVALO="${DRIVE_INTERVALO_SEGUNDOS:-21600}"
 
 if [ -z "${RCLONE_CONFIG_DRIVE_TYPE:-}" ] || [ -z "${RCLONE_CONFIG_CIFRADO_PASSWORD:-}" ]; then
   echo "[drive] copia a Drive sin configurar (falta .env.backup-drive): no se copia nada."
+  informar "SIN_CONFIGURAR"
   if [ "${DRIVE_UNA_VEZ:-0}" = "1" ]; then exit 1; fi
   # Sin configuración no hay nada que hacer; no reiniciar en loop.
   while true; do sleep 86400; done
@@ -43,12 +48,14 @@ copiar() {
   # un backup ya subido no se vuelve a subir ni se pisa.
   if ! correr copy "$DIR" cifrado: --include "*.dump" --ignore-existing --stats-one-line -v; then
     echo "[drive] ERROR: falló la copia a Drive (¿token vencido o revocado? ver docs/backups.md)." >&2
+    informar "ERROR: falló la copia (¿permiso de Google vencido o revocado?)"
     return 1
   fi
   # Verifica el contenido de cada archivo contra lo subido (cryptcheck compara
   # los hashes de los datos cifrados), no solo el tamaño.
   if ! correr cryptcheck "$DIR" cifrado: --include "*.dump" --one-way; then
     echo "[drive] ERROR: hay backups locales que no están bien en Drive." >&2
+    informar "ERROR: hay backups que no están bien en Drive"
     return 1
   fi
   # Retención en Drive: solo si hay un backup local reciente (si backup.sh
@@ -62,6 +69,7 @@ copiar() {
     echo "[drive] retención en Drive salteada (sin backup local de < 48 h o con $en_drive archivos)."
   fi
   echo "[drive] OK: backups copiados y verificados ($(date -u +%Y-%m-%dT%H:%MZ))."
+  informar "OK"
   return 0
 }
 
