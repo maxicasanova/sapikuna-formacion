@@ -85,7 +85,7 @@ describe("Interesadas", () => {
     });
     renderizar();
 
-    expect(await screen.findByText(/Cuando la abras vas a poder avisarles/)).toBeInTheDocument();
+    expect(await screen.findByText(/cuando esté abierta vas a poder avisarles/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Avisar a/ })).not.toBeInTheDocument();
   });
 

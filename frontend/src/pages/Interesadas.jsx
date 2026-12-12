@@ -114,7 +114,7 @@ export default function Interesadas() {
 
         {puedeGestionar && pendientes.length > 0 && estadoAviso?.puede_avisar === false && (
           <p className="m-0 rounded-xl bg-arena p-4 text-sm">
-            {estadoAviso.motivo} Cuando la abras vas a poder avisarles desde acá.
+            {estadoAviso.motivo} Revisá en Configuración la cohorte de la página principal; cuando esté abierta vas a poder avisarles desde acá.
           </p>
         )}
 

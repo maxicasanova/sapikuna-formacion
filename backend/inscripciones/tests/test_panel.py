@@ -328,6 +328,31 @@ def test_should_tell_the_student_she_left_the_waitlist_when_a_waitlisted_enrollm
 
 
 @pytest.mark.django_db
+def test_should_tell_the_student_the_school_will_contact_her_when_a_confirmed_enrollment_is_cancelled(
+    django_capture_on_commit_callbacks,
+):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.CONFIRMADA)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    cuerpo = mail.outbox[0].body
+    assert "la escuela se va a comunicar" in cuerpo
+    assert "pagues" not in cuerpo and "lista de espera" not in cuerpo
+    assert "\n\n\n" not in cuerpo
+
+
+@pytest.mark.django_db
+def test_should_not_leave_blank_gaps_when_an_expired_enrollment_is_cancelled(django_capture_on_commit_callbacks):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.VENCIDA)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    assert "\n\n\n" not in mail.outbox[0].body
+
+
+@pytest.mark.django_db
 def test_should_not_email_the_student_when_cancelling_twice(django_capture_on_commit_callbacks):
     insc = InscripcionFactory(estado=Inscripcion.Estado.CANCELADA)
 
