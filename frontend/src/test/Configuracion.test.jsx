@@ -99,7 +99,8 @@ describe("Configuración", () => {
     expect(enviado.activo).toBe(false);
     expect(enviado).not.toHaveProperty("monto_cuota");
 
-    await user.click(within(await screen.findByText("Desde el exterior")).closest("li").querySelector("button"));
+    const filaDeNuevo = (await screen.findByText("Desde el exterior")).closest("li");
+    await user.click(within(filaDeNuevo).getByRole("button", { name: "Editar" }));
     await user.click(screen.getByRole("button", { name: "Crear uno nuevo a partir de este" }));
     formulario = screen.getByTestId("form-plan");
     expect(within(formulario).getByLabelText("Precio")).not.toBeDisabled();

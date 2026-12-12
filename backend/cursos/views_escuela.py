@@ -21,7 +21,12 @@ def _entero(valor, code, mensaje):
 
 
 class _Base(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
-    """Sin borrado: lo que tuvo inscripciones se desactiva o se cierra, nunca se borra."""
+    """Sin borrado: lo que tuvo inscripciones se desactiva o se cierra, nunca se borra.
+
+    `create` y `update` pasan siempre por los servicios de cursos/oferta.py (que
+    validan con full_clean y aplican las protecciones): no mezclar con
+    CreateModelMixin, que guardaría directo con el serializer.
+    """
 
     permission_classes = [PuedeGestionarOferta]
     pagination_class = None
@@ -51,7 +56,7 @@ class CursoEscuelaViewSet(_Base):
         return oferta.actualizar_curso(curso, datos)
 
 
-class EdicionEscuelaViewSet(mixins.CreateModelMixin, _Base):
+class EdicionEscuelaViewSet(_Base):
     serializer_class = EdicionEscuelaSerializer
 
     def get_queryset(self):
@@ -68,7 +73,7 @@ class EdicionEscuelaViewSet(mixins.CreateModelMixin, _Base):
         return oferta.actualizar_edicion(edicion, datos)
 
 
-class PlanEscuelaViewSet(mixins.CreateModelMixin, _Base):
+class PlanEscuelaViewSet(_Base):
     serializer_class = PlanEscuelaSerializer
 
     def get_queryset(self):
