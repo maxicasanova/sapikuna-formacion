@@ -1,0 +1,12 @@
+{% autoescape off %}Llegó un pedido por el botón de arrepentimiento ({{ fecha }}, hora de Argentina).
+
+Código: {{ solicitud.codigo }}
+Nombre: {{ solicitud.nombre }}
+Email: {{ solicitud.email }}
+Documento: {{ solicitud.documento }}
+Teléfono: {{ solicitud.telefono|default:"—" }}
+Qué contrató: {{ solicitud.referencia }}
+Motivo: {{ solicitud.motivo|default:"(no indicó)" }}
+
+La persona ya recibió la constancia con el código. Si corresponde, cancelá la inscripción desde el panel y hacé la devolución por el mismo medio de pago. Marcá la solicitud como atendida en el admin.
+{% endautoescape %}

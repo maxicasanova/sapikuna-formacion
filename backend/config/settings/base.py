@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "cursos",
     "inscripciones",
     "pagos",
+    "arrepentimientos",
 ]
 
 MIDDLEWARE = [

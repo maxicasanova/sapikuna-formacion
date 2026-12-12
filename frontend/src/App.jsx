@@ -1,11 +1,14 @@
 import { Route, Routes } from "react-router-dom";
 import RutaConPermiso from "./components/RutaConPermiso";
+import Arrepentimiento from "./pages/Arrepentimiento";
 import Ingresar from "./pages/Ingresar";
 import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
 import MisInscripciones from "./pages/MisInscripciones";
 import Panel from "./pages/Panel";
+import Privacidad from "./pages/Privacidad";
 import Resultado from "./pages/Resultado";
+import Terminos from "./pages/Terminos";
 
 export default function App() {
   return (
@@ -15,6 +18,9 @@ export default function App() {
       <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
       <Route path="/mis-inscripciones" element={<MisInscripciones />} />
       <Route path="/ingresar" element={<Ingresar />} />
+      <Route path="/privacidad" element={<Privacidad />} />
+      <Route path="/terminos" element={<Terminos />} />
+      <Route path="/arrepentimiento" element={<Arrepentimiento />} />
       <Route
         path="/panel"
         element={

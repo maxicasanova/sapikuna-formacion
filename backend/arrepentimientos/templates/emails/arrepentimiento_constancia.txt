@@ -1,0 +1,14 @@
+{% autoescape off %}Hola:
+
+Recibimos un pedido de arrepentimiento (revocación de la compra) a nombre de este email el {{ fecha }} (hora de Argentina).
+
+Código de identificación: {{ solicitud.codigo }}
+
+La escuela se va a contactar con vos para confirmar la revocación y coordinar la devolución del dinero, sin costo para vos. Guardá este email como constancia.
+
+Si no hiciste este pedido, ignorá este mensaje o avisanos respondiéndolo.
+
+Cualquier duda, escribinos a {{ escuela.email_contacto }}{% if escuela.whatsapp %} o por WhatsApp al {{ escuela.whatsapp }}{% endif %}.
+
+{{ escuela.nombre }}
+{% endautoescape %}
