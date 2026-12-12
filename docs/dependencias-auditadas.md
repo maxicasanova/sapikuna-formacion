@@ -48,6 +48,14 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 
 **Nota sobre el paso `pip-audit` del CI:** audita también las dependencias transitivas que no están fijadas, así que el CI puede ponerse en rojo sin ningún cambio en el repo cuando se publica un CVE nuevo. Es a propósito: se resuelve con una actualización auditada con este mismo procedimiento.
 
+## node:22-slim (antes node:22-alpine) — 2026-12-12
+- **Tipo**: imagen Docker, variante de la misma imagen oficial `node:22`. Solo en las etapas `deps`, `dev` y `build` de `frontend/Dockerfile`. La imagen final de producción no cambia (`nginxinc/nginx-unprivileged:1.27-alpine`, que solo recibe `dist`).
+- **Motivo**: `package-lock.json` solo fija binarios nativos `linux-x64-gnu`. En Alpine (musl) faltaba `@rollup/rollup-linux-x64-musl` y Vite no arrancaba (PR #22).
+- **Resultado auditoría CVE**: sin dependencias npm nuevas ni cambiadas. Debian slim trae más paquetes de sistema que Alpine, pero no forman parte de lo que se sirve en producción.
+- **Repo verificado**: sí, imagen oficial de Docker Hub (https://hub.docker.com/_/node).
+- **Lockfile con hashes**: tag de versión mayor (pendiente: fijar por digest `@sha256:`). Aparte: `frontend/package-lock.json` no tiene campos `resolved`/`integrity`, así que `npm ci` no verifica hashes.
+- **Decisión**: cambiado a pedido del usuario (arreglo del frontend en Docker, 2026-12-12).
+
 ## pillow 13.0.0 — 2026-12-12
 - **Tipo**: Python
 - **Resultado auditoría CVE**: verificada con pip-audit en el CI (`requirements/base.txt`). Los CVE de 2026 (FITS, PSD, fuentes, McIdas, PDF) están corregidos en la 12.3.0 o antes.

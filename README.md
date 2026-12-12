@@ -16,6 +16,8 @@ docker compose up --build
 - API: http://localhost:8000/api/v1/health/
 - Admin de Django: http://localhost:8000/admin/ (crear el usuario con `docker compose exec backend python manage.py createsuperuser`)
 
+Si cambian las dependencias o la imagen del frontend, recrear su volumen anónimo de `node_modules`: `docker compose up --build -V frontend`. Si no, Compose conserva el `node_modules` viejo aunque la imagen sea nueva.
+
 ## Tests
 
 ```bash
