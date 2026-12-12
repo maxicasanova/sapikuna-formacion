@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { pagosApi } from "../api/pagos";
 import { formatoFecha, formatoMonto, mensajeDeError } from "../utils/formato";
 import { navegarAfuera } from "../utils/navegacion";
@@ -13,6 +13,14 @@ export default function CuotaAlumna({ pago, puedePagar }) {
   const [error, setError] = useState(null);
   const impaga = pago.estado === "pendiente" || pago.estado === "rechazado";
   const vencida = impaga && pago.vencimiento && pago.vencimiento < hoyIso();
+
+  // Al volver con "atrás" desde Mercado Pago el navegador puede restaurar la
+  // página tal cual: el botón no tiene que quedar trabado en "Un momento…".
+  useEffect(() => {
+    const alMostrar = () => setEnviando(false);
+    window.addEventListener("pageshow", alMostrar);
+    return () => window.removeEventListener("pageshow", alMostrar);
+  }, []);
 
   async function pagar() {
     setEnviando(true);

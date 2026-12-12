@@ -181,3 +181,75 @@ def test_should_count_overdue_installments_in_the_school_summary():
     resumen = cliente.get(f"/api/v1/escuela/inscripciones/resumen/?edicion={inscripcion.edicion_id}").json()
 
     assert resumen["cuotas_vencidas"] >= 1
+
+
+# ── Regresiones de la revisión ────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_remind_rejected_installments_but_not_cancelled_payments(django_capture_on_commit_callbacks):
+    rechazada = _confirmada_con_cuotas(fecha_primera=date(2027, 4, 10), cuotas=1)
+    Pago.objects.filter(inscripcion=rechazada, numero_cuota=1).update(estado=Pago.Estado.RECHAZADO)
+    cancelada = _confirmada_con_cuotas(fecha_primera=date(2027, 4, 10), cuotas=1)
+    Pago.objects.filter(inscripcion=cancelada, numero_cuota=1).update(estado=Pago.Estado.CANCELADO)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert recordar_vencimientos(hoy=date(2027, 4, 5))["recordatorios"] == 1
+
+    assert [m.to for m in mail.outbox] == [[rechazada.alumna.email]]
+
+
+@pytest.mark.django_db
+def test_should_not_flood_old_overdue_installments_on_the_first_run(django_capture_on_commit_callbacks):
+    # Cuotas que vencieron hace más de una semana (por ejemplo, cobradas por fuera).
+    _confirmada_con_cuotas(fecha_primera=date(2027, 4, 10), cuotas=3)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        resultado = recordar_vencimientos(hoy=date(2027, 6, 20))
+
+    assert resultado["vencidas"] == 0
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_not_warn_about_installments_already_overdue_when_the_student_enrolled(
+    django_capture_on_commit_callbacks,
+):
+    inscripcion = _confirmada_con_cuotas(fecha_primera=date(2027, 4, 10), cuotas=2)
+    Inscripcion.objects.filter(pk=inscripcion.pk).update(
+        confirmada_en=timezone.make_aware(timezone.datetime(2027, 4, 12, 15, 0))
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert recordar_vencimientos(hoy=date(2027, 4, 13))["vencidas"] == 0  # la 1 venció antes de inscribirse
+        assert recordar_vencimientos(hoy=date(2027, 5, 11))["vencidas"] == 1  # la 2 sí
+
+
+@pytest.mark.django_db
+def test_should_not_give_a_link_when_the_installment_was_approved_while_creating_it(alumna_client, alumna):
+    cuota = _confirmada_con_cuotas(alumna=alumna).pagos.get(numero_cuota=2)
+
+    def aprobada_mientras_tanto(*args, **kwargs):
+        Pago.objects.filter(pk=cuota.pk).update(estado=Pago.Estado.APROBADO)
+        return {"id": "pref-tarde", "init_point": "https://mp.test/tarde"}
+
+    with mock.patch.object(mercadopago_client, "crear_preferencia", side_effect=aprobada_mientras_tanto):
+        respuesta = alumna_client.post(_url(cuota))
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["code"] == "cuota_pagada"
+    cuota.refresh_from_db()
+    assert cuota.mp_checkout_url == ""
+
+
+@pytest.mark.django_db
+def test_should_cancel_rejected_payments_when_the_school_cancels_the_enrollment():
+    from inscripciones.panel import cancelar_inscripcion
+    from usuarios.tests.factories import UsuarioFactory
+
+    inscripcion = _confirmada_con_cuotas()
+    Pago.objects.filter(inscripcion=inscripcion, numero_cuota=1).update(estado=Pago.Estado.RECHAZADO)
+
+    cancelar_inscripcion(inscripcion, usuario=UsuarioFactory())
+
+    assert inscripcion.pagos.get(numero_cuota=1).estado == Pago.Estado.CANCELADO

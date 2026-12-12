@@ -147,9 +147,15 @@ def preparar_checkout(pago):
         logger.exception("No se pudo crear la preferencia del pago %s", pago.pk)
         return None
 
+    # Se guarda solo si el pago sigue pendiente: si el webhook lo aprobó (o la
+    # escuela lo canceló) mientras se creaba la preferencia, no se entrega el link.
+    guardados = Pago.objects.filter(pk=pago.pk, estado=Pago.Estado.PENDIENTE).update(
+        mp_preference_id=preferencia["id"], mp_checkout_url=preferencia["init_point"], updated_at=timezone.now()
+    )
+    if not guardados:
+        return None
     pago.mp_preference_id = preferencia["id"]
     pago.mp_checkout_url = preferencia["init_point"]
-    pago.save(update_fields=["mp_preference_id", "mp_checkout_url", "updated_at"])
     return pago.mp_checkout_url
 
 
@@ -374,15 +380,22 @@ def rechazar_pago(pago, *, mp_payment_id):
 def pagar_cuota(pago):
     """Link de Mercado Pago para que la alumna pague una cuota (2 en adelante,
     o todas en el plan de matrícula + cuotas). Solo con la inscripción
-    confirmada. Si el intento anterior fue rechazado, genera un link nuevo."""
+    confirmada. Si el intento anterior fue rechazado, genera un link nuevo.
+
+    Orden de locks del proyecto: edición → inscripción → pago (así una
+    cancelación simultánea no deja un link pagable para una inscripción cancelada).
+    """
     from core.exceptions import ErrorDeNegocio
     from inscripciones.models import Inscripcion
 
+    ids = Pago.objects.filter(pk=pago.pk).values("inscripcion_id", "inscripcion__edicion_id").get()
     with transaction.atomic():
+        Edicion.objects.select_for_update(of=("self",)).get(pk=ids["inscripcion__edicion_id"])
+        inscripcion = Inscripcion.objects.select_for_update().get(pk=ids["inscripcion_id"])
         pago = Pago.objects.select_for_update().select_related("inscripcion").get(pk=pago.pk)
         if pago.concepto != Pago.Concepto.CUOTA or es_pago_inicial(pago):
             raise ErrorDeNegocio("Este pago no es una cuota.", code="no_es_cuota")
-        if pago.inscripcion.estado != Inscripcion.Estado.CONFIRMADA:
+        if inscripcion.estado != Inscripcion.Estado.CONFIRMADA:
             raise ErrorDeNegocio("La inscripción no está confirmada.", code="inscripcion_no_confirmada")
         if pago.estado == Pago.Estado.APROBADO:
             raise ErrorDeNegocio("Esta cuota ya está paga.", code="cuota_pagada")
@@ -392,6 +405,11 @@ def pagar_cuota(pago):
             preparar_reintento(pago)
     url = preparar_checkout(pago)
     if url is None:
+        pago.refresh_from_db(fields=["estado"])
+        if pago.estado == Pago.Estado.APROBADO:
+            raise ErrorDeNegocio("Esta cuota ya está paga.", code="cuota_pagada")
+        if pago.estado != Pago.Estado.PENDIENTE:
+            raise ErrorDeNegocio("Esta cuota no se puede pagar.", code="cuota_no_pagable")
         raise ErrorDeNegocio(
             "No pudimos generar el link de pago. Probá de nuevo en un rato.",
             code="mercadopago_no_disponible",
@@ -401,17 +419,26 @@ def pagar_cuota(pago):
 
 
 DIAS_AVISO_PREVIO = 5
+# Solo se avisa de cuotas vencidas hace poco: el primer día en producción no
+# se manda un email por cada cuota vieja (por ejemplo, cobradas por fuera).
+DIAS_VENTANA_AVISO_VENCIDA = 7
 
 
 def recordar_vencimientos(hoy=None):
-    """Tarea diaria. Por cada cuota pendiente de una inscripción confirmada:
-    un aviso DIAS_AVISO_PREVIO días antes del vencimiento y otro al día
-    siguiente de vencer si sigue impaga. Cada aviso sale una sola vez."""
+    """Tarea diaria. Por cada cuota pendiente o rechazada de una inscripción
+    confirmada: un aviso DIAS_AVISO_PREVIO días antes del vencimiento y otro al
+    día siguiente de vencer si sigue impaga. Cada aviso sale una sola vez.
+
+    No avisa como "vencida" una cuota que ya estaba vencida cuando se confirmó
+    la inscripción (inscripción tardía): esa alumna se inscribió sabiéndolo.
+    """
     from inscripciones.models import Inscripcion
 
     hoy = hoy or timezone.localdate()
     ahora = timezone.now()
-    base = Pago.objects.select_related("inscripcion__alumna", "inscripcion__edicion__curso__escuela", "inscripcion__plan").filter(
+    base = Pago.objects.select_related(
+        "inscripcion__alumna", "inscripcion__edicion__curso__escuela", "inscripcion__plan"
+    ).filter(
         concepto=Pago.Concepto.CUOTA,
         estado__in=[Pago.Estado.PENDIENTE, Pago.Estado.RECHAZADO],
         inscripcion__estado=Inscripcion.Estado.CONFIRMADA,
@@ -425,16 +452,32 @@ def recordar_vencimientos(hoy=None):
         vencimiento__lte=hoy + timedelta(days=DIAS_AVISO_PREVIO),
     )
     for pago in proximas:
-        with transaction.atomic():
-            # Marca y encola juntos: si dos tareas corrieran a la vez, solo una gana.
-            if Pago.objects.filter(pk=pago.pk, recordatorio_enviado_en__isnull=True).update(recordatorio_enviado_en=ahora):
-                emails.recordatorio_cuota(pago.inscripcion, pago)
-                enviados["recordatorios"] += 1
+        if _avisar_una_vez(pago, "recordatorio_enviado_en", emails.recordatorio_cuota, ahora):
+            enviados["recordatorios"] += 1
 
-    vencidas = base.filter(aviso_vencida_enviado_en__isnull=True, vencimiento__lt=hoy)
+    vencidas = base.filter(
+        aviso_vencida_enviado_en__isnull=True,
+        vencimiento__lt=hoy,
+        vencimiento__gte=hoy - timedelta(days=DIAS_VENTANA_AVISO_VENCIDA),
+    )
     for pago in vencidas:
-        with transaction.atomic():
-            if Pago.objects.filter(pk=pago.pk, aviso_vencida_enviado_en__isnull=True).update(aviso_vencida_enviado_en=ahora):
-                emails.cuota_vencida(pago.inscripcion, pago)
-                enviados["vencidas"] += 1
+        confirmada = pago.inscripcion.confirmada_en
+        if confirmada and pago.vencimiento < timezone.localtime(confirmada).date():
+            continue
+        if _avisar_una_vez(pago, "aviso_vencida_enviado_en", emails.cuota_vencida, ahora):
+            enviados["vencidas"] += 1
     return enviados
+
+
+def _avisar_una_vez(pago, campo, enviar, ahora):
+    """Marca y encola en la misma transacción: si dos tareas corrieran a la
+    vez, solo una gana. Un error con una cuota no frena a las demás."""
+    try:
+        with transaction.atomic():
+            if not Pago.objects.filter(pk=pago.pk, **{f"{campo}__isnull": True}).update(**{campo: ahora}):
+                return False
+            enviar(pago.inscripcion, pago)
+            return True
+    except Exception:
+        logger.exception("No se pudo preparar el aviso %s del pago %s", campo, pago.pk)
+        return False
