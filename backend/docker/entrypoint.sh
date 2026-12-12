@@ -8,9 +8,14 @@
 # arranca y el error queda visible en `docker compose logs`.
 set -e
 
-echo "[entrypoint] Aplicando migraciones pendientes..."
-python manage.py migrate --noinput
-echo "[entrypoint] Migraciones al día."
+# Solo el backend migra. worker y beat (celery) comparten la imagen pero no
+# migran: si los tres corrieran migrate a la vez sobre una base vacía (primer
+# deploy) chocarían entre sí.
+if [ "$1" != "celery" ]; then
+    echo "[entrypoint] Aplicando migraciones pendientes..."
+    python manage.py migrate --noinput
+    echo "[entrypoint] Migraciones al día."
+fi
 
 # En prod/stage el servicio backend (cuyo comando de compose es
 # `python manage.py runserver ...`) corre siempre con gunicorn. Se chequea
