@@ -45,3 +45,14 @@ Cada escuela carga sus credenciales en Django Admin (**Pagos → Configuración 
 ## Emails
 
 Salen por Celery (`core.tasks.enviar_email`, con reintentos) y recién cuando la transacción confirma. En dev se imprimen en la consola del `worker`; en producción se configura SMTP con las variables `EMAIL_*` y `DEFAULT_FROM_EMAIL` del `.env`. Las plantillas (texto plano) están en `backend/inscripciones/templates/emails/` y se pueden ajustar sin tocar código.
+
+
+## Avisos de errores
+
+Con `ALERTAS_EMAILS` en `.env` (una o más direcciones separadas por coma), producción manda un email cuando:
+- el servidor responde con un error 500;
+- falla una tarea de Celery (emails, vencimientos, backups);
+- la aplicación registra un error (por ejemplo, el webhook de Mercado Pago no puede consultar un pago, o un pago llega con un monto distinto);
+- la revisión diaria encuentra un problema con los backups o con la copia a Drive.
+
+El mismo error se avisa como mucho una vez cada 15 minutos. Los avisos usan el mismo SMTP que el resto de los emails. Solo actúan con `DEBUG=False`.

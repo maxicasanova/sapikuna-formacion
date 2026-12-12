@@ -21,3 +21,12 @@ def enviar_email(asunto, cuerpo, destinatarios, responder_a=None):
         to=destinatarios,
         reply_to=[responder_a] if responder_a else None,
     ).send()
+
+
+@shared_task
+def revisar_backups():
+    """Una vez por día (CELERY_BEAT_SCHEDULE): avisa por email si el último
+    backup es viejo o si la copia a Drive falló o no está configurada."""
+    from .alertas import avisar_problemas_de_backups
+
+    return avisar_problemas_de_backups()
