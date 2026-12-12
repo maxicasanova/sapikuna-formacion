@@ -6,7 +6,7 @@ import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import FichaInscripcion from "../components/panel/FichaInscripcion";
 import TarjetasResumen from "../components/panel/TarjetasResumen";
-import { EDICION_DESTACADA } from "../config/sitio";
+import { ESCUELA } from "../config/sitio";
 import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
@@ -40,10 +40,15 @@ export default function Panel() {
   const ultimoPedido = useRef(0);
 
   useEffect(() => {
+    // Muestra la cohorte destacada de la página principal (se elige en Configuración).
     publicoApi
-      .edicion(EDICION_DESTACADA)
+      .portada(ESCUELA)
+      .then(({ data }) => {
+        if (!data.edicion_destacada) throw new Error("sin cohorte destacada");
+        return publicoApi.edicion(data.edicion_destacada);
+      })
       .then(({ data }) => setEdicion(data))
-      .catch((e) => setError(mensajeDeError(e, "No encontramos la cohorte.")));
+      .catch((e) => setError(mensajeDeError(e, "No hay una cohorte publicada en la página principal. Elegila en Configuración.")));
   }, []);
 
   useEffect(() => {
@@ -95,7 +100,7 @@ export default function Panel() {
   }
 
   async function copiarLink() {
-    const link = `${window.location.origin}/inscripcion/${EDICION_DESTACADA}`;
+    const link = `${window.location.origin}/inscripcion/${edicion.slug}`;
     try {
       await navigator.clipboard.writeText(link);
       setAviso("Link de inscripción copiado.");

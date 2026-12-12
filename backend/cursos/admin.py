@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Curso, Edicion, PlanPago
+from .models import Curso, Edicion, PaginaCurso, PlanPago
 
 
 @admin.register(Curso)
@@ -28,3 +28,14 @@ class EdicionAdmin(admin.ModelAdmin):
     list_filter = ("inscripcion_abierta", "curso")
     prepopulated_fields = {"slug": ("nombre",)}
     inlines = [PlanPagoInline]
+
+
+@admin.register(PaginaCurso)
+class PaginaCursoAdmin(admin.ModelAdmin):
+    """Solo lectura: se edita desde el panel, que valida la forma del contenido."""
+
+    list_display = ("curso", "updated_at", "actualizado_por")
+    readonly_fields = ("curso", "contenido", "actualizado_por", "updated_at")
+
+    def has_add_permission(self, request):
+        return False

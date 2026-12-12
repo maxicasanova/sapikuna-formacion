@@ -14,19 +14,23 @@ class CursoEscuelaSerializer(serializers.ModelSerializer):
 class EdicionEscuelaSerializer(serializers.ModelSerializer):
     lugares_ocupados = serializers.SerializerMethodField()
     tiene_inscripciones = serializers.SerializerMethodField()
+    destacada = serializers.SerializerMethodField()
 
     class Meta:
         model = Edicion
         fields = [
             "id", "curso", "nombre", "slug", "fecha_inicio", "fecha_fin", "cupo", "inscripcion_abierta",
             "cierre_inscripcion", "lugar_presencial", "link_whatsapp", "minutos_reserva_pago", "horas_reserva_lugar_ofrecido",
-            "lugares_ocupados", "tiene_inscripciones",
+            "lugares_ocupados", "tiene_inscripciones", "destacada",
         ]
-        read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones"]
+        read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones", "destacada"]
         extra_kwargs = {"cupo": {"min_value": 1}}
 
     def get_lugares_ocupados(self, obj):
         return lugares_ocupados(obj)
+
+    def get_destacada(self, obj):
+        return obj.curso.escuela.edicion_destacada_id == obj.pk
 
     def validate_link_whatsapp(self, valor):
         if valor and not valor.startswith("https://"):

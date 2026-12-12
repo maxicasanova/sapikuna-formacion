@@ -1,11 +1,14 @@
 from django.db.models import Exists, OuterRef
+from django.shortcuts import get_object_or_404
 from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.views import APIView
 from rest_framework.response import Response
 
 from core.exceptions import ErrorDeNegocio
 from core.permissions import permiso_requerido
 
-from . import oferta
+from . import oferta, pagina
 from inscripciones.models import Inscripcion
 
 from .models import Curso, Edicion, PlanPago
@@ -13,6 +16,9 @@ from .serializers_escuela import CursoEscuelaSerializer, EdicionEscuelaSerialize
 
 PuedeGestionarOferta = permiso_requerido(
     "cursos.puede_gestionar_oferta", "No tenés permiso para configurar cursos, cohortes ni precios."
+)
+PuedeEditarPagina = permiso_requerido(
+    "cursos.puede_editar_pagina", "No tenés permiso para editar la página pública."
 )
 
 
@@ -64,7 +70,7 @@ class EdicionEscuelaViewSet(_Base):
 
     def get_queryset(self):
         # TODO multi-escuela: filtrar por la escuela del usuario cuando haya más de una.
-        qs = Edicion.objects.select_related("curso").annotate(
+        qs = Edicion.objects.select_related("curso__escuela").annotate(
             con_inscripciones=Exists(Inscripcion.objects.filter(edicion=OuterRef("pk")))
         )
         curso = self.request.query_params.get("curso")
@@ -74,6 +80,12 @@ class EdicionEscuelaViewSet(_Base):
 
     def crear(self, datos):
         return oferta.crear_edicion(datos)
+
+    @action(detail=True, methods=["post"])
+    def destacar(self, request, pk=None):
+        """POST /escuela/ediciones/{id}/destacar/ — la muestra la página principal."""
+        edicion = pagina.destacar_edicion(self.get_object())
+        return Response(self.get_serializer(self.get_queryset().get(pk=edicion.pk)).data)
 
     def actualizar(self, edicion, datos):
         return oferta.actualizar_edicion(edicion, datos)
@@ -96,3 +108,46 @@ class PlanEscuelaViewSet(_Base):
 
     def actualizar(self, plan, datos):
         return oferta.actualizar_plan(plan, datos)
+
+
+class PaginaCursoView(APIView):
+    """GET/PUT /escuela/cursos/{id}/pagina/ — textos y fotos de la página pública.
+    PUT reemplaza el contenido entero (el formulario manda todo)."""
+
+    permission_classes = [PuedeEditarPagina]
+
+    def _curso(self, curso_id):
+        # TODO multi-escuela: filtrar por la escuela del usuario.
+        return get_object_or_404(Curso, pk=curso_id)
+
+    def get(self, request, curso_id):
+        curso = self._curso(curso_id)
+        return Response({"curso": curso.id, "contenido": pagina.contenido_de(curso)})
+
+    def put(self, request, curso_id):
+        curso = self._curso(curso_id)
+        entrada = pagina.ContenidoPaginaSerializer(data=request.data.get("contenido"))
+        entrada.is_valid(raise_exception=True)
+        pagina.guardar_pagina(curso, entrada.validated_data, request.user)
+        return Response({"curso": curso.id, "contenido": pagina.contenido_de(curso)})
+
+
+class CursosParaPaginaView(APIView):
+    """GET /escuela/paginas/ — cursos cuya página se puede editar (para el selector)."""
+
+    permission_classes = [PuedeEditarPagina]
+
+    def get(self, request):
+        # TODO multi-escuela: filtrar por la escuela del usuario.
+        cursos = Curso.objects.select_related("escuela").order_by("nombre")
+        return Response(
+            [
+                {
+                    "id": c.id,
+                    "nombre": c.nombre,
+                    "publicado": c.publicado,
+                    "destacado": Edicion.objects.filter(pk=c.escuela.edicion_destacada_id, curso=c).exists(),
+                }
+                for c in cursos
+            ]
+        )

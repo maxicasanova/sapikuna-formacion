@@ -1,8 +1,5 @@
-// Cohorte que muestra la página principal y el panel. Hoy hay una sola
-// escuela y una sola formación abierta; cuando haya más, sale de la API.
-export const EDICION_DESTACADA = "diplomatura-2027";
-
-// Escuela dueña del sitio (para el botón de arrepentimiento).
+// Escuela dueña del sitio. La cohorte que muestra la página principal la
+// elige la escuela desde Configuración ("Mostrar en la página principal").
 export const ESCUELA = "sapikuna";
 
 // Los textos legales son un BORRADOR hasta que la escuela y su asesoría los

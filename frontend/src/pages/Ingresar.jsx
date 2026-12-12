@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
-import { EDICION_DESTACADA } from "../config/sitio";
 import { useAuth } from "../context/AuthContext";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { PAGE_CONTAINER } from "../styles/layout";
@@ -58,7 +57,7 @@ export default function Ingresar() {
             {enviando ? "Un momento…" : "Ingresar"}
           </button>
           <p className="m-0 text-sm text-tinta-suave">
-            ¿Todavía no tenés cuenta? La creás al <Link to={`/inscripcion/${EDICION_DESTACADA}`}>inscribirte</Link>.
+            ¿Todavía no tenés cuenta? La creás al inscribirte en una <Link to="/">formación</Link>.
           </p>
         </form>
       </div>

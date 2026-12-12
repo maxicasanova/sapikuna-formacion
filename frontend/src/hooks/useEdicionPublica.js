@@ -6,6 +6,11 @@ export function useEdicionPublica(slug) {
 
   useEffect(() => {
     let activo = true;
+    if (!slug) {
+      // Sin slug todavía (esperando la portada) o sin cohorte destacada.
+      setEstado({ edicion: null, cargando: slug === undefined, error: null });
+      return undefined;
+    }
     setEstado({ edicion: null, cargando: true, error: null });
     publicoApi
       .edicion(slug)

@@ -18,6 +18,11 @@ export default function Encabezado({ children }) {
                   Panel
                 </Link>
               )}
+              {usuario.permisos?.puede_editar_pagina && (
+                <Link to="/panel/pagina" className="text-tinta no-underline">
+                  Página principal
+                </Link>
+              )}
               {usuario.permisos?.puede_gestionar_campus && (
                 <Link to="/panel/campus" className="text-tinta no-underline">
                   Clases y material

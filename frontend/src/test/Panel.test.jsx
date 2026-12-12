@@ -6,7 +6,7 @@ import RutaConPermiso from "../components/RutaConPermiso";
 import Panel from "../pages/Panel";
 import { EDICION, usuario } from "./datos";
 
-vi.mock("../api/publico", () => ({ publicoApi: { edicion: vi.fn() } }));
+vi.mock("../api/publico", () => ({ publicoApi: { edicion: vi.fn(), portada: vi.fn() } }));
 vi.mock("../api/panel", () => ({
   panelApi: { listar: vi.fn(), resumen: vi.fn(), detalle: vi.fn(), exportar: vi.fn(), ofrecerLugar: vi.fn(), cancelar: vi.fn() },
 }));
@@ -53,6 +53,7 @@ function renderizar() {
 describe("Panel de la escuela", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    publicoApi.portada.mockResolvedValue({ data: { edicion_destacada: EDICION.slug, pagina: {} } });
     publicoApi.edicion.mockResolvedValue({ data: EDICION });
     panelApi.listar.mockResolvedValue({ data: { count: 1, next: null, previous: null, results: [FILA] } });
     panelApi.resumen.mockResolvedValue({ data: RESUMEN });
@@ -133,6 +134,7 @@ describe("Panel: respuestas fuera de orden", () => {
   it("test_should_ignore_a_stale_response_when_filters_change_quickly", async () => {
     const user = userEvent.setup();
     auth.usuario = usuario({ puede_ver_inscripciones: true });
+    publicoApi.portada.mockResolvedValue({ data: { edicion_destacada: EDICION.slug, pagina: {} } });
     publicoApi.edicion.mockResolvedValue({ data: EDICION });
     panelApi.resumen.mockResolvedValue({ data: RESUMEN });
     let resolverLento;

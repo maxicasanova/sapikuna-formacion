@@ -10,6 +10,11 @@ class Escuela(models.Model):
     email_contacto = models.EmailField()
     whatsapp = models.CharField(max_length=30, blank=True)
     activa = models.BooleanField(default=True)
+    # Cohorte que muestra la página principal. Se elige desde el panel, así una
+    # cohorte nueva se publica sin tocar código.
+    edicion_destacada = models.ForeignKey(
+        "cursos.Edicion", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -3,6 +3,7 @@ import RutaConPermiso from "./components/RutaConPermiso";
 import Arrepentimiento from "./pages/Arrepentimiento";
 import Campus from "./pages/Campus";
 import Configuracion from "./pages/Configuracion";
+import EditarPagina from "./pages/EditarPagina";
 import Ingresar from "./pages/Ingresar";
 import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
@@ -23,6 +24,14 @@ export default function App() {
       <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
       <Route path="/mis-inscripciones" element={<MisInscripciones />} />
       <Route path="/mi-formacion/:edicionId" element={<MiFormacion />} />
+      <Route
+        path="/panel/pagina"
+        element={
+          <RutaConPermiso permiso="puede_editar_pagina">
+            <EditarPagina />
+          </RutaConPermiso>
+        }
+      />
       <Route
         path="/panel/campus"
         element={
