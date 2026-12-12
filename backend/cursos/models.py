@@ -46,6 +46,9 @@ class Edicion(models.Model):
     lugar_presencial = models.CharField(max_length=300, blank=True)
     # Cuánto tiempo retiene un lugar una inscripción con el pago pendiente.
     minutos_reserva_pago = models.PositiveIntegerField(default=60)
+    # Cuando la escuela ofrece un lugar a la lista de espera, la persona se
+    # entera por email: necesita más margen que quien está pagando en el momento.
+    horas_reserva_lugar_ofrecido = models.PositiveIntegerField(default=48)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
