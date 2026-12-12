@@ -16,7 +16,15 @@ MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDD
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # 5 intentos por minuto por IP en login y registro.
-REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {"auth": "5/min"}}
+# NUM_PROXIES: delante del backend hay 2 proxies (nginx del servidor + nginx
+# del contenedor frontend). Con esto DRF toma la IP real del cliente desde
+# X-Forwarded-For en vez de confiar en un valor que puede mandar cualquiera.
+# Requiere que el nginx del servidor setee X-Forwarded-For $remote_addr (ver README).
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    "DEFAULT_THROTTLE_RATES": {"auth": "5/min"},
+    "NUM_PROXIES": config("NUM_PROXIES", default=2, cast=int),
+}
 
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
