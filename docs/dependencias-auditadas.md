@@ -53,7 +53,7 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Motivo**: `package-lock.json` solo fija binarios nativos `linux-x64-gnu`. En Alpine (musl) faltaba `@rollup/rollup-linux-x64-musl` y Vite no arrancaba (PR #22).
 - **Resultado auditoría CVE**: sin dependencias npm nuevas ni cambiadas. Debian slim trae más paquetes de sistema que Alpine, pero no forman parte de lo que se sirve en producción.
 - **Repo verificado**: sí, imagen oficial de Docker Hub (https://hub.docker.com/_/node).
-- **Lockfile con hashes**: tag de versión mayor (pendiente: fijar por digest `@sha256:`). Aparte: `frontend/package-lock.json` no tiene campos `resolved`/`integrity`, así que `npm ci` no verifica hashes.
+- **Lockfile con hashes**: tag de versión mayor (pendiente: fijar por digest `@sha256:` al desplegar). `frontend/package-lock.json` tiene `resolved` e `integrity` del registro oficial en todos los paquetes desde 2026-12-12, así que `npm ci` verifica cada hash.
 - **Decisión**: cambiado a pedido del usuario (arreglo del frontend en Docker, 2026-12-12).
 
 ## pillow 13.0.0 — 2026-12-12
