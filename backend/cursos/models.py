@@ -26,6 +26,9 @@ class Curso(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["escuela", "slug"], name="curso_slug_unico_por_escuela"),
         ]
+        permissions = [
+            ("puede_gestionar_oferta", "Puede gestionar cursos, cohortes y planes de pago"),
+        ]
 
     def __str__(self):
         return self.nombre

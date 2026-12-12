@@ -18,6 +18,11 @@ export default function Encabezado({ children }) {
                   Panel
                 </Link>
               )}
+              {usuario.permisos?.puede_gestionar_oferta && (
+                <Link to="/panel/configuracion" className="text-tinta no-underline">
+                  Configuración
+                </Link>
+              )}
               <Link to="/mis-inscripciones" className="text-tinta no-underline">
                 Mis inscripciones
               </Link>
