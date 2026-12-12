@@ -1,7 +1,6 @@
 from rest_framework import serializers
 
 from pagos.models import Pago
-from pagos.services import url_de_pago
 
 from .models import Inscripcion
 
@@ -84,4 +83,4 @@ class InscripcionSerializer(serializers.ModelSerializer):
         if obj.estado != Inscripcion.Estado.PENDIENTE_PAGO:
             return None
         pendiente = next((p for p in obj.pagos.all() if p.estado == Pago.Estado.PENDIENTE), None)
-        return url_de_pago(pendiente) if pendiente else None
+        return (pendiente.mp_checkout_url or None) if pendiente else None

@@ -144,6 +144,12 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "expirar-reservas-vencidas": {
+        "task": "pagos.tasks.expirar_reservas_vencidas",
+        "schedule": 300.0,  # cada 5 minutos
+    },
+}
 
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = config("EMAIL_HOST", default="")
@@ -155,3 +161,6 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="no-responder@localhos
 
 # URL pública del frontend (links en emails, back_urls de Mercado Pago).
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+# URL pública por la que Mercado Pago llega al backend (notification_url del webhook).
+# En producción es el mismo dominio que el frontend.
+BACKEND_PUBLIC_URL = config("BACKEND_PUBLIC_URL", default=FRONTEND_URL)

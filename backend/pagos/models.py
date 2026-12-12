@@ -29,6 +29,8 @@ class Pago(models.Model):
     external_reference = models.CharField(max_length=100, unique=True, null=True, blank=True)
     mp_preference_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
     mp_payment_id = models.CharField(max_length=100, null=True, blank=True)
+    # URL de Checkout Pro de la preferencia vigente (se regenera al reintentar).
+    mp_checkout_url = models.URLField(max_length=500, blank=True)
     aprobado_en = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

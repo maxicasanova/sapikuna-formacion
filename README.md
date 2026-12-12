@@ -32,3 +32,12 @@ proxy_set_header Host $host;
 proxy_set_header X-Forwarded-For $remote_addr;
 proxy_set_header X-Forwarded-Proto $scheme;
 ```
+
+## Mercado Pago
+
+Cada escuela carga sus credenciales en Django Admin (**Pagos → Configuración de Mercado Pago**): public key, access token y secreto de webhook. En el panel de Mercado Pago, la URL de notificaciones es `https://<dominio>/api/v1/pagos/webhook/mercadopago/<slug-de-la-escuela>/` (evento *Pagos*). `BACKEND_PUBLIC_URL` en `.env` tiene que ser ese dominio.
+
+- La inscripción se confirma **solo** por webhook con firma válida; la vuelta del navegador no confirma nada.
+- Si Mercado Pago aprueba un monto o moneda distinto, el pago no se confirma y se avisa por email a la escuela.
+- Un pago que llega con la reserva vencida y sin lugar confirma igual la inscripción (la plata ya entró) y avisa a la escuela.
+- Las reservas vencidas se liberan cada 5 minutos (servicio `beat`).
