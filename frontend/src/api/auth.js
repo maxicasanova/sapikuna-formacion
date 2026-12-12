@@ -1,0 +1,9 @@
+import { client } from "./client";
+
+export const authApi = {
+  csrf: () => client.get("/auth/csrf/"),
+  me: () => client.get("/auth/me/"),
+  login: (email, password) => client.post("/auth/login/", { email, password }),
+  registro: (datos) => client.post("/auth/registro/", datos),
+  logout: () => client.post("/auth/logout/"),
+};
