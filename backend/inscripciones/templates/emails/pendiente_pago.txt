@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Recibimos tu inscripción a {{ curso.nombre }} ({{ edicion.nombre }}). Tu lugar queda reservado hasta el {{ vence }}.
+
+Para confirmarla, completá el pago acá:
+{{ url_pago }}
+
+Si la reserva vence antes de que pagues, podés volver a inscribirte mientras haya lugar.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

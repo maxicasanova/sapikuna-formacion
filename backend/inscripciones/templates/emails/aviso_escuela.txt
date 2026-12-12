@@ -1,0 +1,6 @@
+{% autoescape off %}{{ mensaje }}
+
+Inscripción #{{ inscripcion.pk }}: {{ alumna.get_full_name }} <{{ alumna.email }}>, {{ curso.nombre }} · {{ edicion.nombre }}, plan «{{ plan.nombre }}», estado: {{ inscripcion.get_estado_display }}.
+
+Panel de administración: {{ url_admin }}
+{% endautoescape %}

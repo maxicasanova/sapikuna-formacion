@@ -1,0 +1,3 @@
+Cualquier duda, respondé este email o escribinos a {{ escuela.email_contacto }}{% if escuela.whatsapp %} o por WhatsApp al {{ escuela.whatsapp }}{% endif %}.
+
+{{ escuela.nombre }}
