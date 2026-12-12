@@ -19,4 +19,5 @@ class SolicitudArrepentimientoAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        return False
+        # Solo superusuario: para atender un pedido de supresión (Ley 25.326).
+        return request.user.is_superuser

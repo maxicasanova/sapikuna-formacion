@@ -33,8 +33,9 @@ export default function Terminos() {
 
       <h2>4. Derecho de arrepentimiento</h2>
       <p>
-        Por tratarse de una contratación a distancia, tenés derecho a revocar la aceptación dentro de los 10 días corridos desde que te
-        inscribiste, sin costo ni necesidad de explicar el motivo (artículo 34 de la Ley 24.240 y artículo 1110 del Código Civil y Comercial).
+        Por tratarse de una contratación a distancia, tenés derecho a revocar la aceptación dentro de los 10 días corridos desde que se
+        celebró el contrato [A CONFIRMAR CON LA ASESORÍA: desde la acreditación del primer pago]; si el último día no es hábil, el plazo se
+        extiende al siguiente día hábil. Es sin costo ni necesidad de explicar el motivo (artículo 34 de la Ley 24.240 y artículo 1110 del Código Civil y Comercial).
         Podés hacerlo con el <Link to="/arrepentimiento">botón de arrepentimiento</Link>, sin necesidad de iniciar sesión. Te damos un código
         de identificación del pedido y la escuela te devuelve lo pagado por el mismo medio.
       </p>

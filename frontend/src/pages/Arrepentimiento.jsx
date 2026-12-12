@@ -59,7 +59,7 @@ export default function Arrepentimiento() {
   return (
     <PaginaLegal titulo="Botón de arrepentimiento">
       <p>
-        Si te inscribiste en los últimos 10 días corridos, podés revocar la inscripción sin costo y sin explicar el motivo (artículo 34 de la
+        Dentro de los 10 días corridos desde que se confirmó tu inscripción (si el último día no es hábil, hasta el siguiente día hábil), podés revocar la inscripción sin costo y sin explicar el motivo (artículo 34 de la
         Ley 24.240 y artículo 1110 del Código Civil y Comercial). No necesitás iniciar sesión. Al enviar el formulario te damos un código de
         identificación del pedido.
       </p>

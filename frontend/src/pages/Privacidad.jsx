@@ -21,6 +21,7 @@ export default function Privacidad() {
         <li>Datos de tu cuenta: nombre, apellido, email y contraseña (guardada cifrada; nadie puede leerla).</li>
         <li>Datos de la inscripción: DNI o pasaporte, teléfono, país, provincia o ciudad, experiencia previa en telar y cómo nos conociste.</li>
         <li>Datos de tus pagos: plan elegido, montos, estado y número de operación de Mercado Pago. No guardamos los datos de tu tarjeta: los maneja Mercado Pago.</li>
+        <li>Si usás el botón de arrepentimiento: nombre, email, DNI o pasaporte, teléfono (opcional) y lo que nos cuentes del pedido, para gestionarlo y dejar constancia.</li>
         <li>Datos técnicos mínimos para que el sitio funcione y sea seguro (por ejemplo, la dirección IP para limitar intentos de acceso).</li>
       </ul>
 
@@ -53,6 +54,11 @@ export default function Privacidad() {
       <p>
         Podés pedir acceso, rectificación, actualización o supresión de tus datos escribiendo a [EMAIL DE CONTACTO]. Respondemos el pedido de
         acceso dentro de los 10 días corridos y el de rectificación o supresión dentro de los 5 días hábiles, como fija la ley.
+      </p>
+      <p>
+        El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no
+        inferiores a seis meses, salvo que se acredite un interés legítimo al efecto, conforme lo establecido en el artículo 14, inciso 3 de
+        la Ley N° 25.326.
       </p>
       <p>
         La Agencia de Acceso a la Información Pública, en su carácter de Órgano de Control de la Ley 25.326, tiene la atribución de atender

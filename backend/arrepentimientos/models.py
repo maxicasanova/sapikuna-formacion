@@ -8,7 +8,8 @@ class SolicitudArrepentimiento(models.Model):
     prohíbe pedir registración. La escuela la gestiona y devuelve por fuera."""
 
     escuela = models.ForeignKey("escuelas.Escuela", on_delete=models.PROTECT, related_name="arrepentimientos")
-    codigo = models.CharField(max_length=30, unique=True, blank=True)
+    # null hasta el primer save: varios NULL no chocan con unique (un "" sí).
+    codigo = models.CharField(max_length=30, unique=True, null=True, blank=True)
     nombre = models.CharField(max_length=200)
     email = models.EmailField()
     documento = models.CharField(max_length=30)
@@ -34,9 +35,12 @@ class SolicitudArrepentimiento(models.Model):
         return f"{self.codigo} · {self.nombre}"
 
     def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        if not self.codigo:
-            # Código de identificación que exige la Res. 424/2020; se informa en
-            # el momento (la norma da hasta 24 h) en pantalla y por email.
-            self.codigo = f"ARR-{self.created_at:%Y}-{self.pk:06d}"
-            super().save(update_fields=["codigo"])
+        from django.db import transaction
+
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if not self.codigo:
+                # Código de identificación que exige la Res. 424/2020; se informa en
+                # el momento (la norma da hasta 24 h) en pantalla y por email.
+                self.codigo = f"ARR-{self.created_at:%Y}-{self.pk:06d}"
+                super().save(update_fields=["codigo"])

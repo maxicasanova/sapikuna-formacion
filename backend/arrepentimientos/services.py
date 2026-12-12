@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -9,9 +11,26 @@ from escuelas.models import Escuela
 from .models import SolicitudArrepentimiento
 
 
+# Topes de la constancia por email (el formulario es público y no exige
+# cuenta: sin topes se podría usar para mandar emails a terceros). La
+# solicitud se registra y el código se muestra en pantalla igual.
+CONSTANCIAS_POR_EMAIL_POR_DIA = 3
+CONSTANCIAS_POR_DIA = 100
+
+
+def _puede_mandar_constancia(email, ahora):
+    desde = ahora - timedelta(days=1)
+    recientes = SolicitudArrepentimiento.objects.filter(created_at__gte=desde)
+    return (
+        recientes.filter(email__iexact=email).count() <= CONSTANCIAS_POR_EMAIL_POR_DIA
+        and recientes.count() <= CONSTANCIAS_POR_DIA
+    )
+
+
 def registrar_arrepentimiento(*, escuela_slug, datos, usuario=None):
     """Registra la solicitud, devuelve su código y avisa por email a la
-    persona (constancia con el código) y a la escuela."""
+    persona (constancia con el código, sin texto libre de quien la envió) y a
+    la escuela (siempre)."""
     escuela = Escuela.objects.filter(slug=escuela_slug, activa=True).first()
     if escuela is None:
         raise ErrorDeNegocio("No encontramos la escuela.", code="escuela_inexistente", status_code=404)
@@ -27,15 +46,16 @@ def registrar_arrepentimiento(*, escuela_slug, datos, usuario=None):
         }
         constancia = render_to_string("emails/arrepentimiento_constancia.txt", contexto)
         aviso = render_to_string("emails/arrepentimiento_escuela.txt", contexto)
-        transaction.on_commit(
-            lambda: _encolar(
-                f"{escuela.nombre}: recibimos tu pedido de arrepentimiento ({solicitud.codigo})",
-                constancia,
-                [solicitud.email],
-                escuela.email_contacto,
-            ),
-            robust=True,
-        )
+        if _puede_mandar_constancia(solicitud.email, solicitud.created_at):
+            transaction.on_commit(
+                lambda: _encolar(
+                    f"{escuela.nombre}: recibimos tu pedido de arrepentimiento ({solicitud.codigo})",
+                    constancia,
+                    [solicitud.email],
+                    escuela.email_contacto,
+                ),
+                robust=True,
+            )
         transaction.on_commit(
             lambda: _encolar(
                 f"[{escuela.nombre}] Botón de arrepentimiento: {solicitud.codigo}",

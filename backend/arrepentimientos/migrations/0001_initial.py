@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
             name="SolicitudArrepentimiento",
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
-                ("codigo", models.CharField(blank=True, max_length=30, unique=True)),
+                ("codigo", models.CharField(blank=True, max_length=30, null=True, unique=True)),
                 ("nombre", models.CharField(max_length=200)),
                 ("email", models.EmailField(max_length=254)),
                 ("documento", models.CharField(max_length=30)),
