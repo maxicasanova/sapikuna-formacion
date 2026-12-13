@@ -31,6 +31,12 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const loginConGoogle = useCallback(async (credential) => {
+    const { data } = await authApi.loginConGoogle(credential);
+    setUsuario(data);
+    return data;
+  }, []);
+
   const registro = useCallback(async (datos) => {
     const { data } = await authApi.registro(datos);
     setUsuario(data);
@@ -43,12 +49,14 @@ export function AuthProvider({ children }) {
     } catch {
       // Sesión ya vencida o cerrada en otra pestaña: igual se sale en esta.
     } finally {
+      // Que Google no vuelva a entrar solo con la misma cuenta.
+      window.google?.accounts?.id?.disableAutoSelect?.();
       setUsuario(null);
     }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, registro, logout }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, loginConGoogle, registro, logout }}>
       {children}
     </AuthContext.Provider>
   );

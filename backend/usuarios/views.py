@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.decorators import method_decorator
@@ -10,7 +11,7 @@ from rest_framework.views import APIView
 
 from core.exceptions import ErrorDeNegocio
 
-from . import contrasena
+from . import contrasena, google
 from .serializers import (
     LoginSerializer,
     OlvideContrasenaSerializer,
@@ -66,6 +67,31 @@ class LoginView(APIView):
             )
         login(request, usuario)
         return Response(UsuarioSerializer(usuario).data)
+
+
+class GoogleConfigView(APIView):
+    """GET auth/google/: si está habilitado y el ID de cliente (público) para el botón."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response({"habilitado": google.habilitado(), "client_id": settings.GOOGLE_CLIENT_ID or None})
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class GoogleLoginView(APIView):
+    """POST auth/google/login/ {credential}: el ID token que devuelve el botón de Google."""
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        usuario, cuenta_nueva = google.usuario_desde_google(request.data.get("credential"))
+        login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+        return Response(
+            UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED if cuenta_nueva else status.HTTP_200_OK
+        )
 
 
 class LogoutView(APIView):

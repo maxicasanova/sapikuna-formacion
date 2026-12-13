@@ -193,7 +193,7 @@ export default function PedidosTalleres() {
                   <span>
                     <strong>{a.alumna.email}</strong>
                     {(a.alumna.nombre || a.alumna.apellido) && ` · ${a.alumna.nombre} ${a.alumna.apellido}`.trimEnd()}
-                    {!a.alumna.cuenta_activada && <span className="text-xs text-tinta-suave"> (todavía no eligió contraseña)</span>}
+                    {!a.alumna.cuenta_activada && <span className="text-xs text-tinta-suave"> (sin contraseña: entra con Google o con el link del email)</span>}
                   </span>
                   <span>{a.taller.nombre}</span>
                   <span className="text-xs text-tinta-suave">

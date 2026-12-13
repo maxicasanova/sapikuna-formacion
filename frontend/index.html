@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- No mandar la URL (por ejemplo, un link de restablecer contraseña) a otros sitios. -->
-    <meta name="referrer" content="no-referrer" />
+    <!-- A otros sitios solo se manda el origen, nunca la ruta. El token de
+         restablecer contraseña va en el fragmento (#), que nunca viaja. Con
+         "no-referrer", el botón de Google no puede validar el origen. -->
+    <meta name="referrer" content="strict-origin" />
     <title>Sapikuna Formación</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
