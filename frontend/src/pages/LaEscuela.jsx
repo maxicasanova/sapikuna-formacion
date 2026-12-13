@@ -125,10 +125,12 @@ export default function LaEscuela() {
             {fotos.length > 0 && (
               <section className={`${PAGE_CONTAINER} pt-16`}>
                 <h2 className="font-display font-bold text-3xl m-0">{hay(c.galeria.titulo) ? c.galeria.titulo : "Galería"}</h2>
-                <div className="grid gap-4 mt-8 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+                {/* Columnas tipo mosaico: cada foto se ve entera, con su proporción
+                    (las obras no se recortan). */}
+                <div className="mt-8 columns-[220px] gap-4">
                   {fotos.map((f, i) => (
-                    <figure key={i} className="m-0">
-                      <img src={f.foto} alt={f.alt || ""} loading="lazy" className="w-full aspect-square rounded-xl object-cover" />
+                    <figure key={i} className="m-0 mb-4 break-inside-avoid">
+                      <img src={f.foto} alt={f.alt || ""} loading="lazy" className="block w-full h-auto rounded-xl" />
                       {hay(f.alt) && <figcaption className="mt-2 text-sm text-tinta-suave">{f.alt}</figcaption>}
                     </figure>
                   ))}
