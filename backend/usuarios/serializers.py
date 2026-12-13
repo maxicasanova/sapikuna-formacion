@@ -13,7 +13,7 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ["id", "email", "first_name", "last_name", "is_staff", "permisos"]
+        fields = ["id", "email", "first_name", "last_name", "is_staff", "is_superuser", "permisos"]
         read_only_fields = fields
 
     def get_permisos(self, obj):
