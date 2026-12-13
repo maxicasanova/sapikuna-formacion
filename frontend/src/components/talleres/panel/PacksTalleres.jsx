@@ -63,11 +63,14 @@ function FormPack({ inicial, talleres, onEnviar, onCancelar, etiqueta }) {
 /** Packs: varios talleres a un precio fijo que pone la escuela. */
 export default function PacksTalleres({ packs, talleres, onCambio }) {
   const [editando, setEditando] = useState(null);
+  const [borrando, setBorrando] = useState(null);
   const { error, guardar } = useGuardar();
   const nombre = Object.fromEntries(talleres.map((t) => [t.id, t.nombre]));
 
   async function borrar(id) {
-    if (await guardar(() => talleresEscuelaApi.borrarPack(id))) onCambio();
+    const ok = await guardar(() => talleresEscuelaApi.borrarPack(id));
+    setBorrando(null);
+    if (ok) onCambio();
   }
 
   return (
@@ -98,7 +101,15 @@ export default function PacksTalleres({ packs, talleres, onCambio }) {
                 </span>
                 <span className="flex gap-3 text-sm">
                   <button type="button" onClick={() => setEditando(p.id)} className="underline">Editar</button>
-                  <button type="button" onClick={() => borrar(p.id)} className="text-red-700 underline" aria-label={`Borrar el pack ${p.nombre}`}>Borrar</button>
+                  {borrando === p.id ? (
+                    <>
+                      <span>¿Borrar el pack?</span>
+                      <button type="button" onClick={() => borrar(p.id)} className="text-red-700 underline">Sí, borrar</button>
+                      <button type="button" onClick={() => setBorrando(null)} className="underline">No</button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setBorrando(p.id)} className="text-red-700 underline" aria-label={`Borrar el pack ${p.nombre}`}>Borrar</button>
+                  )}
                 </span>
               </div>
             )}

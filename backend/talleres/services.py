@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -17,7 +18,7 @@ from core.tasks import enviar_email
 from usuarios.contrasena import link_para_elegir_contrasena
 from usuarios.models import Usuario, UsuarioManager
 
-from .models import Acceso, MaterialTaller, Solicitud, Taller
+from .models import Acceso, Leccion, MaterialTaller, Solicitud, Taller
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,28 @@ def atender_solicitud(solicitud, usuario, ahora=None):
     return solicitud
 
 
+# ── Orden de las clases ───────────────────────────────────────────────────────
+
+
+def siguiente_orden(taller):
+    ultimo = taller.lecciones.aggregate(m=Max("orden"))["m"]
+    return 0 if ultimo is None else ultimo + 1
+
+
+def reordenar_lecciones(taller, ids):
+    """Deja las clases del taller en el orden de `ids` (0, 1, 2…), en una sola
+    transacción. `ids` tiene que ser exactamente el conjunto de clases del taller."""
+    with transaction.atomic():
+        lecciones = {l.pk: l for l in Leccion.objects.select_for_update().filter(taller=taller)}
+        if len(ids) != len(set(ids)) or set(ids) != set(lecciones):
+            raise ErrorDeNegocio(
+                "La lista no coincide con las clases del taller. Recargá la página.", code="orden_desactualizado"
+            )
+        for posicion, pk in enumerate(ids):
+            lecciones[pk].orden = posicion
+        Leccion.objects.bulk_update(lecciones.values(), ["orden"])
+
+
 # ── Acceso a mano ─────────────────────────────────────────────────────────────
 
 
@@ -135,7 +158,7 @@ def dar_acceso(*, email, talleres, otorgado_por, nombre="", apellido="", nota=""
                     usuario.set_unusable_password()
                     usuario.save(update_fields=["password"])
             except IntegrityError:  # se creó la misma cuenta a la vez (registro u otro panel)
-                usuario = Usuario.objects.get(email=email)
+                usuario = Usuario.objects.select_for_update().get(email=email)
                 cuenta_nueva = False
         if not usuario.is_active:
             raise ErrorDeNegocio("Esa cuenta está desactivada.", code="cuenta_inactiva")
@@ -145,14 +168,20 @@ def dar_acceso(*, email, talleres, otorgado_por, nombre="", apellido="", nota=""
                 "taller_id", flat=True
             )
         )
-        nuevos = [
-            Acceso.objects.create(
-                alumna=usuario, taller=t, origen=Acceso.Origen.MANUAL, otorgado_por=otorgado_por,
-                otorgado_en=ahora, nota=nota,
-            )
-            for t in talleres
-            if t.pk not in ya_tiene
-        ]
+        nuevos = []
+        for t in talleres:
+            if t.pk in ya_tiene:
+                continue
+            try:
+                with transaction.atomic():
+                    nuevos.append(
+                        Acceso.objects.create(
+                            alumna=usuario, taller=t, origen=Acceso.Origen.MANUAL, otorgado_por=otorgado_por,
+                            otorgado_en=ahora, nota=nota,
+                        )
+                    )
+            except IntegrityError:  # otro proceso le dio el mismo acceso a la vez: ya lo tiene
+                pass
         if solicitud is not None:
             atender_solicitud(solicitud, otorgado_por, ahora)
 
@@ -239,7 +268,8 @@ def mis_talleres(alumna):
 def taller_para_alumna(alumna, slug):
     """Con acceso vigente: el taller con sus clases y material. Cualquier otro
     caso (no existe, sin acceso, acceso quitado): 404, sin decir cuál."""
-    taller = Taller.objects.select_related("escuela").filter(slug=slug).first()
+    # TODO multi-escuela: el slug es único por escuela; acá hay que filtrar por la escuela del sitio.
+    taller = Taller.objects.select_related("escuela").filter(slug=slug, escuela__activa=True).first()
     if taller is None or not tiene_acceso(alumna, taller.pk):
         raise _no_encontrado()
     return taller

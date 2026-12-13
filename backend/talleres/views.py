@@ -1,4 +1,4 @@
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -87,7 +87,10 @@ class TallerPublicoView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, slug):
-        taller = get_object_or_404(_talleres_publicados().prefetch_related("packs"), slug=slug)
+        # TODO multi-escuela: filtrar por la escuela del sitio (el slug es único por escuela).
+        taller = _talleres_publicados().prefetch_related("packs__talleres").filter(slug=slug).first()
+        if taller is None:
+            raise Http404
         return Response(TallerPublicoDetalleSerializer(taller).data)
 
 
@@ -176,7 +179,10 @@ class TallerEscuelaViewSet(_BaseContenido):
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
-        return Taller.objects.filter(escuela=_escuela())
+        return Taller.objects.filter(escuela=_escuela()).annotate(
+            n_clases=Count("lecciones", distinct=True),
+            n_accesos=Count("accesos", filter=Q(accesos__revocado_en__isnull=True), distinct=True),
+        )
 
     def perform_create(self, serializer):
         serializer.save(escuela=_escuela())
@@ -184,6 +190,16 @@ class TallerEscuelaViewSet(_BaseContenido):
 
 class LeccionEscuelaViewSet(_BaseContenido):
     serializer_class = LeccionEscuelaSerializer
+
+    @action(detail=False, methods=["post"])
+    def reordenar(self, request):
+        """POST {taller, ids: [...]}: deja las clases en ese orden (0, 1, 2…), todo junto."""
+        taller = get_object_or_404(Taller, pk=_entero(request.data.get("taller"), "taller"), escuela=_escuela())
+        ids = request.data.get("ids")
+        if not isinstance(ids, list):
+            raise ErrorDeNegocio("Mandá la lista de clases.", code="ids_invalidos", status_code=400)
+        services.reordenar_lecciones(taller, [_entero(i, "ids") for i in ids])
+        return Response(LeccionEscuelaSerializer(taller.lecciones.all(), many=True).data)
 
     def get_queryset(self):
         qs = Leccion.objects.filter(taller__escuela=_escuela())
@@ -193,9 +209,13 @@ class LeccionEscuelaViewSet(_BaseContenido):
         return qs
 
     def perform_create(self, serializer):
-        if serializer.validated_data["taller"].escuela_id != _escuela().pk:
+        taller = serializer.validated_data["taller"]
+        if taller.escuela_id != _escuela().pk:
             raise ErrorDeNegocio("Ese taller es de otra escuela.", code="otra_escuela", status_code=400)
-        serializer.save()
+        if "orden" in serializer.validated_data:
+            serializer.save()
+        else:  # al final, aunque se hayan borrado clases del medio
+            serializer.save(orden=services.siguiente_orden(taller))
 
 
 class MaterialEscuelaViewSet(_BaseContenido):
@@ -232,6 +252,15 @@ class PackEscuelaViewSet(_BaseContenido):
 
     def perform_create(self, serializer):
         serializer.save(escuela=_escuela())
+
+    def perform_destroy(self, instance):
+        # Un pedido pendiente sin su pack quedaría sin saber qué pidió.
+        if instance.solicitudes.filter(atendida_en__isnull=True).exists():
+            raise ErrorDeNegocio(
+                "Hay pedidos pendientes de este pack. Atendelos primero, o despublicalo en lugar de borrarlo.",
+                code="pack_con_pedidos",
+            )
+        instance.delete()
 
 
 class SubirMaterialTallerView(APIView):

@@ -18,15 +18,20 @@ function aSlug(texto) {
 /** Datos de un taller (nuevo o existente). El precio vacío muestra "Consultá el precio". */
 export default function FormTaller({ taller, onGuardado }) {
   const [datos, setDatos] = useState(VACIO);
+  // En un taller nuevo, la dirección sale del nombre hasta que se la edita a mano.
+  const [slugTocado, setSlugTocado] = useState(false);
   const { enviando, errores, error, guardado, guardar } = useGuardar();
 
   useEffect(() => {
     setDatos(taller ? { ...VACIO, ...taller, precio: taller.precio ?? "" } : VACIO);
+    setSlugTocado(false);
   }, [taller]);
 
   const cambiar = (campo) => (e) => {
     const valor = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-    setDatos((d) => ({ ...d, [campo]: valor, ...(campo === "nombre" && !taller ? { slug: aSlug(valor) } : {}) }));
+    if (campo === "slug") setSlugTocado(true);
+    const autoSlug = campo === "nombre" && !taller && !slugTocado;
+    setDatos((d) => ({ ...d, [campo]: valor, ...(autoSlug ? { slug: aSlug(valor) } : {}) }));
   };
 
   async function enviar(e) {

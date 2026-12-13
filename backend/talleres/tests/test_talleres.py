@@ -389,3 +389,100 @@ def test_should_keep_workshop_files_when_cleaning_orphans():
     limpiar_huerfanos()
 
     assert Archivo.objects.filter(pk=archivo.pk).exists()
+
+
+# ── Hallazgos de la revisión ──────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_add_a_new_class_at_the_end_when_classes_in_the_middle_were_deleted():
+    taller = TallerFactory()
+    LeccionFactory(taller=taller, orden=2)
+    LeccionFactory(taller=taller, orden=3)
+    cliente = _cliente(_staff(TALLERES))
+
+    respuesta = cliente.post("/api/v1/escuela/talleres-lecciones/",
+                             {"taller": taller.pk, "titulo": "Nueva", "video": "LXIXKJcUxtk"}, format="json")
+
+    assert respuesta.status_code == 201
+    assert respuesta.json()["orden"] == 4
+
+
+@pytest.mark.django_db
+def test_should_renumber_all_classes_when_reordering():
+    taller = TallerFactory()
+    a, b, c = (LeccionFactory(taller=taller, orden=o) for o in (0, 5, 9))
+    cliente = _cliente(_staff(TALLERES))
+    url = "/api/v1/escuela/talleres-lecciones/reordenar/"
+
+    ok = cliente.post(url, {"taller": taller.pk, "ids": [c.pk, a.pk, b.pk]}, format="json")
+    incompleta = cliente.post(url, {"taller": taller.pk, "ids": [c.pk, a.pk]}, format="json")
+
+    assert ok.status_code == 200
+    assert [(l["id"], l["orden"]) for l in ok.json()] == [(c.pk, 0), (a.pk, 1), (b.pk, 2)]
+    assert incompleta.status_code == 409
+    assert _cliente(_staff(VER)).post(url, {"taller": taller.pk, "ids": []}, format="json").status_code == 403
+
+
+@pytest.mark.django_db
+def test_should_reject_content_and_access_from_another_school_when_saving():
+    from escuelas.tests.factories import EscuelaFactory
+
+    propio = TallerFactory()
+    ajeno = TallerFactory(escuela=EscuelaFactory(activa=False))
+    solicitud_ajena = Solicitud.objects.create(escuela=ajeno.escuela, taller=ajeno, nombre="X", email="x@example.com", pais="Chile")
+    contenido = _cliente(_staff(TALLERES))
+    accesos = _cliente(_staff(VER, GESTIONAR))
+
+    leccion = contenido.post("/api/v1/escuela/talleres-lecciones/",
+                             {"taller": ajeno.pk, "titulo": "X", "video": "LXIXKJcUxtk"}, format="json")
+    material = contenido.post("/api/v1/escuela/talleres-materiales/",
+                              {"taller": ajeno.pk, "titulo": "X", "url": "https://example.com/x.pdf"}, format="json")
+    pack = contenido.post("/api/v1/escuela/talleres-packs/",
+                          {"nombre": "P", "slug": "p", "talleres": [propio.pk, ajeno.pk]}, format="json")
+    acceso = accesos.post("/api/v1/escuela/talleres-accesos/",
+                          {"email": "a@example.com", "talleres": [ajeno.pk]}, format="json")
+    con_solicitud = accesos.post("/api/v1/escuela/talleres-accesos/",
+                                 {"email": "a@example.com", "talleres": [propio.pk], "solicitud": solicitud_ajena.pk},
+                                 format="json")
+
+    assert [r.status_code for r in (leccion, material, pack, acceso, con_solicitud)] == [400] * 5
+    assert not Acceso.objects.exists()
+
+
+@pytest.mark.django_db
+def test_should_reject_a_public_request_when_the_csrf_token_is_missing():
+    taller = TallerFactory()
+    cliente = APIClient(enforce_csrf_checks=True)
+    cliente.force_authenticate(user=UsuarioFactory())
+
+    respuesta = _solicitar(cliente, taller.escuela, taller=taller.slug)
+
+    assert respuesta.status_code == 403
+    assert not Solicitud.objects.exists()
+
+
+@pytest.mark.django_db
+def test_should_not_delete_a_pack_when_it_has_pending_requests():
+    t1 = TallerFactory()
+    t2 = TallerFactory(escuela=t1.escuela)
+    pack = PackFactory(escuela=t1.escuela)
+    pack.talleres.set([t1, t2])
+    Solicitud.objects.create(escuela=t1.escuela, pack=pack, nombre="Ana", email="ana@example.com", pais="Chile")
+
+    respuesta = _cliente(_staff(TALLERES)).delete(f"/api/v1/escuela/talleres-packs/{pack.pk}/")
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["code"] == "pack_con_pedidos"
+
+
+@pytest.mark.django_db
+def test_should_hide_a_pack_on_the_workshop_page_when_it_has_less_than_two_published_workshops(api_client):
+    t1 = TallerFactory()
+    t2 = TallerFactory(escuela=t1.escuela, publicado=False)
+    pack = PackFactory(escuela=t1.escuela)
+    pack.talleres.set([t1, t2])
+
+    respuesta = api_client.get(f"/api/v1/publico/talleres/{t1.slug}/")
+
+    assert respuesta.json()["packs"] == []

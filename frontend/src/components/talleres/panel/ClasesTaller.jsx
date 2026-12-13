@@ -62,12 +62,10 @@ export default function ClasesTaller({ taller, lecciones, onCambio }) {
   const { error, guardar } = useGuardar();
 
   async function mover(i, delta) {
-    const otra = lecciones[i + delta];
-    const esta = lecciones[i];
-    const ok = await guardar(async () => {
-      await talleresEscuelaApi.actualizarLeccion(esta.id, { orden: i + delta });
-      return talleresEscuelaApi.actualizarLeccion(otra.id, { orden: i });
-    });
+    // El backend renumera todas las clases juntas (0, 1, 2…) en una transacción.
+    const ids = lecciones.map((l) => l.id);
+    [ids[i], ids[i + delta]] = [ids[i + delta], ids[i]];
+    const ok = await guardar(() => talleresEscuelaApi.reordenarLecciones(taller.id, ids));
     if (ok) onCambio();
   }
 
@@ -133,7 +131,8 @@ export default function ClasesTaller({ taller, lecciones, onCambio }) {
           inicial={VACIA}
           etiquetaBoton="Agregar clase"
           onEnviar={async (datos) => {
-            const r = await talleresEscuelaApi.crearLeccion({ ...cuerpo(datos, lecciones.length), taller: taller.id });
+            // Sin orden: el backend la pone al final.
+            const r = await talleresEscuelaApi.crearLeccion({ ...cuerpo(datos), taller: taller.id });
             onCambio();
             return r;
           }}

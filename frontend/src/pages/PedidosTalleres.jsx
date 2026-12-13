@@ -32,6 +32,7 @@ export default function PedidosTalleres() {
     try {
       const { data } = await accesosApi.listar(p);
       setAccesos(data);
+      setError(null);
     } catch (e) {
       setError(mensajeDeError(e, "No pudimos cargar los accesos."));
     }
@@ -41,6 +42,7 @@ export default function PedidosTalleres() {
     try {
       const { data } = await accesosApi.solicitudes(todas ? {} : { pendientes: "1" });
       setSolicitudes(data);
+      setError(null);
     } catch (e) {
       setError(mensajeDeError(e, "No pudimos cargar los pedidos."));
     }
@@ -141,7 +143,7 @@ export default function PedidosTalleres() {
                 </div>
                 {puedeGestionar && !s.atendida_en && (
                   <div className="flex gap-3 text-sm">
-                    <button type="button" onClick={() => setDesdeSolicitud(s)} className="underline font-medium" aria-label={`Dar acceso a ${s.nombre}`}>
+                    <button type="button" onClick={() => setDesdeSolicitud({ ...s })} className="underline font-medium" aria-label={`Dar acceso a ${s.nombre}`}>
                       Dar acceso
                     </button>
                     <button type="button" onClick={() => atender(s.id)} className="underline" aria-label={`Marcar atendido el pedido de ${s.nombre}`}>

@@ -8,11 +8,13 @@ import ClasesTaller from "../components/talleres/panel/ClasesTaller";
 import FormTaller from "../components/talleres/panel/FormTaller";
 import MaterialesTaller from "../components/talleres/panel/MaterialesTaller";
 import PacksTalleres from "../components/talleres/panel/PacksTalleres";
+import { useAuth } from "../context/AuthContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { formatoMonto, mensajeDeError } from "../utils/formato";
 
 /** Contenido de los talleres asincrónicos (puede_gestionar_talleres). */
 export default function PanelTalleres() {
+  const { usuario } = useAuth();
   const [talleres, setTalleres] = useState([]);
   const [packs, setPacks] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -69,7 +71,9 @@ export default function PanelTalleres() {
               Talleres grabados que se venden sueltos o en packs. El catálogo público está en <Link to="/talleres">/talleres</Link>.
             </p>
           </div>
-          <Link to="/panel/talleres/solicitudes" className="text-sm font-medium">Pedidos y accesos →</Link>
+          {usuario?.permisos?.puede_ver_inscripciones && (
+            <Link to="/panel/talleres/solicitudes" className="text-sm font-medium">Pedidos y accesos →</Link>
+          )}
         </div>
         {cargando && <p className="text-tinta-suave">Cargando…</p>}
         {error && <p className="text-cochinilla" role="alert">{error}</p>}

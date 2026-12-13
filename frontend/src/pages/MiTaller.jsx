@@ -29,6 +29,8 @@ export default function MiTaller() {
 
   useEffect(() => {
     let activo = true;
+    setActual(0);
+    setEstado({ taller: null, cargando: true, error: null });
     talleresApi
       .miTaller(slug)
       .then(({ data }) => activo && setEstado({ taller: data, cargando: false, error: null }))
@@ -39,7 +41,7 @@ export default function MiTaller() {
   }, [slug]);
 
   const { taller: t, cargando, error } = estado;
-  const leccion = t?.lecciones[actual];
+  const leccion = t?.lecciones[actual] ?? t?.lecciones[0];
 
   return (
     <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">

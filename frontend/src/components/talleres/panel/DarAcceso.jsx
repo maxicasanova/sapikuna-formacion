@@ -79,7 +79,14 @@ export default function DarAcceso({ talleres, desdeSolicitud, onListo }) {
         <button type="submit" disabled={enviando} className="px-4 min-h-[44px] rounded-lg bg-cochinilla text-white font-semibold">
           {enviando ? "Dando acceso…" : "Dar acceso"}
         </button>
-        {datos.solicitud && <span className="text-sm text-tinta-suave">El pedido queda marcado como atendido.</span>}
+        {datos.solicitud && (
+          <span className="text-sm text-tinta-suave">
+            El pedido queda marcado como atendido.{" "}
+            <button type="button" onClick={() => setDatos({ ...datos, solicitud: null })} className="underline">
+              No vincular al pedido
+            </button>
+          </span>
+        )}
       </div>
       {resultado && <p className="m-0 text-sm text-green-700" role="status">{resultado}</p>}
       {error && !Object.keys(errores).length && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}

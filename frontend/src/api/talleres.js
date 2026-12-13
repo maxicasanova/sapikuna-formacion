@@ -21,6 +21,7 @@ export const talleresEscuelaApi = {
   crearLeccion: (datos) => client.post("/escuela/talleres-lecciones/", datos),
   actualizarLeccion: (id, datos) => client.patch(`/escuela/talleres-lecciones/${id}/`, datos),
   borrarLeccion: (id) => client.delete(`/escuela/talleres-lecciones/${id}/`),
+  reordenarLecciones: (taller, ids) => client.post("/escuela/talleres-lecciones/reordenar/", { taller, ids }),
   materiales: (taller) => client.get("/escuela/talleres-materiales/", { params: { taller } }),
   crearMaterial: (datos) => client.post("/escuela/talleres-materiales/", datos),
   borrarMaterial: (id) => client.delete(`/escuela/talleres-materiales/${id}/`),

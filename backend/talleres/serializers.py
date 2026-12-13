@@ -67,10 +67,11 @@ class TallerPublicoDetalleSerializer(TallerPublicoSerializer):
         return [{"titulo": l.titulo, "duracion_minutos": l.duracion_minutos} for l in obj.lecciones.all()]
 
     def get_packs(self, obj):
+        # Igual que PackPublicoView: solo packs con al menos dos talleres publicados.
         return [
             {"nombre": p.nombre, "slug": p.slug, "precio": _monto(p.precio)}
             for p in obj.packs.all()
-            if p.publicado
+            if p.publicado and sum(1 for t in p.talleres.all() if t.publicado) >= 2
         ]
 
 
@@ -243,10 +244,13 @@ class TallerEscuelaSerializer(_SlugUnicoPorEscuela, serializers.ModelSerializer)
         return valor
 
     def get_cantidad_clases(self, obj):
-        return obj.lecciones.count()
+        # Anotado en TallerEscuelaViewSet.get_queryset (sin N+1); recién creado, se cuenta.
+        valor = getattr(obj, "n_clases", None)
+        return obj.lecciones.count() if valor is None else valor
 
     def get_cantidad_accesos(self, obj):
-        return obj.accesos.filter(revocado_en__isnull=True).count()
+        valor = getattr(obj, "n_accesos", None)
+        return obj.accesos.filter(revocado_en__isnull=True).count() if valor is None else valor
 
 
 class LeccionEscuelaSerializer(serializers.ModelSerializer):

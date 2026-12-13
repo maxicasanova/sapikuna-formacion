@@ -77,7 +77,33 @@ describe("Panel de talleres", () => {
     await user.click(screen.getByRole("button", { name: "Agregar clase" }));
 
     expect(talleresEscuelaApi.crearLeccion).toHaveBeenCalledWith(
-      expect.objectContaining({ taller: 1, titulo: "Urdido", video: "https://youtu.be/LXIXKJcUxtk", orden: 0 })
+      expect.objectContaining({ taller: 1, titulo: "Urdido", video: "https://youtu.be/LXIXKJcUxtk" })
     );
+    expect(talleresEscuelaApi.crearLeccion.mock.calls[0][0]).not.toHaveProperty("orden");
+  });
+
+  it("test_should_send_the_whole_new_order_when_moving_a_class", async () => {
+    const user = userEvent.setup();
+    auth.valor = { usuario: usuario({ puede_gestionar_talleres: true }), cargando: false, logout: vi.fn() };
+    talleresEscuelaApi.lecciones.mockResolvedValue({
+      data: [
+        { id: 10, titulo: "A", video: "AAAAAAAAAAA", orden: 2 },
+        { id: 11, titulo: "B", video: "BBBBBBBBBBB", orden: 2 },
+        { id: 12, titulo: "C", video: "CCCCCCCCCCC", orden: 3 },
+      ],
+    });
+    talleresEscuelaApi.reordenarLecciones = vi.fn().mockResolvedValue({ data: [] });
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "Editar Caracolillo" }));
+    await user.click(await screen.findByRole("button", { name: "Subir C" }));
+    expect(talleresEscuelaApi.reordenarLecciones).toHaveBeenCalledWith(1, [10, 12, 11]);
+  });
+
+  it("test_should_not_link_to_requests_without_permission_to_see_enrollments", async () => {
+    auth.valor = { usuario: usuario({ puede_gestionar_talleres: true }), cargando: false, logout: vi.fn() };
+    renderizar();
+    expect(await screen.findByRole("button", { name: "Editar Caracolillo" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Pedidos y accesos/ })).not.toBeInTheDocument();
   });
 });
