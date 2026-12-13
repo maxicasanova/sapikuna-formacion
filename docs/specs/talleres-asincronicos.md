@@ -1,6 +1,6 @@
 # Spec: talleres asincrónicos (a tu ritmo)
 
-**Estado:** borrador para revisar con la escuela. Las decisiones abiertas están en la sección 9; ninguna se implementa hasta que la escuela las confirme.
+**Estado:** decisiones de la escuela tomadas (sección 9), salvo el botón de arrepentimiento para contenido digital (9.4), que bloquea publicar la venta pero no la entrega 1.
 
 **Objetivo:** vender y dar acceso a los talleres asincrónicos de Sapikuna desde la plataforma, en lugar del circuito actual (formulario de Google, comprobante de pago y acceso manual a una lista privada de YouTube).
 
@@ -56,7 +56,7 @@ Constraint: un solo acceso vigente (sin `revocado_en`) por alumna y taller.
 
 1. **Comprar** (taller o pack, logueada):
    - 400 si no está publicado; 409 `ya_tiene_acceso` si es un taller que ya tiene.
-   - **Pack con talleres que ya tiene:** se permite y se avisa antes de pagar cuáles ya tiene (decisión abierta 9.3).
+   - **Pack con talleres que ya tiene:** se permite y se avisa antes de pagar cuáles ya tiene (decisión 9.3).
    - País distinto de Argentina → 409 `pais_exterior`: el frontend ofrece la solicitud. La regla vive en el backend; el frontend solo la refleja.
    - Crea la `Compra` `pendiente_pago`, un `Pago` con el precio del taller o pack leído de la base y la preferencia de Mercado Pago. Sin reserva ni vencimiento: no hay cupo que liberar.
    - Si ya hay una compra pendiente del mismo taller o pack, se reutiliza (un link nuevo sobre el mismo pago) en vez de crear otra.
@@ -107,7 +107,7 @@ Constraint: un solo acceso vigente (sin `revocado_en`) por alumna y taller.
 ## 7. Carga inicial y migración de alumnas
 
 - La escuela pasa a "no listado" los videos de cada taller y los carga en el panel. Un comando puede leer una lista de YouTube y crear las lecciones con título y orden, pero necesita una clave de la API de YouTube (credencial: se pregunta antes).
-- Las alumnas que ya compraron se cargan con "Dar acceso". Si son muchas, se agrega una importación por CSV (decisión abierta 9.5).
+- Las alumnas que ya compraron (menos de 20) se cargan con "Dar acceso", de a una (decisión 9.5).
 
 ## 8. Criterios de aceptación (tests)
 
@@ -121,17 +121,17 @@ Constraint: un solo acceso vigente (sin `revocado_en`) por alumna y taller.
 - Endpoints de escuela sin permiso → 403; la UI no muestra la opción.
 - Pago aprobado de una inscripción a la diplomatura → sigue funcionando igual (regresión del webhook compartido).
 
-## 9. Decisiones abiertas (las define la escuela)
+## 9. Decisiones de la escuela (13/12/2026)
 
-1. **Duración del acceso.** Propuesta: para siempre.
-2. **Consultas.** Propuesta: por email, como hoy, con un botón en cada taller.
-3. **Packs con talleres que ya tiene.** Propuesta: se permite con un aviso, al precio fijo del pack.
-4. **Botón de arrepentimiento en contenido digital.** El derecho de 10 días puede tener reglas distintas cuando el contenido se entrega al instante. Necesita revisión legal antes de abrir la venta.
-5. **Cuántas alumnas actuales hay que migrar.** Define si alcanza con "Dar acceso" o hace falta importar un CSV.
-6. **Dónde aparecen los talleres.** Propuesta: link "Talleres" en el encabezado; la página principal sigue siendo la de la diplomatura.
-7. **Precios del exterior.** Quedan fuera de la plataforma: los arregla la escuela al responder la solicitud.
+1. **Duración del acceso:** para siempre. `Acceso` no tiene vencimiento; solo se corta si la escuela lo quita.
+2. **Consultas:** por email, como hoy, con un botón "Consultar por email" en cada taller.
+3. **Packs con talleres que ya tiene:** se permite con un aviso antes de pagar, al precio fijo del pack.
+4. **Botón de arrepentimiento en contenido digital: SIN RESOLVER.** El derecho de 10 días puede tener reglas distintas cuando el contenido se entrega al instante. **Bloquea abrir la venta (entrega 2), no la entrega 1.** Hasta resolverlo, la entrega 2 se puede construir pero no publicar.
+5. **Alumnas actuales a migrar:** menos de 20. Alcanza con "Dar acceso" de a una; no hace falta importar un CSV.
+6. **Dónde aparecen:** link en el encabezado de todas las páginas públicas; la página principal sigue siendo la de la diplomatura. El texto exacto del link se define después ("Talleres" provisorio).
+7. **Precios del exterior:** fuera de la plataforma; los arregla la escuela al responder la solicitud.
 
 ## 10. Entregas propuestas
 
 1. **Talleres, contenido y acceso a mano:** modelos, panel de talleres y lecciones, catálogo público, "Mis talleres", dar y quitar acceso, y solicitudes del exterior. Ya sirve para migrar a las alumnas actuales sin cobrar nada nuevo.
-2. **Venta con Mercado Pago:** compra de talleres y packs, extensión de `Pago` y del webhook, y emails de compra.
+2. **Venta con Mercado Pago:** compra de talleres y packs, extensión de `Pago` y del webhook, y emails de compra. No se publica hasta resolver 9.4.
