@@ -36,14 +36,6 @@ def pedir_restablecimiento(email):
         logger.exception("No se pudo encolar el pedido de restablecimiento de contraseña")
 
 
-def _creada_por_la_escuela(usuario):
-    """Cuenta sin contraseña que la escuela creó al darle acceso a un taller:
-    si el link del primer email venció, "olvidé mi contraseña" le manda otro."""
-    from talleres.models import Acceso
-
-    return Acceso.objects.filter(alumna=usuario, revocado_en__isnull=True).exists()
-
-
 def link_para_elegir_contrasena(usuario):
     """Link de un solo uso para que una cuenta creada por la escuela (sin
     contraseña) elija la suya. Mismo token y misma pantalla que "olvidé mi
@@ -55,9 +47,14 @@ def link_para_elegir_contrasena(usuario):
 
 def mandar_link(email):
     """Corre en el worker. Si hay una cuenta activa con ese email, le manda el
-    link (como mucho 3 por hora por email, para no inundar una casilla)."""
+    link (como mucho 3 por hora por email, para no inundar una casilla).
+
+    También a las cuentas sin contraseña: las que creó la escuela al dar acceso
+    a un taller (si venció el link del primer email) y las creadas con Google
+    (por si dejan de entrar con Google). El link llega a su propio email. Para
+    bloquear una cuenta se la desactiva (is_active=False)."""
     usuario = Usuario.objects.filter(email=email, is_active=True).first()
-    if usuario is None or not (usuario.has_usable_password() or _creada_por_la_escuela(usuario)):
+    if usuario is None:
         return False
     clave = f"restablecer-contrasena:{usuario.pk}"
     cache.add(clave, 0, timeout=60 * 60)

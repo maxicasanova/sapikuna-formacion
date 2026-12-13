@@ -137,11 +137,21 @@ def test_should_reject_an_unknown_but_well_formed_uid(api_client):
 
 
 @pytest.mark.django_db
-def test_should_not_send_a_link_to_an_account_without_usable_password(api_client):
+def test_should_send_a_link_when_the_account_has_no_password_because_it_was_created_with_google(api_client):
+    # Cuenta creada con Google: puede elegir una contraseña con el link que le
+    # llega a su propio email (por si deja de usar Google para entrar).
     usuario = UsuarioFactory(email="sin-clave@ejemplo.com")
     usuario.set_unusable_password()
     usuario.save()
     api_client.post(OLVIDE, {"email": "sin-clave@ejemplo.com"}, format="json")
+    assert len(mail.outbox) == 1
+    assert mail.outbox[0].to == ["sin-clave@ejemplo.com"]
+
+
+@pytest.mark.django_db
+def test_should_not_send_a_link_when_the_account_is_inactive(api_client):
+    UsuarioFactory(email="baja@ejemplo.com", is_active=False)
+    api_client.post(OLVIDE, {"email": "baja@ejemplo.com"}, format="json")
     assert mail.outbox == []
 
 
