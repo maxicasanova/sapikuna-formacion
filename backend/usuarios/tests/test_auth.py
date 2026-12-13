@@ -105,7 +105,7 @@ def test_should_expose_the_superuser_flag_in_me_when_the_user_is_superuser(api_c
 
 
 @pytest.mark.django_db
-def test_should_not_flag_a_regular_user_as_superuser_in_me(alumna_client):
+def test_should_not_flag_superuser_in_me_when_the_user_is_a_regular_student(alumna_client):
     assert alumna_client.get("/api/v1/auth/me/").json()["is_superuser"] is False
 
 

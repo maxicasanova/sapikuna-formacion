@@ -13,13 +13,18 @@ const SIN_PERMISOS = {
   puede_gestionar_talleres: false,
   puede_gestionar_oferta: false,
 };
+const TODOS = Object.fromEntries(Object.keys(SIN_PERMISOS).map((k) => [k, true]));
 
-function renderizar() {
+function renderizar(ruta = "/") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[ruta]}>
       <Encabezado />
     </MemoryRouter>
   );
+}
+
+function barraAdmin() {
+  return within(screen.getByRole("navigation", { name: "Administración" }));
 }
 
 describe("Encabezado", () => {
@@ -34,7 +39,7 @@ describe("Encabezado", () => {
     expect(screen.queryByRole("navigation", { name: "Administración" })).not.toBeInTheDocument();
   });
 
-  it("test_should_show_the_student_name_and_her_links_inside_the_account_menu", () => {
+  it("test_should_show_the_name_and_keep_personal_links_in_the_menu_when_a_student_is_logged_in", () => {
     sesion.usuario = {
       email: "ana@example.com", first_name: "Ana", is_staff: false, is_superuser: false, permisos: SIN_PERMISOS,
     };
@@ -46,11 +51,31 @@ describe("Encabezado", () => {
     expect(screen.queryByRole("link", { name: "Mis talleres" })).not.toBeInTheDocument();
 
     fireEvent.click(boton);
+    expect(boton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("ana@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mis talleres" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mis inscripciones" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Salir" }));
     expect(sesion.logout).toHaveBeenCalled();
+  });
+
+  it("test_should_close_the_menu_and_return_focus_when_escape_is_pressed", () => {
+    sesion.usuario = { email: "ana@example.com", first_name: "Ana", permisos: SIN_PERMISOS };
+    renderizar();
+    const boton = screen.getByRole("button", { name: /Ana/ });
+    fireEvent.click(boton);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Mis talleres" })).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
+  });
+
+  it("test_should_close_the_menu_when_clicking_outside", () => {
+    sesion.usuario = { email: "ana@example.com", first_name: "Ana", permisos: SIN_PERMISOS };
+    renderizar();
+    fireEvent.click(screen.getByRole("button", { name: /Ana/ }));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("link", { name: "Mis talleres" })).not.toBeInTheDocument();
   });
 
   it("test_should_use_the_email_when_the_account_has_no_name", () => {
@@ -59,23 +84,13 @@ describe("Encabezado", () => {
     expect(screen.getByRole("button", { name: /sin\.nombre/ })).toBeInTheDocument();
   });
 
-  it("test_should_put_every_panel_section_in_the_admin_bar_and_mark_the_superuser", () => {
+  it("test_should_list_panel_sections_only_in_the_admin_bar_when_the_user_is_superuser", () => {
     sesion.usuario = {
-      email: "admin@example.com",
-      first_name: "Marisa",
-      is_staff: true,
-      is_superuser: true,
-      permisos: {
-        puede_ver_inscripciones: true,
-        puede_editar_pagina: true,
-        puede_gestionar_campus: true,
-        puede_gestionar_talleres: true,
-        puede_gestionar_oferta: true,
-      },
+      email: "admin@example.com", first_name: "Marisa", is_staff: true, is_superuser: true, permisos: TODOS,
     };
     renderizar();
 
-    const admin = within(screen.getByRole("navigation", { name: "Administración" }));
+    const admin = barraAdmin();
     for (const texto of ["Inscripciones", "Pedidos de talleres", "Clases y material", "Página principal", "Configuración"]) {
       expect(admin.getByRole("link", { name: texto })).toBeInTheDocument();
     }
@@ -87,18 +102,27 @@ describe("Encabezado", () => {
     expect(sitio.getByText("Superusuario")).toBeInTheDocument();
   });
 
-  it("test_should_show_only_the_sections_the_team_member_has_permission_for", () => {
+  it("test_should_show_only_the_permitted_sections_when_a_team_member_has_one_permission", () => {
     sesion.usuario = {
-      email: "profe@example.com",
-      first_name: "Profe",
-      is_staff: false,
-      is_superuser: false,
+      email: "profe@example.com", first_name: "Profe", is_staff: false, is_superuser: false,
       permisos: { ...SIN_PERMISOS, puede_gestionar_talleres: true },
     };
     renderizar();
 
-    const admin = within(screen.getByRole("navigation", { name: "Administración" }));
-    expect(admin.getAllByRole("link").map((l) => l.textContent)).toEqual(["Editar talleres"]);
+    expect(barraAdmin().getAllByRole("link").map((l) => l.textContent)).toEqual(["Editar talleres"]);
     expect(screen.getByText("Equipo")).toBeInTheDocument();
+  });
+
+  it("test_should_mark_the_parent_section_as_current_when_on_a_page_reached_from_it", () => {
+    sesion.usuario = { email: "admin@example.com", first_name: "Marisa", is_superuser: true, permisos: TODOS };
+    renderizar("/panel/talleres");
+    expect(barraAdmin().getByRole("link", { name: "Pedidos de talleres" })).toHaveAttribute("aria-current", "page");
+    expect(barraAdmin().getByRole("link", { name: "Inscripciones" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("test_should_mark_inscripciones_as_current_when_on_interesadas", () => {
+    sesion.usuario = { email: "admin@example.com", first_name: "Marisa", is_superuser: true, permisos: TODOS };
+    renderizar("/panel/interesadas");
+    expect(barraAdmin().getByRole("link", { name: "Inscripciones" })).toHaveAttribute("aria-current", "page");
   });
 });
