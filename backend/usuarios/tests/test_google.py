@@ -156,3 +156,61 @@ def test_should_check_the_audience_against_our_client_id_when_verifying(settings
     google._verificar("token")
 
     assert llamadas == [CLIENT_ID]
+
+
+@pytest.mark.django_db
+def test_should_answer_503_when_google_cannot_be_reached(monkeypatch):
+    from google.auth import exceptions
+
+    def sin_red(credencial):
+        raise exceptions.TransportError("timeout")
+
+    monkeypatch.setattr(google, "_verificar", sin_red)
+
+    respuesta = _entrar()
+
+    assert respuesta.status_code == 503
+    assert respuesta.json()["code"] == "google_no_disponible"
+
+
+@pytest.mark.django_db
+def test_should_reject_with_400_when_the_issuer_is_wrong(monkeypatch):
+    from google.auth import exceptions
+
+    def emisor_malo(credencial):
+        raise exceptions.GoogleAuthError("Wrong issuer")
+
+    monkeypatch.setattr(google, "_verificar", emisor_malo)
+
+    assert _entrar().status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_ask_for_the_password_when_a_panel_account_without_password_has_an_email_google_does_not_manage(monkeypatch):
+    from django.contrib.auth.models import Permission
+
+    staff = Usuario.objects.create_user(email="admin@estudio.com.ar")
+    staff.set_unusable_password()
+    staff.save()
+    staff.user_permissions.add(Permission.objects.get(codename="puede_ver_inscripciones"))
+    _token_de(monkeypatch, email="admin@estudio.com.ar")
+
+    respuesta = _entrar()
+
+    assert respuesta.status_code == 409
+    assert respuesta.json()["code"] == "google_usar_contrasena"
+
+
+def test_should_use_a_short_timeout_when_fetching_googles_keys():
+    sesion = google._SesionConTimeout()
+    llamadas = []
+    import requests as req
+
+    original = req.Session.request
+    req.Session.request = lambda self, *a, **k: llamadas.append(k.get("timeout"))
+    try:
+        sesion.request("GET", "https://www.googleapis.com/oauth2/v1/certs")
+    finally:
+        req.Session.request = original
+
+    assert llamadas == [google.TIMEOUT_GOOGLE_SEGUNDOS]

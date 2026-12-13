@@ -7,16 +7,19 @@ que mande el navegador por fuera del token.
 
 Cuenta: se identifica por el email (no se guarda nada nuevo en Usuario).
 - Si no hay cuenta con ese email, se crea sin contraseña.
-- Si ya hay una, se entra a esa misma cuenta, siempre que Google sea quien
-  responde por ese email (Gmail o una cuenta de Google Workspace con `hd`).
-  Si el email es de otro proveedor y la cuenta tiene contraseña, se pide entrar
-  con la contraseña: Google verificó ese email alguna vez, pero no lo administra
-  (el dominio pudo cambiar de dueño).
+- Si ya hay una, se entra a esa misma cuenta cuando Google es quien responde
+  por ese email (Gmail o una cuenta de Google Workspace con `hd`).
+- Si el email es de otro proveedor, Google lo verificó alguna vez pero no lo
+  administra (el dominio pudo cambiar de dueño). Solo se entra a cuentas sin
+  contraseña y sin acceso al panel (por ejemplo, las que crea la escuela al dar
+  acceso a un taller); al resto se le pide entrar con la contraseña.
 """
 import logging
 
+import requests
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from google.auth import exceptions as errores_google
 from google.auth.transport import requests as transporte_google
 from google.oauth2 import id_token
 
@@ -27,10 +30,21 @@ from .models import Usuario, UsuarioManager
 logger = logging.getLogger(__name__)
 
 DOMINIOS_DE_GOOGLE = {"gmail.com", "googlemail.com"}
+# Para bajar las claves públicas de Google: que un Google lento no deje
+# trabado un worker (el valor por defecto de google-auth es 120 s).
+TIMEOUT_GOOGLE_SEGUNDOS = 5
 
-_INVALIDO = ErrorDeNegocio(
-    "No pudimos confirmar tu cuenta de Google. Probá de nuevo.", code="google_invalido", status_code=400
-)
+
+class _SesionConTimeout(requests.Session):
+    def request(self, *args, **kwargs):
+        kwargs.setdefault("timeout", TIMEOUT_GOOGLE_SEGUNDOS)
+        return super().request(*args, **kwargs)
+
+
+def _invalido():
+    return ErrorDeNegocio(
+        "No pudimos confirmar tu cuenta de Google. Probá de nuevo.", code="google_invalido", status_code=400
+    )
 
 
 def habilitado():
@@ -39,11 +53,22 @@ def habilitado():
 
 def _verificar(credencial):
     """Datos del ID token ya verificado (firma, audiencia, emisor, vencimiento)."""
-    return id_token.verify_oauth2_token(credencial, transporte_google.Request(), settings.GOOGLE_CLIENT_ID)
+    transporte = transporte_google.Request(session=_SesionConTimeout())
+    return id_token.verify_oauth2_token(credencial, transporte, settings.GOOGLE_CLIENT_ID)
 
 
 def _google_responde_por(datos, email):
     return bool(datos.get("hd")) or email.rsplit("@", 1)[-1] in DOMINIOS_DE_GOOGLE
+
+
+def _tiene_acceso_al_panel(usuario):
+    return usuario.is_staff or usuario.is_superuser or usuario.user_permissions.exists() or usuario.groups.exists()
+
+
+def _puede_entrar_con_google(usuario, datos, email):
+    if _google_responde_por(datos, email):
+        return True
+    return not usuario.has_usable_password() and not _tiene_acceso_al_panel(usuario)
 
 
 def usuario_desde_google(credencial):
@@ -51,18 +76,18 @@ def usuario_desde_google(credencial):
     if not habilitado():
         raise ErrorDeNegocio("El ingreso con Google no está habilitado.", code="google_deshabilitado", status_code=404)
     if not isinstance(credencial, str) or not credencial or len(credencial) > 4096:
-        raise _INVALIDO
+        raise _invalido()
     try:
         datos = _verificar(credencial)
-    except ValueError:  # firma, audiencia, emisor o vencimiento inválidos
-        logger.info("ID token de Google rechazado")
-        raise _INVALIDO
-    except Exception:  # no se pudieron bajar las claves de Google
+    except errores_google.TransportError:  # no se pudieron bajar las claves de Google
         logger.exception("No se pudo verificar el ID token de Google")
         raise ErrorDeNegocio(
             "No pudimos comunicarnos con Google. Probá de nuevo en un rato.", code="google_no_disponible",
             status_code=503,
         )
+    except (ValueError, errores_google.GoogleAuthError):  # firma, audiencia, emisor o vencimiento
+        logger.info("ID token de Google rechazado")
+        raise _invalido()
 
     email = datos.get("email")
     if not email or datos.get("email_verified") is not True:
@@ -84,9 +109,9 @@ def usuario_desde_google(credencial):
                 usuario.set_unusable_password()
                 usuario.save(update_fields=["password"])
                 cuenta_nueva = True
-        except IntegrityError:  # la misma cuenta se creó a la vez
+        except IntegrityError:  # la misma cuenta se creó a la vez (registro u otro login)
             usuario = Usuario.objects.get(email=email)
-    elif usuario.has_usable_password() and not _google_responde_por(datos, email):
+    if not cuenta_nueva and not _puede_entrar_con_google(usuario, datos, email):
         raise ErrorDeNegocio(
             "Ya tenés una cuenta con ese email. Entrá con tu contraseña.", code="google_usar_contrasena"
         )

@@ -77,7 +77,8 @@ export default function BotonGoogle({ onListo }) {
           text: "continue_with",
           shape: "rectangular",
           locale: "es",
-          width: contenedor.current.offsetWidth || 320,
+          // Google acepta como mucho 400 px.
+          width: Math.min(contenedor.current.offsetWidth || 320, 400),
         });
       })
       .catch(() => activo && setError("No pudimos cargar el botón de Google. Probá de nuevo en un rato."));
