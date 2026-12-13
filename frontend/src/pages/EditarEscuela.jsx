@@ -15,9 +15,9 @@ import { errorDe, listarErrores } from "../utils/erroresPagina";
 import { mensajeDeError } from "../utils/formato";
 
 const NOMBRES = {
-  titulo: "título", bajada: "bajada", foto_portada: "Foto principal", foto_portada_alt: "Descripción de la foto",
+  titulo: "Título", bajada: "Bajada", foto_portada: "Foto principal", foto_portada_alt: "Descripción de la foto",
   historia: "Historia", parrafos: "párrafos", objetivos: "Objetivos", items: "elementos", lineas: "Líneas de acción",
-  intro: "introducción", texto: "texto", trayectoria: "Recorrido", hitos: "hitos", anio: "año", galeria: "Galería",
+  intro: "introducción", texto: "texto o detalle", trayectoria: "Recorrido", hitos: "hitos", anio: "año", galeria: "Galería",
   fotos: "fotos", foto: "foto", alt: "descripción", non_field_errors: "",
 };
 
@@ -30,11 +30,15 @@ export default function EditarEscuela() {
   const [error, setError] = useState(null);
   const [guardado, setGuardado] = useState(false);
   const [version, setVersion] = useState(0); // remonta los campos con texto propio al recibir lo guardado
+  const [invalido, setInvalido] = useState(false);
 
   useEffect(() => {
     paginaEscuelaApi
       .obtener()
-      .then(({ data }) => setContenido(data.contenido))
+      .then(({ data }) => {
+        setContenido(data.contenido);
+        setInvalido(Boolean(data.contenido_invalido));
+      })
       .catch((e) => setErrorCarga(mensajeDeError(e)));
   }, []);
 
@@ -61,6 +65,7 @@ export default function EditarEscuela() {
       setContenido(data.contenido);
       setVersion((v) => v + 1);
       setGuardado(true);
+      setInvalido(false);
     } catch (err) {
       const porCampo = err?.response?.data?.errors;
       setErrores(porCampo || {});
@@ -86,6 +91,12 @@ export default function EditarEscuela() {
         </div>
         {errorCarga && <p className="m-0 text-cochinilla" role="alert">{errorCarga}</p>}
         {!c && !errorCarga && <p className="m-0 text-tinta-suave">Cargando…</p>}
+        {invalido && (
+          <p className="m-0 text-sm rounded-lg bg-amber-50 border border-amber-200 text-amber-800 p-3" role="alert">
+            Lo que estaba guardado no se pudo leer, por eso el formulario aparece vacío. Si guardás ahora, se reemplaza.
+            Avisá a quien mantiene la plataforma antes de hacerlo.
+          </p>
+        )}
 
         {c && (
           <form onSubmit={enviar} className="flex flex-col gap-6">

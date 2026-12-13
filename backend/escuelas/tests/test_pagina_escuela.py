@@ -113,6 +113,21 @@ def test_should_return_an_empty_page_when_the_stored_content_is_invalid(api_clie
 
 
 @pytest.mark.django_db
+def test_should_flag_the_stored_content_in_the_editor_when_it_is_invalid():
+    EscuelaFactory(pagina_institucional={"historia": "roto"})
+    datos = _cliente("puede_editar_pagina").get(URL).json()
+    assert datos["contenido_invalido"] is True
+
+
+@pytest.mark.django_db
+def test_should_drop_gallery_rows_without_photo_when_saving():
+    EscuelaFactory()
+    contenido = {"galeria": {"fotos": [{"foto": "", "alt": "sin foto"}, {"foto": "https://a.com/x.jpg", "alt": "Tapiz"}]}}
+    datos = _cliente("puede_editar_pagina").put(URL, {"contenido": contenido}, format="json").json()["contenido"]
+    assert datos["galeria"]["fotos"] == [{"foto": "https://a.com/x.jpg", "alt": "Tapiz"}]
+
+
+@pytest.mark.django_db
 def test_should_seed_the_school_page_only_when_it_is_empty(api_client):
     call_command("seed_sapikuna")
     datos = api_client.get("/api/v1/publico/escuelas/sapikuna/institucional/").json()["contenido"]

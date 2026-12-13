@@ -13,6 +13,7 @@ from .models import Escuela
 PuedeGestionarOferta = permiso_requerido(
     "cursos.puede_gestionar_oferta", "No tenés permiso para cambiar los datos de la escuela."
 )
+# Mismo permiso que la página principal: quien edita una, edita la otra.
 PuedeEditarPagina = permiso_requerido(
     "cursos.puede_editar_pagina", "No tenés permiso para editar la página pública."
 )
@@ -48,7 +49,9 @@ class PaginaEscuelaView(APIView):
     permission_classes = [PuedeEditarPagina]
 
     def get(self, request):
-        return Response({"contenido": pagina.contenido_de(_escuela_activa())})
+        # contenido_invalido: lo guardado no se pudo leer; el editor avisa antes de pisarlo.
+        contenido, valido = pagina.leer(_escuela_activa())
+        return Response({"contenido": contenido, "contenido_invalido": not valido})
 
     def put(self, request):
         escuela = _escuela_activa()

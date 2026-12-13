@@ -43,9 +43,18 @@ class _FotoGaleria(_Forma):
     alt = _texto(200)
 
 
+class _FotosGaleria(serializers.ListField):
+    """Descarta las fotos que quedaron sin imagen (renglones agregados y no completados)."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, list):
+            data = [f for f in data if not (isinstance(f, dict) and not str(f.get("foto") or "").strip())]
+        return super().to_internal_value(data)
+
+
 class _Galeria(_Forma):
     titulo = _texto(150)
-    fotos = _lista(_FotoGaleria(), 24)
+    fotos = _FotosGaleria(child=_FotoGaleria(), required=False, default=list, max_length=24)
 
 
 class ContenidoEscuelaSerializer(_Forma):
@@ -66,12 +75,18 @@ def _vacio():
     return s.validated_data
 
 
-def contenido_de(escuela):
+def leer(escuela):
+    """(contenido, es_valido). Contenido que ya no respeta la forma (cambió un
+    límite, o se tocó a mano) se devuelve vacío y queda el aviso."""
     entrada = ContenidoEscuelaSerializer(data=escuela.pagina_institucional or {})
     if entrada.is_valid():
-        return entrada.validated_data
+        return entrada.validated_data, True
     logger.error("La página institucional de la escuela %s tiene contenido inválido: %s", escuela.pk, entrada.errors)
-    return _vacio()
+    return _vacio(), False
+
+
+def contenido_de(escuela):
+    return leer(escuela)[0]
 
 
 def guardar(escuela, contenido):

@@ -96,6 +96,13 @@ describe("La escuela", () => {
     expect(await screen.findByText("Guardado. Ya se ve en la página.")).toBeInTheDocument();
   });
 
+  it("test_should_warn_before_overwriting_when_the_stored_content_is_invalid", async () => {
+    auth.valor = { usuario: usuario({ puede_editar_pagina: true }), cargando: false, logout: vi.fn() };
+    paginaEscuelaApi.obtener.mockResolvedValue({ data: { contenido: CONTENIDO, contenido_invalido: true } });
+    renderizar("/panel/escuela");
+    expect(await screen.findByRole("alert")).toHaveTextContent("no se pudo leer");
+  });
+
   it("test_should_list_a_nested_timeline_error_when_saving_fails", async () => {
     const user = userEvent.setup();
     auth.valor = { usuario: usuario({ puede_editar_pagina: true }), cargando: false, logout: vi.fn() };

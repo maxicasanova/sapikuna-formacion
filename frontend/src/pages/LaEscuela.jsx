@@ -98,7 +98,7 @@ export default function LaEscuela() {
                 <div className="grid gap-6 mt-8 grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
                   {lineas.items.map((l, i) => (
                     <div key={i} className="rounded-xl border border-arena-borde p-6">
-                      <h3 className="font-display font-semibold text-xl m-0">{l.titulo}</h3>
+                      {hay(l.titulo) && <h3 className="font-display font-semibold text-xl m-0">{l.titulo}</h3>}
                       <p className="text-tinta-media mt-2 mb-0 leading-relaxed">{l.texto}</p>
                     </div>
                   ))}
@@ -114,7 +114,7 @@ export default function LaEscuela() {
                     <li key={i} className="relative pl-6 pb-7 last:pb-0">
                       <span aria-hidden="true" className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-cochinilla" />
                       {hay(h.anio) && <span className="block text-sm font-semibold text-cochinilla">{h.anio}</span>}
-                      <strong className="block font-display text-lg">{h.titulo}</strong>
+                      {hay(h.titulo) && <strong className="block font-display text-lg">{h.titulo}</strong>}
                       {hay(h.texto) && <p className="m-0 mt-1 text-tinta-media leading-relaxed">{h.texto}</p>}
                     </li>
                   ))}
