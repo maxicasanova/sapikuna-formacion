@@ -143,6 +143,15 @@ describe("Encabezado", () => {
     expect(marcados.map((l) => l.textContent)).toEqual([actual]);
   });
 
+  it.each(["/mis-talleres", "/panel/talleres", "/panel/escuela", "/inscripciones/1/resultado", "/ingresar"])(
+    "test_should_mark_no_site_section_when_on_%s",
+    (ruta) => {
+      renderizar(ruta);
+      const sitio = within(screen.getByRole("navigation", { name: "Sitio" }));
+      expect(sitio.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toEqual([]);
+    }
+  );
+
   it("test_should_mark_inscripciones_as_current_when_on_interesadas", () => {
     sesion.usuario = { email: "admin@example.com", first_name: "Marisa", is_superuser: true, permisos: TODOS };
     renderizar("/panel/interesadas");
