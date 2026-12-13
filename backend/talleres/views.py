@@ -305,6 +305,14 @@ class AccesoEscuelaViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @action(detail=False, methods=["get"])
+    def talleres(self, request):
+        """Talleres para elegir al dar acceso (también los no publicados)."""
+        return Response(
+            [{"id": t.id, "nombre": t.nombre, "publicado": t.publicado}
+             for t in Taller.objects.filter(escuela=_escuela()).order_by("orden", "nombre")]
+        )
+
     @action(detail=True, methods=["post"])
     def quitar(self, request, pk=None):
         acceso = services.quitar_acceso(self.get_object(), request.user)

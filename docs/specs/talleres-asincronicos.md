@@ -133,5 +133,5 @@ Constraint: un solo acceso vigente (sin `revocado_en`) por alumna y taller.
 
 ## 10. Entregas propuestas
 
-1. **Talleres, contenido y acceso a mano:** modelos, panel de talleres y lecciones, catálogo público, "Mis talleres", dar y quitar acceso, y solicitudes del exterior. Ya sirve para migrar a las alumnas actuales sin cobrar nada nuevo.
+1. **Talleres, contenido y acceso a mano:** modelos, panel de talleres y lecciones, catálogo público, "Mis talleres", dar y quitar acceso, y solicitudes del exterior. Ya sirve para migrar a las alumnas actuales sin cobrar nada nuevo. Como todavía no hay venta con Mercado Pago, en esta entrega **el botón de cada taller y pack es el formulario de pedido para todas las personas** (no solo las del exterior): la escuela responde por email con el precio y la forma de pago, y da el acceso cuando se acredita, igual que hoy. En la entrega 2, las personas de Argentina pasan a comprar con Mercado Pago y el pedido queda para el exterior.
 2. **Venta con Mercado Pago:** compra de talleres y packs, extensión de `Pago` y del webhook, y emails de compra. No se publica hasta resolver 9.4.

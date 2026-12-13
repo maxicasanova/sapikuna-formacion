@@ -38,6 +38,7 @@ export const talleresEscuelaApi = {
 /** Panel: alumnas (permisos de inscripciones). */
 export const accesosApi = {
   listar: (params) => client.get("/escuela/talleres-accesos/", { params }),
+  talleres: () => client.get("/escuela/talleres-accesos/talleres/"),
   dar: (datos) => client.post("/escuela/talleres-accesos/", datos),
   quitar: (id) => client.post(`/escuela/talleres-accesos/${id}/quitar/`),
   exportar: (params) => client.get("/escuela/talleres-accesos/exportar/", { params, responseType: "blob" }),

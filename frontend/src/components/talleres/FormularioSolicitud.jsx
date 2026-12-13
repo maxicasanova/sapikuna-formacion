@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { talleresApi } from "../../api/talleres";
 import { ESCUELA } from "../../config/sitio";
@@ -22,6 +22,17 @@ export default function FormularioSolicitud({ taller, pack, nombreProducto }) {
     sitio_web: "",
   });
   const [estado, setEstado] = useState({ enviando: false, listo: false, errores: {}, error: null });
+
+  // La sesión puede terminar de cargar después del primer render: completa lo que siga vacío.
+  useEffect(() => {
+    if (!usuario) return;
+    setDatos((d) => ({
+      ...d,
+      nombre: d.nombre || `${usuario.first_name ?? ""} ${usuario.last_name ?? ""}`.trim(),
+      email: d.email || usuario.email,
+    }));
+  }, [usuario]);
+
   const cambiar = (campo) => (e) => setDatos({ ...datos, [campo]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
 
   async function enviar(e) {

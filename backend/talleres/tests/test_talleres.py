@@ -313,6 +313,19 @@ def test_should_return_403_when_the_user_lacks_each_permission():
 
 
 @pytest.mark.django_db
+def test_should_list_also_unpublished_workshops_when_choosing_where_to_give_access():
+    publicado = TallerFactory(publicado=True)
+    borrador = TallerFactory(publicado=False, escuela=publicado.escuela)
+    url = "/api/v1/escuela/talleres-accesos/talleres/"
+
+    respuesta = _cliente(_staff(VER)).get(url)
+
+    assert respuesta.status_code == 200
+    assert {t["id"] for t in respuesta.json()} == {publicado.pk, borrador.pk}
+    assert _cliente(_staff(TALLERES)).get(url).status_code == 403
+
+
+@pytest.mark.django_db
 def test_should_expose_the_new_permission_in_me():
     respuesta = _cliente(_staff(TALLERES)).get("/api/v1/auth/me/")
     assert respuesta.json()["permisos"]["puede_gestionar_talleres"] is True

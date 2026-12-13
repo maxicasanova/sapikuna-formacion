@@ -10,11 +10,15 @@ import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
 import MiFormacion from "./pages/MiFormacion";
 import MisInscripciones from "./pages/MisInscripciones";
+import MisTalleres from "./pages/MisTalleres";
+import MiTaller from "./pages/MiTaller";
 import OlvideContrasena from "./pages/OlvideContrasena";
 import PackTalleres from "./pages/PackTalleres";
 import Taller from "./pages/Taller";
 import Talleres from "./pages/Talleres";
 import Panel from "./pages/Panel";
+import PanelTalleres from "./pages/PanelTalleres";
+import PedidosTalleres from "./pages/PedidosTalleres";
 import Privacidad from "./pages/Privacidad";
 import RestablecerContrasena from "./pages/RestablecerContrasena";
 import Resultado from "./pages/Resultado";
@@ -28,6 +32,8 @@ export default function App() {
       <Route path="/talleres" element={<Talleres />} />
       <Route path="/talleres/packs/:slug" element={<PackTalleres />} />
       <Route path="/talleres/:slug" element={<Taller />} />
+      <Route path="/mis-talleres" element={<MisTalleres />} />
+      <Route path="/mis-talleres/:slug" element={<MiTaller />} />
       <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
       <Route path="/mis-inscripciones" element={<MisInscripciones />} />
       <Route path="/mi-formacion/:edicionId" element={<MiFormacion />} />
@@ -44,6 +50,22 @@ export default function App() {
         element={
           <RutaConPermiso permiso="puede_editar_pagina">
             <EditarPagina />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/talleres"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_talleres">
+            <PanelTalleres />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/talleres/solicitudes"
+        element={
+          <RutaConPermiso permiso="puede_ver_inscripciones">
+            <PedidosTalleres />
           </RutaConPermiso>
         }
       />
