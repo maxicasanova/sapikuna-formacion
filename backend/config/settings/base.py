@@ -241,6 +241,11 @@ LOGGING = {
 
 # URL pública del frontend (links en emails, back_urls de Mercado Pago).
 FRONTEND_URL = config("FRONTEND_URL", default="http://localhost:5173")
+
+# "Iniciar sesión con Google" (Google Identity Services). Vacío: el botón no se
+# muestra y el endpoint responde 404. El ID de cliente no es secreto; el secreto
+# del cliente no se usa.
+GOOGLE_CLIENT_ID = config("GOOGLE_CLIENT_ID", default="")
 # URL pública por la que Mercado Pago llega al backend (notification_url del webhook).
 # En producción es el mismo dominio que el frontend.
 BACKEND_PUBLIC_URL = config("BACKEND_PUBLIC_URL", default=FRONTEND_URL)

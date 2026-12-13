@@ -67,3 +67,14 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Decisión**: instalado, con OK explícito del usuario
 - **Motivo de instalación**: validar y volver a codificar las fotos y el material subidos desde el panel. Elimina metadatos y cualquier contenido escondido.
 - **Reducción de superficie**: `Image.open(..., formats=["JPEG", "PNG", "WEBP"])`, así nunca se usan los parsers de PSD, FITS, PDF, fuentes, etc. Tiene un tope de píxeles y las advertencias de "decompression bomb" se tratan como error.
+
+## google-auth 2.63.3 — 2026-12-13
+- **Tipo**: Python
+- **Resultado auditoría CVE**: sin vulnerabilidades (OSV.dev, consulta por versión). Mismo resultado para las transitivas nuevas, todas fijadas en `base.txt`: cryptography 51.0.1, pyasn1 0.6.5, pyasn1-modules 0.4.2, cffi 2.1.1 (2026-08-03) y pycparser 3.12 (2026-10-22). `requests` ya estaba en el proyecto. Falta que pip-audit lo confirme en el CI cuando se agregue a `requirements/base.txt`.
+- **Herramienta usada**: OSV.dev API (pip-audit en el contenedor no llega a internet por el antivirus del equipo de desarrollo; corre en el CI)
+- **Antigüedad de la versión**: publicada el 2026-12-04 (~9 días). Se descartó la 2.63.5 (2026-12-10, menos de 72 h). La 2.63.4 (2026-12-08) quedó en la ventana de precaución. Ninguna de las dos corrige nada de la verificación de ID tokens: sus cambios son de cuentas de servicio y de Cloud Run.
+- **Repo verificado**: sí — https://github.com/googleapis/google-cloud-python/tree/main/packages/google-auth (organización oficial de Google). El tag `google-auth-v2.63.3` existe y tiene release notes.
+- **Changelog presente**: sí (release notes por versión en GitHub)
+- **Lockfile con hashes**: pendiente (igual que el resto de `requirements/`)
+- **Decisión**: instalado, con OK explícito del usuario (2026-12-13)
+- **Motivo de instalación**: "Iniciar sesión con Google". El backend verifica la firma, la audiencia (nuestro client ID), el emisor y la expiración del ID token que entrega el botón de Google Identity Services. Solo se usa `google.oauth2.id_token.verify_oauth2_token`; no se usan credenciales de servicio ni APIs de Google.

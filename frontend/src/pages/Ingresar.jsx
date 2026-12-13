@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import BotonGoogle from "../components/BotonGoogle";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
@@ -45,7 +46,7 @@ export default function Ingresar() {
       <div className={`${PAGE_CONTAINER} py-12`}>
         <form onSubmit={enviar} className="max-w-sm mx-auto rounded-xl border border-arena-borde bg-white p-6 flex flex-col gap-4">
           <h1 className="font-display font-bold text-2xl m-0">Iniciar sesión</h1>
-          <Campo etiqueta="Email">
+          <BotonGoogle onListo={() => navigate(destino, { replace: true })} />          <Campo etiqueta="Email">
             <input type="email" className={CLASES_INPUT} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
           </Campo>
           <Campo etiqueta="Contraseña">
