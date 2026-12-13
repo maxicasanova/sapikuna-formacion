@@ -102,6 +102,33 @@ def test_should_not_email_when_enrollment_is_closed():
 
 
 @pytest.mark.django_db
+def test_should_say_why_it_cannot_notify_before_trying_when_enrollment_is_closed():
+    _destacada(inscripcion_abierta=False)
+    cliente = _cliente("puede_ver_inscripciones", "puede_gestionar_inscripciones")
+
+    respuesta = cliente.get("/api/v1/escuela/interesadas/estado_aviso/")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["puede_avisar"] is False
+    assert "inscripción abierta" in respuesta.json()["motivo"]
+
+
+@pytest.mark.django_db
+def test_should_allow_notifying_when_enrollment_is_open():
+    _destacada()
+    respuesta = _cliente("puede_ver_inscripciones", "puede_gestionar_inscripciones").get(
+        "/api/v1/escuela/interesadas/estado_aviso/"
+    )
+    assert respuesta.json() == {"puede_avisar": True, "motivo": ""}
+
+
+@pytest.mark.django_db
+def test_should_return_403_for_notify_status_without_manage_permission():
+    _destacada()
+    assert _cliente("puede_ver_inscripciones").get("/api/v1/escuela/interesadas/estado_aviso/").status_code == 403
+
+
+@pytest.mark.django_db
 def test_should_gate_list_export_notify_and_delete_by_permission():
     escuela = EscuelaFactory()
     interesada = Interesada.objects.create(escuela=escuela, nombre="=HYPERLINK(1)", email="ana@example.com")

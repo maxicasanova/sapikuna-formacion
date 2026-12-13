@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { inscripcionesApi } from "../api/inscripciones";
-import Campo, { CLASES_INPUT } from "../components/Campo";
+import Campo, { CLASES_INPUT, REGLAS_CONTRASENA } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
@@ -65,13 +65,12 @@ function PasoCuenta({ cuenta, setCuenta, modo, setModo, errores }) {
         <Campo etiqueta="Email" error={errores.email}>
           <input type="email" className={CLASES_INPUT} value={cuenta.email} onChange={cambiar("email")} autoComplete="email" required />
         </Campo>
-        <Campo etiqueta="Contraseña" error={errores.password}>
+        <Campo etiqueta="Contraseña" error={errores.password} ayuda={modo === "registro" ? REGLAS_CONTRASENA : null}>
           <input
             type="password"
             className={CLASES_INPUT}
             value={cuenta.password}
             onChange={cambiar("password")}
-            placeholder={modo === "registro" ? "Mínimo 8 caracteres" : ""}
             autoComplete={modo === "registro" ? "new-password" : "current-password"}
             required
           />

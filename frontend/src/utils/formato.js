@@ -75,8 +75,10 @@ export function erroresPorCampo(error) {
   const errores = { ...(error?.response?.data?.errors || {}) };
   // Las validaciones de contraseña de Django llegan como error general del formulario.
   if (errores.non_field_errors && !errores.password) errores.password = errores.non_field_errors;
+  // Todos los motivos juntos: con uno solo por vez, una contraseña rechazada
+  // obliga a probar varias veces hasta dar con todas las reglas.
   return Object.fromEntries(
-    Object.entries(errores).map(([campo, mensajes]) => [campo, Array.isArray(mensajes) ? mensajes[0] : String(mensajes)])
+    Object.entries(errores).map(([campo, mensajes]) => [campo, Array.isArray(mensajes) ? mensajes.join(" ") : String(mensajes)])
   );
 }
 

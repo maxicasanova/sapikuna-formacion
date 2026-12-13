@@ -299,6 +299,69 @@ def test_should_free_the_place_when_a_pending_enrollment_is_cancelled():
     assert resumen["hay_lugar"] is True
 
 
+@pytest.mark.django_db
+def test_should_email_the_student_when_a_pending_enrollment_is_cancelled(django_capture_on_commit_callbacks):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.PENDIENTE_PAGO,
+                              reserva_vence_en=timezone.now() + timedelta(minutes=30))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    assert len(mail.outbox) == 1
+    email = mail.outbox[0]
+    assert email.to == [insc.alumna.email]
+    assert "dada de baja" in email.subject
+    assert "no hace falta que pagues" in email.body
+
+
+@pytest.mark.django_db
+def test_should_tell_the_student_she_left_the_waitlist_when_a_waitlisted_enrollment_is_cancelled(
+    django_capture_on_commit_callbacks,
+):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.LISTA_ESPERA)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    assert "lista de espera" in mail.outbox[0].body
+    assert "pagues" not in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+def test_should_tell_the_student_the_school_will_contact_her_when_a_confirmed_enrollment_is_cancelled(
+    django_capture_on_commit_callbacks,
+):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.CONFIRMADA)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    cuerpo = mail.outbox[0].body
+    assert "la escuela se va a comunicar" in cuerpo
+    assert "pagues" not in cuerpo and "lista de espera" not in cuerpo
+    assert "\n\n\n" not in cuerpo
+
+
+@pytest.mark.django_db
+def test_should_not_leave_blank_gaps_when_an_expired_enrollment_is_cancelled(django_capture_on_commit_callbacks):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.VENCIDA)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    assert "\n\n\n" not in mail.outbox[0].body
+
+
+@pytest.mark.django_db
+def test_should_not_email_the_student_when_cancelling_twice(django_capture_on_commit_callbacks):
+    insc = InscripcionFactory(estado=Inscripcion.Estado.CANCELADA)
+
+    with django_capture_on_commit_callbacks(execute=True), pytest.raises(ErrorDeNegocio):
+        panel.cancelar_inscripcion(insc, usuario=_staff())
+
+    assert mail.outbox == []
+
+
 # ── Regresiones de la revisión ────────────────────────────────────────────────
 
 

@@ -27,6 +27,11 @@ describe("formato", () => {
     expect(erroresPorCampo(error).password).toBe("La contraseña es muy común.");
   });
 
+  it("test_should_show_every_reason_when_django_rejects_the_password_for_several", () => {
+    const error = { response: { data: { errors: { non_field_errors: ["Es muy común.", "Es completamente numérica."] } } } };
+    expect(erroresPorCampo(error).password).toBe("Es muy común. Es completamente numérica.");
+  });
+
   it("test_should_read_the_error_detail_when_a_blob_request_fails", async () => {
     const blob = new Blob([JSON.stringify({ code: "edicion_invalida", detail: "Cohorte inválida." })], { type: "application/json" });
     expect(await mensajeDeErrorBlob({ response: { data: blob } }, "genérico")).toBe("Cohorte inválida.");

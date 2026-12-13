@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { authApi } from "../api/auth";
-import Campo, { CLASES_INPUT } from "../components/Campo";
+import Campo, { CLASES_INPUT, REGLAS_CONTRASENA } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
@@ -57,8 +57,8 @@ export default function RestablecerContrasena() {
   } else {
     contenido = (
       <form onSubmit={enviar} className="flex flex-col gap-4">
-        <Campo etiqueta="Contraseña nueva" error={errorCampo}>
-          <input type="password" className={CLASES_INPUT} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="Mínimo 8 caracteres" required />
+        <Campo etiqueta="Contraseña nueva" error={errorCampo} ayuda={REGLAS_CONTRASENA}>
+          <input type="password" className={CLASES_INPUT} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
         </Campo>
         <Campo etiqueta="Repetila">
           <input type="password" className={CLASES_INPUT} value={repetida} onChange={(e) => setRepetida(e.target.value)} autoComplete="new-password" required />

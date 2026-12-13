@@ -107,6 +107,22 @@ def lugar_liberado(inscripcion, url_pago):
     )
 
 
+def inscripcion_cancelada(inscripcion, estado_anterior):
+    """La escuela canceló la inscripción desde el panel. El texto cambia según
+    lo que tenía: un link de pago que ya no sirve, un lugar en la lista de
+    espera o pagos hechos (la devolución se coordina por fuera, spec)."""
+    from .models import Inscripcion
+
+    _a_la_alumna(
+        inscripcion,
+        "tu inscripción fue dada de baja",
+        "cancelada",
+        tenia_link_de_pago=estado_anterior == Inscripcion.Estado.PENDIENTE_PAGO,
+        estaba_en_espera=estado_anterior == Inscripcion.Estado.LISTA_ESPERA,
+        estaba_confirmada=estado_anterior == Inscripcion.Estado.CONFIRMADA,
+    )
+
+
 def a_la_escuela(inscripcion, asunto, mensaje):
     """5. Avisos a la escuela (nueva confirmada, monto distinto, sin lugar, etc.)."""
     escuela = inscripcion.edicion.curso.escuela
