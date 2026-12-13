@@ -179,9 +179,25 @@ export default function Landing() {
           <div className="flex-[1_1_420px] min-w-0">
             {hay(direccion.etiqueta) && <span className="text-xs font-semibold text-cochinilla tracking-[0.06em]">{direccion.etiqueta}</span>}
             <h2 className="font-display font-bold text-3xl mt-2 mb-3">{direccion.nombre}</h2>
+            {hay(direccion.cita) && (
+              <blockquote className="m-0 mb-4 border-l-4 border-cochinilla pl-4 font-display text-xl leading-snug text-tinta">
+                “{direccion.cita}”
+              </blockquote>
+            )}
             {direccion.parrafos.map((parrafo, i) => (
               <p key={i} className="text-tinta-media leading-relaxed">{parrafo}</p>
             ))}
+            {direccion.distinciones?.length > 0 && (
+              <>
+                <h3 className="font-display font-semibold text-lg mt-6 mb-2">Reconocimientos</h3>
+                <ul className="m-0 pl-5 text-sm text-tinta-media leading-relaxed space-y-1">
+                  {direccion.distinciones.map((d, i) => <li key={i}>{d}</li>)}
+                </ul>
+              </>
+            )}
+            <Link to="/escuela" className="inline-block mt-6 font-semibold text-cochinilla no-underline hover:underline">
+              Conocé la escuela →
+            </Link>
           </div>
         </section>
       )}

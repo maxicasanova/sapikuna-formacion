@@ -45,7 +45,9 @@ def test_should_save_the_page_and_fill_the_missing_sections():
     assert respuesta.status_code == 200
     contenido = respuesta.json()["contenido"]
     assert contenido["programa"]["bloques"][0]["temas"] == ["Urdido"]
-    assert contenido["direccion"] == {"etiqueta": "", "nombre": "", "parrafos": [], "foto": "", "foto_alt": ""}
+    assert contenido["direccion"] == {
+        "etiqueta": "", "nombre": "", "parrafos": [], "cita": "", "distinciones": [], "foto": "", "foto_alt": "",
+    }
     assert contenido["cierre"] == {"titulo": "", "texto": ""}
     pagina = PaginaCurso.objects.get(curso=curso)
     assert pagina.actualizado_por == usuario

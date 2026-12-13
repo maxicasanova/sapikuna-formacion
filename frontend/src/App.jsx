@@ -3,7 +3,9 @@ import RutaConPermiso from "./components/RutaConPermiso";
 import Arrepentimiento from "./pages/Arrepentimiento";
 import Campus from "./pages/Campus";
 import Configuracion from "./pages/Configuracion";
+import EditarEscuela from "./pages/EditarEscuela";
 import EditarPagina from "./pages/EditarPagina";
+import LaEscuela from "./pages/LaEscuela";
 import Interesadas from "./pages/Interesadas";
 import Ingresar from "./pages/Ingresar";
 import Inscripcion from "./pages/Inscripcion";
@@ -29,6 +31,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/inscripcion/:slug" element={<Inscripcion />} />
+      <Route path="/escuela" element={<LaEscuela />} />
       <Route path="/talleres" element={<Talleres />} />
       <Route path="/talleres/packs/:slug" element={<PackTalleres />} />
       <Route path="/talleres/:slug" element={<Taller />} />
@@ -50,6 +53,14 @@ export default function App() {
         element={
           <RutaConPermiso permiso="puede_editar_pagina">
             <EditarPagina />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/escuela"
+        element={
+          <RutaConPermiso permiso="puede_editar_pagina">
+            <EditarEscuela />
           </RutaConPermiso>
         }
       />

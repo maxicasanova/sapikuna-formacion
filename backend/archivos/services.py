@@ -150,12 +150,16 @@ def limpiar_huerfanos(ahora=None):
     página, material sin su ficha) y tienen más de un día. El día de gracia
     cubre lo que se subió y todavía no se guardó en el formulario."""
     from cursos.models import PaginaCurso
+    from escuelas.models import Escuela
 
     limite = (ahora or timezone.now()) - timedelta(hours=HORAS_DE_GRACIA)
 
     def en_alguna_pagina(archivo):
         # Se relee justo antes de borrar: una página guardada recién no pierde su foto.
-        return any(str(archivo.id) in json.dumps(c) for c in PaginaCurso.objects.values_list("contenido", flat=True))
+        paginas = list(PaginaCurso.objects.values_list("contenido", flat=True)) + list(
+            Escuela.objects.values_list("pagina_institucional", flat=True)
+        )
+        return any(str(archivo.id) in json.dumps(c) for c in paginas)
 
     borrados = 0
     viejos = Archivo.objects.filter(created_at__lt=limite)
