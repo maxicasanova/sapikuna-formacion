@@ -98,6 +98,18 @@ def test_should_expose_a_permissions_dict_in_me(alumna_client):
 
 
 @pytest.mark.django_db
+def test_should_expose_the_superuser_flag_in_me_when_the_user_is_superuser(api_client):
+    admin = Usuario.objects.create_superuser("admin@ejemplo.com", "una-clave-bastante-larga")
+    api_client.force_login(admin)
+    assert api_client.get("/api/v1/auth/me/").json()["is_superuser"] is True
+
+
+@pytest.mark.django_db
+def test_should_not_flag_superuser_in_me_when_the_user_is_a_regular_student(alumna_client):
+    assert alumna_client.get("/api/v1/auth/me/").json()["is_superuser"] is False
+
+
+@pytest.mark.django_db
 def test_should_use_email_as_login_field_when_creating_superuser():
     admin = Usuario.objects.create_superuser("Admin@Ejemplo.com", "una-clave-bastante-larga")
     assert admin.email == "admin@ejemplo.com"
