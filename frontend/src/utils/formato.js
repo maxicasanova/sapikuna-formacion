@@ -6,6 +6,15 @@ export function formatoMonto(monto, moneda = "ARS") {
   return `${moneda} ${numero.format(Number(monto))}`;
 }
 
+/** 110 → "1 h 50 min"; 45 → "45 min". */
+export function duracionLegible(minutos) {
+  if (!minutos) return "";
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  if (!horas) return `${resto} min`;
+  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
 /** "2027-04-05" → "05/04/2027" sin correrse de día por la zona horaria. */
 export function formatoFecha(fechaIso) {
   if (!fechaIso) return "";

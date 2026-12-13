@@ -11,6 +11,9 @@ export default function Encabezado({ children }) {
         <Marca />
         <nav className="flex flex-wrap items-center gap-6 text-[15px]">
           {children}
+          <Link to="/talleres" className="text-tinta no-underline">
+            Talleres
+          </Link>
           {usuario ? (
             <>
               {usuario.permisos?.puede_ver_inscripciones && (
@@ -28,11 +31,25 @@ export default function Encabezado({ children }) {
                   Clases y material
                 </Link>
               )}
+              {usuario.permisos?.puede_ver_inscripciones && (
+                <Link to="/panel/talleres/solicitudes" className="text-tinta no-underline">
+                  Pedidos de talleres
+                </Link>
+              )}
+              {/* Con permiso de inscripciones, "Editar talleres" está dentro de Pedidos de talleres. */}
+              {usuario.permisos?.puede_gestionar_talleres && !usuario.permisos?.puede_ver_inscripciones && (
+                <Link to="/panel/talleres" className="text-tinta no-underline">
+                  Editar talleres
+                </Link>
+              )}
               {usuario.permisos?.puede_gestionar_oferta && (
                 <Link to="/panel/configuracion" className="text-tinta no-underline">
                   Configuración
                 </Link>
               )}
+              <Link to="/mis-talleres" className="text-tinta no-underline">
+                Mis talleres
+              </Link>
               <Link to="/mis-inscripciones" className="text-tinta no-underline">
                 Mis inscripciones
               </Link>
