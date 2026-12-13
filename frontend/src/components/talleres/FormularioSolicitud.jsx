@@ -4,6 +4,7 @@ import { talleresApi } from "../../api/talleres";
 import { ESCUELA } from "../../config/sitio";
 import { useAuth } from "../../context/AuthContext";
 import { CLASES_BOTON_PRINCIPAL } from "../../styles/botones";
+import { CLASES_CASILLA } from "../../styles/layout";
 import { erroresPorCampo, mensajeDeError } from "../../utils/formato";
 import { PAISES } from "../../utils/paises";
 import Campo, { CLASES_INPUT } from "../Campo";
@@ -93,8 +94,8 @@ export default function FormularioSolicitud({ taller, pack, nombreProducto }) {
           <input tabIndex={-1} autoComplete="off" value={datos.sitio_web} onChange={cambiar("sitio_web")} />
         </label>
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1" checked={datos.acepta} onChange={cambiar("acepta")} required />
+      <label className="flex items-start gap-3 text-sm py-2">
+        <input type="checkbox" className={CLASES_CASILLA} checked={datos.acepta} onChange={cambiar("acepta")} required />
         <span>
           Acepto que me escriban a este email por este pedido (<Link to="/privacidad">política de privacidad</Link>).
         </span>

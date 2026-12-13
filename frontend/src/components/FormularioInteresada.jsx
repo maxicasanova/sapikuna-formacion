@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { publicoApi } from "../api/publico";
 import { ESCUELA } from "../config/sitio";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
+import { CLASES_CASILLA } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError } from "../utils/formato";
 import Campo, { CLASES_INPUT } from "./Campo";
 
@@ -54,8 +55,8 @@ export default function FormularioInteresada({ titulo = "Avisame cuando abra la 
           <input tabIndex={-1} autoComplete="off" value={datos.sitio_web} onChange={(e) => setDatos({ ...datos, sitio_web: e.target.value })} />
         </label>
       </div>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1" checked={datos.acepta} onChange={(e) => setDatos({ ...datos, acepta: e.target.checked })} required />
+      <label className="flex items-start gap-3 text-sm py-2">
+        <input type="checkbox" className={CLASES_CASILLA} checked={datos.acepta} onChange={(e) => setDatos({ ...datos, acepta: e.target.checked })} required />
         <span>
           Acepto que me escriban a este email solo para avisarme cuando abra la inscripción (<Link to="/privacidad">política de privacidad</Link>).
         </span>

@@ -58,7 +58,7 @@ export default function MenuCuenta({ usuario, onSalir }) {
         aria-expanded={abierto}
         aria-controls={idPanel}
         onClick={() => setAbierto((v) => !v)}
-        className="flex items-center gap-2 rounded-full border border-arena-borde bg-arena px-3 py-1.5 text-tinta hover:border-arena-linea"
+        className="flex min-h-11 items-center gap-2 rounded-full border border-arena-borde bg-arena px-3 py-1.5 text-tinta hover:border-arena-linea"
       >
         <span
           aria-hidden="true"
@@ -85,16 +85,16 @@ export default function MenuCuenta({ usuario, onSalir }) {
           <p className="m-0 text-xs text-tinta-suave">Sesión iniciada como</p>
           <p className="m-0 text-sm font-medium text-tinta break-all">{usuario.email}</p>
         </div>
-        <Link to="/mis-talleres" onClick={cerrar} className="block px-4 py-2 text-tinta no-underline hover:bg-arena">
+        <Link to="/mis-talleres" onClick={cerrar} className="flex min-h-11 items-center px-4 text-tinta no-underline hover:bg-arena">
           Mis talleres
         </Link>
-        <Link to="/mis-inscripciones" onClick={cerrar} className="block px-4 py-2 text-tinta no-underline hover:bg-arena">
+        <Link to="/mis-inscripciones" onClick={cerrar} className="flex min-h-11 items-center px-4 text-tinta no-underline hover:bg-arena">
           Mis inscripciones
         </Link>
         <button
           type="button"
           onClick={onSalir}
-          className="block w-full px-4 py-2 text-left text-tinta-suave hover:bg-arena hover:text-tinta"
+          className="flex min-h-11 w-full items-center px-4 text-left text-tinta-suave hover:bg-arena hover:text-tinta"
         >
           Salir
         </button>

@@ -120,6 +120,38 @@ describe("Encabezado", () => {
     expect(barraAdmin().getByRole("link", { name: "Inscripciones" })).not.toHaveAttribute("aria-current");
   });
 
+  it("test_should_show_the_same_site_sections_on_every_page", () => {
+    for (const ruta of ["/", "/escuela", "/talleres/krokbragd"]) {
+      const { unmount } = renderizar(ruta);
+      const sitio = within(screen.getByRole("navigation", { name: "Sitio" }));
+      expect(sitio.getAllByRole("link").map((l) => l.textContent)).toEqual([
+        "Diplomatura", "La escuela", "Talleres", "Iniciar sesión",
+      ]);
+      unmount();
+    }
+  });
+
+  it.each([
+    ["/", "Diplomatura"],
+    ["/inscripcion/diplomatura-2027", "Diplomatura"],
+    ["/escuela", "La escuela"],
+    ["/talleres/packs/inicial", "Talleres"],
+  ])("test_should_mark_the_current_site_section_when_on_%s", (ruta, actual) => {
+    renderizar(ruta);
+    const sitio = within(screen.getByRole("navigation", { name: "Sitio" }));
+    const marcados = sitio.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
+    expect(marcados.map((l) => l.textContent)).toEqual([actual]);
+  });
+
+  it.each(["/mis-talleres", "/panel/talleres", "/panel/escuela", "/inscripciones/1/resultado", "/ingresar"])(
+    "test_should_mark_no_site_section_when_on_%s",
+    (ruta) => {
+      renderizar(ruta);
+      const sitio = within(screen.getByRole("navigation", { name: "Sitio" }));
+      expect(sitio.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toEqual([]);
+    }
+  );
+
   it("test_should_mark_inscripciones_as_current_when_on_interesadas", () => {
     sesion.usuario = { email: "admin@example.com", first_name: "Marisa", is_superuser: true, permisos: TODOS };
     renderizar("/panel/interesadas");
