@@ -14,6 +14,9 @@ export default function Encabezado({ children }) {
         <Marca />
         <nav aria-label="Sitio" className="flex flex-wrap items-center gap-6 text-[15px]">
           {children}
+          <Link to="/escuela" className="text-tinta no-underline">
+            La escuela
+          </Link>
           <Link to="/talleres" className="text-tinta no-underline">
             Talleres
           </Link>

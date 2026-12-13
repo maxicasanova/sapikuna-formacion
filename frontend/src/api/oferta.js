@@ -17,3 +17,9 @@ export const paginaApi = {
   obtener: (curso) => client.get(`/escuela/cursos/${curso}/pagina/`),
   guardar: (curso, contenido) => client.put(`/escuela/cursos/${curso}/pagina/`, { contenido }),
 };
+
+/** Página "La escuela" (permiso puede_editar_pagina). */
+export const paginaEscuelaApi = {
+  obtener: () => client.get("/escuela/pagina/"),
+  guardar: (contenido) => client.put("/escuela/pagina/", { contenido }),
+};

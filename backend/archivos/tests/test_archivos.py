@@ -230,3 +230,16 @@ def test_should_delete_unused_files_after_a_day_and_keep_the_used_ones():
     assert set(Archivo.objects.values_list("pk", flat=True)) == {usada.pk, material.archivo_id, reciente.pk}
     assert not Archivo.objects.filter(pk=huerfano.pk).exists()
     assert not os.path.exists(ruta_sin_usar)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_keep_a_photo_when_it_is_used_only_in_the_school_page():
+    escuela = CursoFactory().escuela
+    fotos = _cliente("puede_editar_pagina")
+    usada = Archivo.objects.get(pk=_subir(fotos, FOTOS, _imagen(), "galeria.jpg").json()["id"])
+    escuela.pagina_institucional = {"galeria": {"fotos": [{"foto": usada.url_publica, "alt": "Tapiz"}]}}
+    escuela.save()
+    Archivo.objects.update(created_at=timezone.now() - timedelta(days=2))
+
+    assert services.limpiar_huerfanos() == 0
+    assert Archivo.objects.filter(pk=usada.pk).exists()

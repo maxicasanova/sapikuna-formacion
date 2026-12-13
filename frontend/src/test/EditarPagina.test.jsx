@@ -19,7 +19,7 @@ const CONTENIDO = {
   credenciales: [{ titulo: "Desde 2010", texto: "Taller" }, { titulo: "Sello", texto: "IDEP" }],
   modalidad: { titulo: "", intro: "", items: [] },
   programa: { titulo: "Programa", intro: "", bloques: [{ etiqueta: "CÁTEDRA A", titulo: "Taller", temas: ["Urdido", "Montaje"] }] },
-  direccion: { etiqueta: "", nombre: "Marisa", parrafos: ["Uno"], foto: "", foto_alt: "" },
+  direccion: { etiqueta: "", nombre: "Marisa", parrafos: ["Uno"], cita: "", distinciones: ["Mujer Tucu-Humana"], foto: "", foto_alt: "" },
   valores: { titulo: "", intro: "", requisitos: "" },
   cierre: { titulo: "", texto: "" },
 };
@@ -59,6 +59,10 @@ describe("Editar página principal", () => {
     fireEvent.change(temas, { target: { value: "Urdido\nMontaje\nTerminaciones" } });
     await user.click(screen.getByRole("button", { name: "Bajar Credencial 1" }));
     await user.click(screen.getByRole("button", { name: "Quitar Destacados 1" }));
+    fireEvent.change(screen.getByLabelText("Cita destacada (sin comillas)"), { target: { value: "El texto se hace trama" } });
+    // El último "+ Agregar" del formulario es el de Reconocimientos.
+    await user.click(screen.getAllByRole("button", { name: "+ Agregar" }).at(-1));
+    fireEvent.change(screen.getByLabelText("Reconocimiento 2"), { target: { value: "Doctora Honoris Causa" } });
     await user.click(screen.getByRole("button", { name: "Guardar la página" }));
 
     const [curso, enviado] = paginaApi.guardar.mock.calls[0];
@@ -66,6 +70,8 @@ describe("Editar página principal", () => {
     expect(enviado.programa.bloques[0].temas).toEqual(["Urdido", "Montaje", "Terminaciones"]);
     expect(enviado.credenciales.map((c) => c.titulo)).toEqual(["Sello", "Desde 2010"]);
     expect(enviado.chips).toEqual([]);
+    expect(enviado.direccion.cita).toBe("El texto se hace trama");
+    expect(enviado.direccion.distinciones).toEqual(["Mujer Tucu-Humana", "Doctora Honoris Causa"]);
     expect(await screen.findByText("Guardado. Ya se ve en la página.")).toBeInTheDocument();
   });
 

@@ -103,6 +103,8 @@ class _Direccion(_Forma):
     etiqueta = _texto(60)
     nombre = _texto(150)
     parrafos = _lista(serializers.CharField(max_length=1500), 8)
+    cita = _texto(1000)
+    distinciones = _lista(serializers.CharField(max_length=300), 16)
     foto = _LinkFoto()
     foto_alt = _texto(200)
 
