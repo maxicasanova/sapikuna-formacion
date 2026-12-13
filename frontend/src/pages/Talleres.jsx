@@ -4,7 +4,7 @@ import { talleresApi } from "../api/talleres";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import Ovillos from "../components/talleres/Ovillos";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_TOCABLE, PAGE_CONTAINER } from "../styles/layout";
 import { duracionLegible, formatoMonto } from "../utils/formato";
 
 function Precio({ monto, moneda }) {
@@ -59,7 +59,7 @@ export default function Talleres() {
                 </span>
                 <div className="mt-auto pt-2 flex items-center justify-between gap-3">
                   <Precio monto={t.precio} moneda={t.moneda} />
-                  <Link to={`/talleres/${t.slug}`} className="text-sm font-medium">Ver taller →</Link>
+                  <Link to={`/talleres/${t.slug}`} className={`${CLASES_TOCABLE} text-sm font-medium`}>Ver taller →</Link>
                 </div>
               </li>
             ))}
@@ -78,7 +78,7 @@ export default function Talleres() {
                   <span className="text-sm text-tinta-media">{p.talleres.map((t) => t.nombre).join(" + ")}</span>
                   <div className="mt-auto pt-2 flex items-center justify-between gap-3">
                     <Precio monto={p.precio} moneda={p.moneda} />
-                    <Link to={`/talleres/packs/${p.slug}`} className="text-sm font-medium">Ver pack →</Link>
+                    <Link to={`/talleres/packs/${p.slug}`} className={`${CLASES_TOCABLE} text-sm font-medium`}>Ver pack →</Link>
                   </div>
                 </li>
               ))}

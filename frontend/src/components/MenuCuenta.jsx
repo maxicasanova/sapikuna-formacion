@@ -58,7 +58,7 @@ export default function MenuCuenta({ usuario, onSalir }) {
         aria-expanded={abierto}
         aria-controls={idPanel}
         onClick={() => setAbierto((v) => !v)}
-        className="flex items-center gap-2 rounded-full border border-arena-borde bg-arena px-3 py-1.5 text-tinta hover:border-arena-linea"
+        className="flex min-h-11 items-center gap-2 rounded-full border border-arena-borde bg-arena px-3 py-1.5 text-tinta hover:border-arena-linea"
       >
         <span
           aria-hidden="true"

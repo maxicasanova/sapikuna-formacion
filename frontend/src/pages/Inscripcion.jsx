@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { navegarAfuera } from "../utils/navegacion";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_CASILLA, CLASES_TOCABLE, CLASES_TOCABLE_EN_TEXTO, PAGE_CONTAINER } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError, rangoMeses } from "../utils/formato";
 import { PAISES } from "../utils/paises";
 import { describirPlan } from "../utils/planes";
@@ -46,9 +46,9 @@ function PasoCuenta({ cuenta, setCuenta, modo, setModo, errores }) {
     <Paso numero={1} titulo="Tu cuenta">
       <p className="m-0 text-sm text-tinta-suave">
         {modo === "registro" ? (
-          <>¿Ya tenés cuenta? <button type="button" className="text-cochinilla underline" onClick={() => setModo("login")}>Iniciá sesión</button></>
+          <>¿Ya tenés cuenta? <button type="button" className={`${CLASES_TOCABLE_EN_TEXTO} text-cochinilla underline`} onClick={() => setModo("login")}>Iniciá sesión</button></>
         ) : (
-          <>¿Primera vez? <button type="button" className="text-cochinilla underline" onClick={() => setModo("registro")}>Creá tu cuenta</button></>
+          <>¿Primera vez? <button type="button" className={`${CLASES_TOCABLE_EN_TEXTO} text-cochinilla underline`} onClick={() => setModo("registro")}>Creá tu cuenta</button></>
         )}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -170,7 +170,7 @@ export default function Inscripcion() {
     <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-10`}>
-        <Link to="/" className="text-sm">← Volver a la diplomatura</Link>
+        <Link to="/" className={`${CLASES_TOCABLE} text-sm`}>← Volver a la diplomatura</Link>
         <h1 className="font-display font-bold text-4xl mt-3 mb-1">Inscripción</h1>
         <p className="text-tinta-suave m-0">{edicion.curso.nombre} · {edicion.nombre}</p>
 
@@ -257,8 +257,8 @@ export default function Inscripcion() {
                   <span className="text-xs text-tinta-suave">{textoPlan.nota}</span>
                 </>
               )}
-              <label className="flex gap-2 items-start text-sm">
-                <input type="checkbox" className="mt-1" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+              <label className="flex gap-3 items-start text-sm py-2">
+                <input type="checkbox" className={CLASES_CASILLA} checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
                 <span>
                   Acepto los{" "}
                   <Link to="/terminos" target="_blank" rel="noopener">términos de la inscripción</Link> y la{" "}

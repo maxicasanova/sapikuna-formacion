@@ -6,7 +6,7 @@ import PiePagina from "../components/PiePagina";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
 import { usePortada } from "../hooks/usePortada";
 import { CLASES_BOTON_PRINCIPAL, CLASES_BOTON_SECUNDARIO } from "../styles/botones";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_TOCABLE, PAGE_CONTAINER } from "../styles/layout";
 import { rangoMeses } from "../utils/formato";
 import { describirPlan } from "../utils/planes";
 
@@ -55,11 +55,7 @@ export default function Landing() {
 
   return (
     <div className="font-sans text-tinta bg-white">
-      <Encabezado>
-        {muestraPrograma && <a href="#programa" className="text-tinta no-underline">Programa</a>}
-        {muestraModalidad && <a href="#modalidad" className="text-tinta no-underline">Modalidad</a>}
-        {edicion && <a href="#valores" className="text-tinta no-underline">Valores</a>}
-      </Encabezado>
+      <Encabezado />
 
       <section className={`${PAGE_CONTAINER} pt-14 pb-12 flex flex-wrap gap-12 items-center`}>
         <div className="flex-[1_1_480px] min-w-0 flex flex-col gap-5">
@@ -195,7 +191,7 @@ export default function Landing() {
                 </ul>
               </>
             )}
-            <Link to="/escuela" className="inline-block mt-6 font-semibold text-cochinilla no-underline hover:underline">
+            <Link to="/escuela" className={`${CLASES_TOCABLE} mt-4 font-semibold text-cochinilla no-underline hover:underline`}>
               Conocé la escuela →
             </Link>
           </div>
