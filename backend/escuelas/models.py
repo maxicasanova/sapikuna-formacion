@@ -16,7 +16,10 @@ class Escuela(models.Model):
         "cursos.Edicion", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     # Página "La escuela" (textos y fotos). Siempre pasa por escuelas.pagina.ContenidoEscuelaSerializer.
-    pagina_institucional = models.JSONField(default=dict, blank=True)
+    # db_default: una fila insertada fuera de Django (scripts, CI) también queda con {}.
+    pagina_institucional = models.JSONField(
+        default=dict, db_default=models.Value({}, output_field=models.JSONField()), blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
