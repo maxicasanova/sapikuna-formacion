@@ -160,7 +160,8 @@ def limpiar_huerfanos(ahora=None):
     borrados = 0
     viejos = Archivo.objects.filter(created_at__lt=limite)
     candidatos = list(viejos.filter(tipo=Archivo.Tipo.FOTO)) + list(
-        viejos.filter(tipo=Archivo.Tipo.MATERIAL, material__isnull=True)
+        # Material sin ficha ni en "Mi formación" ni en un taller.
+        viejos.filter(tipo=Archivo.Tipo.MATERIAL, material__isnull=True, material_taller__isnull=True)
     )
     for archivo in candidatos:
         if archivo.tipo == Archivo.Tipo.FOTO and en_alguna_pagina(archivo):

@@ -12,4 +12,5 @@ PERMISOS_EXPUESTOS = [
     "cursos.puede_gestionar_oferta",
     "cursos.puede_editar_pagina",
     "campus.puede_gestionar_campus",
+    "talleres.puede_gestionar_talleres",
 ]

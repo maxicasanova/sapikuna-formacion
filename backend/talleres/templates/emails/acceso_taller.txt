@@ -1,0 +1,17 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+¡Ya tenés acceso a {% if talleres|length == 1 %}este taller{% else %}estos talleres{% endif %}!
+{% for taller in talleres %}
+- {{ taller.nombre }}{% endfor %}
+
+Los ves cuando quieras, las veces que necesites, en "Mis talleres":
+{{ url_mis_talleres }}
+{% if link_contrasena %}
+Te creamos una cuenta con este email. Para entrar, primero elegí tu contraseña acá:
+{{ link_contrasena }}
+
+Ese link sirve una sola vez y vence en {{ horas }} horas. Si venció, entrá a "Olvidé mi contraseña" con este mismo email y te mandamos otro.
+{% endif %}
+Si tenés dudas sobre alguna clase, respondé este email.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

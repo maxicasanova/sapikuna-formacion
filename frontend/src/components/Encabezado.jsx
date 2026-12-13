@@ -11,6 +11,9 @@ export default function Encabezado({ children }) {
         <Marca />
         <nav className="flex flex-wrap items-center gap-6 text-[15px]">
           {children}
+          <Link to="/talleres" className="text-tinta no-underline">
+            Talleres
+          </Link>
           {usuario ? (
             <>
               {usuario.permisos?.puede_ver_inscripciones && (

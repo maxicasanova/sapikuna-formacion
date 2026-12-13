@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/v1/", include("campus.urls")),
     path("api/v1/", include("archivos.urls")),
     path("api/v1/", include("interesadas.urls")),
+    path("api/v1/", include("talleres.urls")),
     path("api/v1/", include("escuelas.urls")),
 ]
 

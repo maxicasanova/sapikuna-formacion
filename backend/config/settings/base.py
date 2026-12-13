@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "campus",
     "archivos",
     "interesadas",
+    "talleres",
 ]
 
 MIDDLEWARE = [

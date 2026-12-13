@@ -1,0 +1,5 @@
+{% autoescape off %}Hola {{ solicitud.nombre }}:
+
+Recibimos tu pedido para {{ solicitud.que_pidio }}. Te vamos a escribir a este email con el precio y la forma de pago. Una vez acreditado el pago, te damos el acceso en la plataforma.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

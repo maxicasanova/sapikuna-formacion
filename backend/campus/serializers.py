@@ -48,7 +48,7 @@ class MaterialEscuelaSerializer(serializers.ModelSerializer):
             otro = Material.objects.filter(archivo=valor)
             if self.instance is not None:
                 otro = otro.exclude(pk=self.instance.pk)
-            if otro.exists():
+            if otro.exists() or hasattr(valor, "material_taller"):
                 raise serializers.ValidationError("Ese archivo ya es parte de otro material.")
         return valor
 

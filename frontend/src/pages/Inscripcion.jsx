@@ -10,9 +10,9 @@ import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { navegarAfuera } from "../utils/navegacion";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError, rangoMeses } from "../utils/formato";
+import { PAISES } from "../utils/paises";
 import { describirPlan } from "../utils/planes";
 
-const PAISES = ["Argentina", "Uruguay", "Chile", "Paraguay", "Bolivia", "Perú", "Brasil", "México", "España", "Italia", "Otro"];
 
 const EXPERIENCIAS = [
   ["ninguna", "No, empiezo de cero"],

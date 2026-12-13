@@ -11,6 +11,9 @@ import Landing from "./pages/Landing";
 import MiFormacion from "./pages/MiFormacion";
 import MisInscripciones from "./pages/MisInscripciones";
 import OlvideContrasena from "./pages/OlvideContrasena";
+import PackTalleres from "./pages/PackTalleres";
+import Taller from "./pages/Taller";
+import Talleres from "./pages/Talleres";
 import Panel from "./pages/Panel";
 import Privacidad from "./pages/Privacidad";
 import RestablecerContrasena from "./pages/RestablecerContrasena";
@@ -22,6 +25,9 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/inscripcion/:slug" element={<Inscripcion />} />
+      <Route path="/talleres" element={<Talleres />} />
+      <Route path="/talleres/packs/:slug" element={<PackTalleres />} />
+      <Route path="/talleres/:slug" element={<Taller />} />
       <Route path="/inscripciones/:id/resultado" element={<Resultado />} />
       <Route path="/mis-inscripciones" element={<MisInscripciones />} />
       <Route path="/mi-formacion/:edicionId" element={<MiFormacion />} />
