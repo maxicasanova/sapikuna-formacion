@@ -3,7 +3,7 @@ import { campusEscuelaApi } from "../../api/campus";
 import { useGuardar } from "../../hooks/useGuardar";
 import Campo, { CLASES_INPUT } from "../Campo";
 
-const aEditable = (semanas) => (semanas ?? []).map((s) => ({ titulo: s.titulo, texto: s.contenidos.join("\n") }));
+const aEditable = (semanas) => (semanas ?? []).map((s) => ({ titulo: s.titulo, texto: (s.contenidos ?? []).join("\n") }));
 
 /** El programa semana a semana de un módulo. Es know-how de la escuela: solo
  * lo ven las inscriptas confirmadas en "Mi formación", nunca la página pública. */
@@ -24,8 +24,9 @@ export default function DetalleSemanal({ modulo, onCambio }) {
 
   const cantidad = modulo.semanas?.length ?? 0;
   return (
-    <details className="rounded-lg bg-arena/50 px-4 py-2">
-      <summary className="cursor-pointer min-h-11 flex items-center text-sm font-medium">
+    <details className="group rounded-lg bg-arena/50 px-4 py-2">
+      <summary className="cursor-pointer min-h-11 flex items-center gap-2 text-sm font-medium">
+        <span aria-hidden="true" className="transition-transform group-open:rotate-90">▸</span>
         Detalle semanal {cantidad ? `(${cantidad} ${cantidad === 1 ? "semana" : "semanas"})` : "(sin cargar)"}
       </summary>
       <form onSubmit={enviar} className="flex flex-col gap-4 py-3" aria-label={`Detalle semanal de ${modulo.titulo}`}>

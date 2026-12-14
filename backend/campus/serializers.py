@@ -34,6 +34,12 @@ def _semana(valor, numero):
     contenidos = valor.get("contenidos", [])
     if not isinstance(contenidos, list) or not all(isinstance(c, str) for c in contenidos):
         raise serializers.ValidationError(f"Los contenidos de la semana {numero} no tienen el formato esperado.")
+    # Tope también antes de descartar renglones vacíos (no aceptar listas enormes).
+    if len(contenidos) > MAX_CONTENIDOS * 4:
+        raise serializers.ValidationError(f"La semana {numero} tiene más de {MAX_CONTENIDOS} renglones.")
+    # Postgres no guarda el carácter nulo en un jsonb (daría un 500).
+    if "\x00" in titulo or any("\x00" in c for c in contenidos):
+        raise serializers.ValidationError(f"La semana {numero} tiene caracteres no válidos.")
     contenidos = [c.strip() for c in contenidos if c.strip()]
     if len(contenidos) > MAX_CONTENIDOS:
         raise serializers.ValidationError(f"La semana {numero} tiene más de {MAX_CONTENIDOS} renglones.")

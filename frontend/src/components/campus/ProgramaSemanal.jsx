@@ -12,9 +12,12 @@ export default function ProgramaSemanal({ modulos }) {
             <h3 className="font-semibold m-0">{m.titulo}</h3>
             <div className="mt-2 divide-y divide-arena-borde border-y border-arena-borde">
               {m.semanas.map((s, i) => (
-                <details key={i} className="py-1">
-                  <summary className="cursor-pointer min-h-11 flex items-center font-medium">{s.titulo}</summary>
-                  {s.contenidos.length > 0 && (
+                <details key={i} className="group py-1">
+                  <summary className="cursor-pointer min-h-11 flex items-center gap-2 font-medium">
+                    <span aria-hidden="true" className="transition-transform group-open:rotate-90">▸</span>
+                    {s.titulo}
+                  </summary>
+                  {s.contenidos?.length > 0 && (
                     <ul className="m-0 mb-3 pl-5 space-y-1 text-tinta-media">
                       {s.contenidos.map((c, j) => <li key={j}>{c}</li>)}
                     </ul>

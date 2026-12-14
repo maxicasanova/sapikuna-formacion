@@ -283,7 +283,7 @@ SEMANAS = [
 
 
 @pytest.mark.django_db
-def test_should_save_the_weekly_detail_of_a_module_without_blank_lines():
+def test_should_drop_blank_lines_when_saving_the_weekly_detail_of_a_module():
     modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
     respuesta = _staff_cliente().patch(f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": SEMANAS}, format="json")
     assert respuesta.status_code == 200
@@ -294,7 +294,7 @@ def test_should_save_the_weekly_detail_of_a_module_without_blank_lines():
 
 
 @pytest.mark.django_db
-def test_should_reject_a_week_without_title_or_too_many_weeks():
+def test_should_reject_the_weekly_detail_when_a_week_has_no_title_or_there_are_too_many():
     modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
     cliente = _staff_cliente()
     sin_titulo = cliente.patch(f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": [{"contenidos": ["x"]}]}, format="json")
@@ -335,4 +335,32 @@ def test_should_not_reveal_the_weekly_detail_when_the_enrollment_is_not_confirme
     Modulo.objects.create(edicion=inscripcion.edicion, titulo="Módulo 1", semanas=SEMANAS)
     respuesta = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{inscripcion.edicion_id}/")
     assert respuesta.status_code == 404
+    assert "bastidor cuadrado" not in respuesta.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("semanas", [
+    None,
+    "Semana 1",
+    [{"titulo": "Semana 1", "contenidos": [3]}],
+    [{"titulo": "Semana 1", "contenidos": "texto suelto"}],
+    [{"titulo": "x" * 121}],
+    [{"titulo": "Semana 1", "contenidos": ["x" * 601]}],
+    [{"titulo": "Semana\x00 1"}],
+    [{"titulo": "Semana 1", "contenidos": ["con \x00 nulo"]}],
+    [{"titulo": "Semana 1", "contenidos": [""] * 61}],
+])
+def test_should_return_400_when_the_weekly_detail_is_malformed(semanas):
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
+    respuesta = _staff_cliente().patch(f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": semanas}, format="json")
+    assert respuesta.status_code == 400
+    modulo.refresh_from_db()
+    assert modulo.semanas == []
+
+
+@pytest.mark.django_db
+def test_should_not_reveal_the_weekly_detail_when_anonymous(api_client):
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1", semanas=SEMANAS)
+    respuesta = api_client.get(f"/api/v1/campus/ediciones/{modulo.edicion_id}/")
+    assert respuesta.status_code in (401, 403)
     assert "bastidor cuadrado" not in respuesta.content.decode()

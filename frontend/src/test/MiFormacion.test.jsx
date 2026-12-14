@@ -74,9 +74,9 @@ describe("Mi formación", () => {
     expect(screen.getAllByRole("heading", { name: "Cátedra B" })).toHaveLength(2);
     const contenido = screen.getByText("Cát. A: fundamentos de faz de trama");
     expect(contenido).not.toBeVisible();
-    await user.click(screen.getByText("Semana 9 · 6 hs"));
+    await user.click(screen.getByText(/Semana 9 · 6 hs/));
     expect(contenido).toBeVisible();
-    expect(screen.getByText("Semana 10 · Presencial")).toBeInTheDocument();
+    expect(screen.getByText(/Semana 10 · Presencial/)).toBeInTheDocument();
   });
 
   it("test_should_not_show_the_weekly_program_when_no_module_has_weeks", async () => {

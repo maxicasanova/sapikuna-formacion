@@ -111,7 +111,7 @@ describe("Campus (panel)", () => {
     renderizar();
 
     const modulo = await screen.findByTestId("modulo-3");
-    await user.click(within(modulo).getByText("Detalle semanal (2 semanas)"));
+    await user.click(within(modulo).getByText(/Detalle semanal \(2 semanas\)/));
     expect(within(modulo).getByLabelText("Contenidos de la semana 2")).toHaveValue("b\nc");
     await user.click(within(modulo).getByRole("button", { name: "Quitar semana 1" }));
     await user.click(within(modulo).getByRole("button", { name: "Guardar detalle" }));
