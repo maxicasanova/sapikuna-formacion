@@ -41,7 +41,22 @@ export default function Terminos() {
       </p>
 
       <h2>5. Bajas y devoluciones fuera de ese plazo</h2>
-      <p>[POLÍTICA DE BAJAS Y DEVOLUCIONES DESPUÉS DE LOS 10 DÍAS, A DEFINIR POR LA ESCUELA].</p>
+      {/* Propuesta de la escuela (13/12/2026), pendiente de validar con la asesoría
+          legal: ver docs/legales/PENDIENTE-REVISION.md. */}
+      <p>Pasados los 10 días del derecho de arrepentimiento, podés pedir la baja escribiéndole a la escuela:</p>
+      <ul>
+        <li>
+          <strong>Antes del inicio de la cohorte:</strong> te devolvemos lo pagado, menos el importe de la matrícula, porque
+          ese lugar quedó bloqueado para vos.
+        </li>
+        <li>
+          <strong>Después del inicio de la cohorte:</strong> lo que ya pagaste no se devuelve, y la baja cancela las cuotas que
+          faltan: no tenés que pagar nada más.
+        </li>
+        <li>
+          <strong>Si la escuela no dicta la formación o cancela tu inscripción:</strong> te devolvemos el total de lo pagado (ver el punto 6).
+        </li>
+      </ul>
 
       <h2>6. Cancelación por parte de la escuela</h2>
       <p>
