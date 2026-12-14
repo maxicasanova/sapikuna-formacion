@@ -20,12 +20,12 @@ Los borradores los armó Claude (no es asesoramiento legal) a partir de la norma
 - [ ] Plazo de conservación de los datos.
 - [ ] Política ante cuotas impagas.
 - [ ] **Validar** la política de bajas y devoluciones después de los 10 días (punto 5 de los términos). Se cargó el 13/12/2026 la propuesta elegida, armada a partir de lo que hace el mercado (UTN, Austral, Di Tella, UADE, UAP):
-  - Antes del inicio de la cohorte: se devuelve lo pagado menos la reserva (matrícula).
-  - Después del inicio: no se devuelven las cuotas pagadas y la baja cancela las cuotas restantes.
-  - Si la escuela no dicta la formación: devolución total (ya estaba en el punto 6).
+  - Antes del inicio de la cohorte: se devuelve lo pagado menos la matrícula.
+  - Después del inicio: no se devuelve lo ya pagado y la baja cancela las cuotas restantes.
+  - Si la escuela no dicta la formación o cancela la inscripción: devolución total (ya estaba en el punto 6).
   - A confirmar con la asesoría:
-    - que retener la reserva sea válido frente a la Ley 24.240;
-    - qué se retiene en un plan sin matrícula (pago único);
+    - que retener la matrícula sea válido frente a la Ley 24.240;
+    - qué se retiene antes del inicio en los planes sin matrícula: pago único (UNICO) y solo cuotas (CUOTAS). Solo MATRICULA_CUOTAS tiene matrícula;
     - el canal para pedir la baja: hoy dice "escribiéndole a la escuela", y la plataforma no tiene un botón propio.
 - [ ] Condiciones de aprobación y certificación.
 - [ ] Fecha de última actualización.

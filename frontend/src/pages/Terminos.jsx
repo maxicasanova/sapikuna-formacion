@@ -46,15 +46,15 @@ export default function Terminos() {
       <p>Pasados los 10 días del derecho de arrepentimiento, podés pedir la baja escribiéndole a la escuela:</p>
       <ul>
         <li>
-          <strong>Antes del inicio de la cohorte:</strong> te devolvemos lo pagado, menos el importe de la reserva (la matrícula), porque
+          <strong>Antes del inicio de la cohorte:</strong> te devolvemos lo pagado, menos el importe de la matrícula, porque
           ese lugar quedó bloqueado para vos.
         </li>
         <li>
-          <strong>Después del inicio de la cohorte:</strong> las cuotas ya pagadas no se devuelven, y la baja cancela las cuotas que
+          <strong>Después del inicio de la cohorte:</strong> lo que ya pagaste no se devuelve, y la baja cancela las cuotas que
           faltan: no tenés que pagar nada más.
         </li>
         <li>
-          <strong>Si la escuela no dicta la formación:</strong> te devolvemos el total de lo pagado (ver el punto 6).
+          <strong>Si la escuela no dicta la formación o cancela tu inscripción:</strong> te devolvemos el total de lo pagado (ver el punto 6).
         </li>
       </ul>
 
