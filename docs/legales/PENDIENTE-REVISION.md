@@ -19,7 +19,14 @@ Los borradores los armó Claude (no es asesoramiento legal) a partir de la norma
 - [ ] Email de contacto para datos personales y reclamos.
 - [ ] Plazo de conservación de los datos.
 - [ ] Política ante cuotas impagas.
-- [ ] Política de bajas y devoluciones después de los 10 días.
+- [ ] **Validar** la política de bajas y devoluciones después de los 10 días (punto 5 de los términos). Se cargó el 13/12/2026 la propuesta elegida, armada a partir de lo que hace el mercado (UTN, Austral, Di Tella, UADE, UAP):
+  - Antes del inicio de la cohorte: se devuelve lo pagado menos la reserva (matrícula).
+  - Después del inicio: no se devuelven las cuotas pagadas y la baja cancela las cuotas restantes.
+  - Si la escuela no dicta la formación: devolución total (ya estaba en el punto 6).
+  - A confirmar con la asesoría:
+    - que retener la reserva sea válido frente a la Ley 24.240;
+    - qué se retiene en un plan sin matrícula (pago único);
+    - el canal para pedir la baja: hoy dice "escribiéndole a la escuela", y la plataforma no tiene un botón propio.
 - [ ] Condiciones de aprobación y certificación.
 - [ ] Fecha de última actualización.
 - [ ] Confirmar con la asesoría la leyenda obligatoria de la AAIP (Disposición 10/2008) en la política de privacidad, y si corresponde inscribir la base de datos en el Registro Nacional de Bases de Datos.
