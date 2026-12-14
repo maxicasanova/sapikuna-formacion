@@ -61,7 +61,7 @@ describe("Campus (panel)", () => {
   it("test_should_start_on_the_current_cohort_and_show_times_in_argentina", async () => {
     renderizar();
     expect(await screen.findByLabelText("Cohorte")).toHaveValue("7");
-    expect(campusEscuelaApi.clases).toHaveBeenCalledWith(7);
+    await waitFor(() => expect(campusEscuelaApi.clases).toHaveBeenCalledWith(7));
     expect(await screen.findByText(/sábado 10\/04 · 18:00/)).toBeInTheDocument();
   });
 
