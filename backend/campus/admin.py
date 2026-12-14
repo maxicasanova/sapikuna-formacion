@@ -13,6 +13,9 @@ class ModuloAdmin(admin.ModelAdmin):
     list_display = ("titulo", "edicion", "orden", "disponible_desde")
     list_filter = ("edicion",)
     inlines = [MaterialInline]
+    # El detalle semanal se edita desde el panel, que lo valida
+    # (ModuloEscuelaSerializer); como JSON crudo podría romper Mi formación.
+    readonly_fields = ("semanas",)
 
 
 @admin.register(Clase)

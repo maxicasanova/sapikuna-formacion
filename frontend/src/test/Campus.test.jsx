@@ -61,7 +61,7 @@ describe("Campus (panel)", () => {
   it("test_should_start_on_the_current_cohort_and_show_times_in_argentina", async () => {
     renderizar();
     expect(await screen.findByLabelText("Cohorte")).toHaveValue("7");
-    expect(campusEscuelaApi.clases).toHaveBeenCalledWith(7);
+    await waitFor(() => expect(campusEscuelaApi.clases).toHaveBeenCalledWith(7));
     expect(await screen.findByText(/sábado 10\/04 · 18:00/)).toBeInTheDocument();
   });
 
@@ -83,6 +83,40 @@ describe("Campus (panel)", () => {
     expect(cuerpo.inicio).toBe("2027-04-17T18:00:00-03:00");
     expect(avisar).toBe(true);
     expect(await within(screen.getByTestId("form-clase")).findByText("Guardado. Avisamos a 12 inscriptas.")).toBeInTheDocument();
+  });
+
+  it("test_should_save_the_weekly_detail_of_a_module_one_item_per_line", async () => {
+    const user = userEvent.setup();
+    campusEscuelaApi.actualizarModulo.mockResolvedValue({ data: MODULO });
+    renderizar();
+
+    const modulo = await screen.findByTestId("modulo-3");
+    await user.click(within(modulo).getByText(/Detalle semanal/));
+    await user.click(within(modulo).getByRole("button", { name: "Agregar semana" }));
+    await user.type(within(modulo).getByLabelText("Título de la semana 1"), "Semana 1 · 6 hs");
+    await user.type(within(modulo).getByLabelText("Contenidos de la semana 1"), "Cát. A: urdimbre{enter}Cát. B: vocabulario");
+    await user.click(within(modulo).getByRole("button", { name: "Guardar detalle" }));
+
+    expect(campusEscuelaApi.actualizarModulo).toHaveBeenCalledWith(3, {
+      semanas: [{ titulo: "Semana 1 · 6 hs", contenidos: ["Cát. A: urdimbre", "Cát. B: vocabulario"] }],
+    });
+  });
+
+  it("test_should_show_the_weekly_detail_already_loaded_and_let_remove_a_week", async () => {
+    const user = userEvent.setup();
+    campusEscuelaApi.modulos.mockResolvedValue({
+      data: [{ ...MODULO, semanas: [{ titulo: "Semana 1", contenidos: ["a"] }, { titulo: "Semana 2", contenidos: ["b", "c"] }] }],
+    });
+    campusEscuelaApi.actualizarModulo.mockResolvedValue({ data: MODULO });
+    renderizar();
+
+    const modulo = await screen.findByTestId("modulo-3");
+    await user.click(within(modulo).getByText(/Detalle semanal \(2 semanas\)/));
+    expect(within(modulo).getByLabelText("Contenidos de la semana 2")).toHaveValue("b\nc");
+    await user.click(within(modulo).getByRole("button", { name: "Quitar semana 1" }));
+    await user.click(within(modulo).getByRole("button", { name: "Guardar detalle" }));
+
+    expect(campusEscuelaApi.actualizarModulo).toHaveBeenCalledWith(3, { semanas: [{ titulo: "Semana 2", contenidos: ["b", "c"] }] });
   });
 
   it("test_should_add_material_as_a_link_to_a_module", async () => {
