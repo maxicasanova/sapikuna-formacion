@@ -12,10 +12,49 @@ def _solo_https(valor):
     return valor
 
 
+MAX_SEMANAS = 12
+MAX_CONTENIDOS = 15
+
+
+MAX_TITULO_SEMANA = 120
+MAX_CONTENIDO = 600
+
+
+def _semana(valor, numero):
+    """Una semana válida, sin renglones vacíos. Se valida a mano (y no con un
+    serializer anidado) porque en un PATCH un serializer anidado hereda el modo
+    parcial y dejaría pasar una semana sin título."""
+    if not isinstance(valor, dict):
+        raise serializers.ValidationError(f"La semana {numero} no tiene el formato esperado.")
+    titulo = valor.get("titulo")
+    if not isinstance(titulo, str) or not titulo.strip():
+        raise serializers.ValidationError(f"La semana {numero} necesita un título.")
+    if len(titulo.strip()) > MAX_TITULO_SEMANA:
+        raise serializers.ValidationError(f"El título de la semana {numero} es demasiado largo.")
+    contenidos = valor.get("contenidos", [])
+    if not isinstance(contenidos, list) or not all(isinstance(c, str) for c in contenidos):
+        raise serializers.ValidationError(f"Los contenidos de la semana {numero} no tienen el formato esperado.")
+    contenidos = [c.strip() for c in contenidos if c.strip()]
+    if len(contenidos) > MAX_CONTENIDOS:
+        raise serializers.ValidationError(f"La semana {numero} tiene más de {MAX_CONTENIDOS} renglones.")
+    if any(len(c) > MAX_CONTENIDO for c in contenidos):
+        raise serializers.ValidationError(f"Hay un renglón de la semana {numero} demasiado largo.")
+    return {"titulo": titulo.strip(), "contenidos": contenidos}
+
+
 class ModuloEscuelaSerializer(serializers.ModelSerializer):
+    semanas = serializers.JSONField(required=False)
+
     class Meta:
         model = Modulo
-        fields = ["id", "edicion", "titulo", "descripcion", "orden", "disponible_desde"]
+        fields = ["id", "edicion", "titulo", "descripcion", "orden", "disponible_desde", "semanas"]
+
+    def validate_semanas(self, valor):
+        if not isinstance(valor, list):
+            raise serializers.ValidationError("Las semanas no tienen el formato esperado.")
+        if len(valor) > MAX_SEMANAS:
+            raise serializers.ValidationError(f"Un módulo puede tener hasta {MAX_SEMANAS} semanas.")
+        return [_semana(s, i) for i, s in enumerate(valor, start=1)]
 
     def validate_edicion(self, valor):
         if self.instance is not None and valor != self.instance.edicion:
@@ -143,6 +182,9 @@ def modulo_para_alumna(modulo, hoy):
         "descripcion": modulo.descripcion,
         "disponible": disponible,
         "disponible_desde": modulo.disponible_desde,
+        # El programa se ve desde el principio, para que cada alumna pueda
+        # organizarse; lo que se habilita por fecha es el material.
+        "semanas": modulo.semanas,
         # Material de un módulo todavía no habilitado: no viaja (ni sus links).
         "materiales": MaterialAlumnaSerializer(modulo.materiales.all(), many=True).data if disponible else [],
     }

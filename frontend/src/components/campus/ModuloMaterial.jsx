@@ -4,6 +4,7 @@ import { campusEscuelaApi } from "../../api/campus";
 import { useGuardar } from "../../hooks/useGuardar";
 import { formatoFecha, tamanioLegible } from "../../utils/formato";
 import Campo, { CLASES_INPUT } from "../Campo";
+import DetalleSemanal from "./DetalleSemanal";
 
 const TIPOS = [["lectura", "Lectura"], ["video", "Video"], ["archivo", "Archivo"], ["link", "Link"]];
 
@@ -77,7 +78,8 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
           )}
         </div>
       </div>
-      {modulo.disponible_desde && <span className="text-xs text-tinta-suave">Las alumnas lo ven desde el {formatoFecha(modulo.disponible_desde)}.</span>}
+      {modulo.disponible_desde && <span className="text-xs text-tinta-suave">Las alumnas ven el material desde el {formatoFecha(modulo.disponible_desde)}.</span>}
+      <DetalleSemanal modulo={modulo} onCambio={onCambio} />
       <ul className="m-0 p-0 list-none text-sm divide-y divide-arena-borde">
         {materiales.map((mat) => (
           <li key={mat.id} className="py-2 flex flex-wrap items-center justify-between gap-2">

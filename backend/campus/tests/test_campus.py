@@ -272,3 +272,67 @@ def test_should_reject_a_whatsapp_link_without_https():
         f"/api/v1/escuela/ediciones/{edicion.pk}/", {"link_whatsapp": "http://chat.whatsapp.com/abc"}, format="json"
     )
     assert respuesta.status_code == 400
+
+
+# ── Detalle semanal (programa para inscriptas) ────────────────────────────────
+
+SEMANAS = [
+    {"titulo": "Semana 1 · 6 hs", "contenidos": ["Cát. A: del hilo a la estructura", "  ", "Cát. B: vocabulario del NOA"]},
+    {"titulo": "Semana 2 · Presencial", "contenidos": ["Taller: bastidor cuadrado"]},
+]
+
+
+@pytest.mark.django_db
+def test_should_save_the_weekly_detail_of_a_module_without_blank_lines():
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
+    respuesta = _staff_cliente().patch(f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": SEMANAS}, format="json")
+    assert respuesta.status_code == 200
+    modulo.refresh_from_db()
+    assert modulo.semanas[0] == {"titulo": "Semana 1 · 6 hs",
+                                 "contenidos": ["Cát. A: del hilo a la estructura", "Cát. B: vocabulario del NOA"]}
+    assert len(modulo.semanas) == 2
+
+
+@pytest.mark.django_db
+def test_should_reject_a_week_without_title_or_too_many_weeks():
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
+    cliente = _staff_cliente()
+    sin_titulo = cliente.patch(f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": [{"contenidos": ["x"]}]}, format="json")
+    demasiadas = cliente.patch(
+        f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": [{"titulo": f"S{i}"} for i in range(13)]}, format="json"
+    )
+    assert sin_titulo.status_code == 400 and demasiadas.status_code == 400
+    modulo.refresh_from_db()
+    assert modulo.semanas == []
+
+
+@pytest.mark.django_db
+def test_should_not_let_edit_the_weekly_detail_without_the_campus_permission():
+    modulo = Modulo.objects.create(edicion=EdicionFactory(), titulo="Módulo 1")
+    respuesta = _staff_cliente(con_permiso=False).patch(
+        f"{ESCUELA}/modulos/{modulo.pk}/", {"semanas": SEMANAS}, format="json"
+    )
+    assert respuesta.status_code == 403
+    modulo.refresh_from_db()
+    assert modulo.semanas == []
+
+
+@pytest.mark.django_db
+def test_should_show_the_weekly_detail_to_a_confirmed_student_even_before_the_material_opens():
+    plan = PlanPagoFactory()
+    inscripcion = InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA)
+    Modulo.objects.create(edicion=plan.edicion, titulo="Módulo 2", semanas=SEMANAS,
+                          disponible_desde=date.today() + timedelta(days=30))
+    datos = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{plan.edicion_id}/").json()
+    assert datos["modulos"][0]["disponible"] is False
+    assert datos["modulos"][0]["semanas"][1]["titulo"] == "Semana 2 · Presencial"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("estado", ["pendiente_pago", "lista_espera"])
+def test_should_not_reveal_the_weekly_detail_when_the_enrollment_is_not_confirmed(estado):
+    inscripcion = InscripcionFactory(estado=estado)
+    Modulo.objects.create(edicion=inscripcion.edicion, titulo="Módulo 1", semanas=SEMANAS)
+    respuesta = _cliente_de(inscripcion.alumna).get(f"/api/v1/campus/ediciones/{inscripcion.edicion_id}/")
+    assert respuesta.status_code == 404
+    assert "bastidor cuadrado" not in respuesta.content.decode()

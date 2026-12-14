@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
 import MiFormacion from "../pages/MiFormacion";
@@ -56,6 +57,33 @@ describe("Mi formación", () => {
     expect(screen.getByText(/Disponible desde el/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Apunte de urdido" })).toHaveAttribute("href", "/api/v1/campus/materiales/4/archivo/");
     expect(screen.getByText(/Descargar · 1,5 MB/)).toBeInTheDocument();
+  });
+
+  it("test_should_show_the_weekly_program_even_for_a_module_whose_material_is_not_open", async () => {
+    const user = userEvent.setup();
+    const semanas = [
+      { titulo: "Semana 9 · 6 hs", contenidos: ["Cát. A: fundamentos de faz de trama", "Cát. C: alfabetización visual"] },
+      { titulo: "Semana 10 · Presencial", contenidos: [] },
+    ];
+    campusApi.miFormacion.mockResolvedValue({
+      data: { ...DATOS, modulos: [DATOS.modulos[0], { ...DATOS.modulos[1], semanas }] },
+    });
+    renderizar();
+
+    expect(await screen.findByRole("heading", { name: "Programa semana a semana" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "Cátedra B" })).toHaveLength(2);
+    const contenido = screen.getByText("Cát. A: fundamentos de faz de trama");
+    expect(contenido).not.toBeVisible();
+    await user.click(screen.getByText("Semana 9 · 6 hs"));
+    expect(contenido).toBeVisible();
+    expect(screen.getByText("Semana 10 · Presencial")).toBeInTheDocument();
+  });
+
+  it("test_should_not_show_the_weekly_program_when_no_module_has_weeks", async () => {
+    campusApi.miFormacion.mockResolvedValue({ data: DATOS });
+    renderizar();
+    await screen.findByRole("heading", { name: "Diplomatura en Telar" });
+    expect(screen.queryByRole("heading", { name: "Programa semana a semana" })).not.toBeInTheDocument();
   });
 
   it("test_should_explain_when_the_enrollment_is_not_confirmed", async () => {

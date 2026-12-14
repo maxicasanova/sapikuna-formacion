@@ -12,6 +12,11 @@ class Modulo(models.Model):
     orden = models.PositiveSmallIntegerField(default=0)
     # Desde cuándo lo ven las alumnas (vacío: siempre).
     disponible_desde = models.DateField(null=True, blank=True)
+    # Programa semana a semana: [{"titulo": "Semana 1 · 6 hs", "contenidos": ["…"]}].
+    # Es know-how de la escuela: solo lo ven las inscriptas confirmadas (nunca la
+    # página pública, que muestra el resumen de los módulos). Lo valida
+    # ModuloEscuelaSerializer.
+    semanas = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["orden", "id"]
