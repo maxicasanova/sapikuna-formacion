@@ -1,4 +1,5 @@
-import css from "../index.css?raw";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { aplicarTema, previsualizarTema, TEMAS, terminarVistaPrevia } from "../config/temas";
 
 describe("temas", () => {
@@ -19,6 +20,8 @@ describe("temas", () => {
   });
 
   it("test_should_define_every_theme_in_the_css", () => {
+    // Vitest corre desde frontend/ (los imports de CSS vienen vacíos en los tests).
+    const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
     for (const t of TEMAS) {
       expect(css).toContain(`[data-tema="${t.id}"]`);
     }
