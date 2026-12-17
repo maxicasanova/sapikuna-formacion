@@ -111,7 +111,7 @@ describe("Landing", () => {
     await user.click(within(form).getByRole("checkbox"));
     await user.click(within(form).getByRole("button", { name: "Avisame" }));
 
-    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true, sitio_web: "" });
+    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true, sitio_web: "", motivo: "apertura" });
     expect(await screen.findByText(/Te escribimos a ana@example.com/)).toBeInTheDocument();
   });
 
@@ -135,5 +135,31 @@ describe("Landing", () => {
     const boton = botones[0];
     expect(boton.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/5493815551234\?text=/);
     expect(decodeURIComponent(boton.getAttribute("href"))).toContain(EDICION.curso.nombre);
+  });
+
+  it("test_should_ask_for_information_from_the_top_when_enrollment_is_open", async () => {
+    const user = userEvent.setup();
+    portada();
+    publicoApi.edicion.mockResolvedValue({ data: EDICION });
+    publicoApi.anotarse.mockResolvedValue({ data: { ok: true } });
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "Quiero recibir información" }));
+    const modal = screen.getByTestId("modal-informacion");
+    await user.type(within(modal).getByLabelText("Nombre"), "Ana Pérez");
+    await user.type(within(modal).getByLabelText("Email"), "ana@example.com");
+    await user.click(within(modal).getByRole("checkbox"));
+    await user.click(within(modal).getByRole("button", { name: "Quiero recibir información" }));
+
+    expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", expect.objectContaining({ motivo: "informacion", email: "ana@example.com" }));
+    expect(await within(modal).findByText(/con toda la información/)).toBeInTheDocument();
+  });
+
+  it("test_should_not_show_the_information_button_when_enrollment_is_closed", async () => {
+    portada();
+    publicoApi.edicion.mockResolvedValue({ data: { ...EDICION, inscripcion_abierta: false } });
+    renderizar();
+    await screen.findAllByRole("link", { name: "Avisame cuando abra" });
+    expect(screen.queryByRole("button", { name: "Quiero recibir información" })).not.toBeInTheDocument();
   });
 });

@@ -10,6 +10,13 @@ class Interesada(models.Model):
     escuela = models.ForeignKey("escuelas.Escuela", on_delete=models.CASCADE, related_name="interesadas")
     # Cohorte que mostraba la página cuando se anotó (puede no haber ninguna).
     edicion = models.ForeignKey("cursos.Edicion", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    class Motivo(models.TextChoices):
+        APERTURA = "apertura", "Avisame cuando abra"
+        INFORMACION = "informacion", "Quiero recibir información"
+
+    # Qué botón usó. Las dos reciben el aviso de apertura; "información" además
+    # aceptó que la escuela le escriba con novedades (se exporta en la planilla).
+    motivo = models.CharField(max_length=20, choices=Motivo.choices, default=Motivo.APERTURA)
     nombre = models.CharField(max_length=150)
     email = models.EmailField()
     created_at = models.DateTimeField(auto_now_add=True)

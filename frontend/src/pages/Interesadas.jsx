@@ -95,7 +95,7 @@ export default function Interesadas() {
             <Link to="/panel" className="text-sm">← Inscriptas</Link>
             <h1 className="font-display font-bold text-3xl m-0">Interesadas</h1>
             <p className="m-0 mt-1 text-sm text-tinta-suave">
-              Dejaron su email en la página para que les avisemos cuando abra la inscripción. Cada una recibe el aviso una sola vez.
+              Dejaron su email en la página ("Avisame cuando abra" o "Quiero recibir información"). Todas reciben una vez el aviso de apertura; las que pidieron información aceptaron además recibir novedades.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -143,7 +143,10 @@ export default function Interesadas() {
                 <li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-col">
                     <strong>{i.nombre}</strong>
-                    <span className="text-sm text-tinta-suave">{i.email} · se anotó el {formatoFechaHora(i.created_at)}</span>
+                    <span className="text-sm text-tinta-suave">
+                      {i.email} · se anotó el {formatoFechaHora(i.created_at)}
+                      {i.motivo === "informacion" && " · pidió recibir información"}
+                    </span>
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     {i.avisada_en ? (

@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import BotonWhatsapp from "../components/BotonWhatsapp";
 import Encabezado from "../components/Encabezado";
 import FormularioInteresada from "../components/FormularioInteresada";
+import Modal, { ModalHeader } from "../components/Modal";
 import PiePagina from "../components/PiePagina";
 import { useEdicionPublica } from "../hooks/useEdicionPublica";
 import { usePortada } from "../hooks/usePortada";
@@ -39,6 +41,7 @@ const hay = (texto) => Boolean(texto && texto.trim());
 
 export default function Landing() {
   const { portada, slug, cargando: cargandoPortada, error: errorPortada } = usePortada();
+  const [pidiendoInfo, setPidiendoInfo] = useState(false);
   const { edicion, cargando: cargandoEdicion, error } = useEdicionPublica(slug);
   const p = portada?.pagina;
   const cargando = cargandoPortada || cargandoEdicion;
@@ -90,6 +93,12 @@ export default function Landing() {
               </div>
               <div className="flex flex-wrap gap-3 mt-2">
                 <BotonInscripcion edicion={edicion} />
+                {/* Con la inscripción cerrada ya está "Avisame cuando abra", que cumple lo mismo. */}
+                {edicion.inscripcion_abierta && (
+                  <button type="button" onClick={() => setPidiendoInfo(true)} className={CLASES_BOTON_SECUNDARIO}>
+                    Quiero recibir información
+                  </button>
+                )}
                 {muestraPrograma && <a href="#programa" className={CLASES_BOTON_SECUNDARIO}>Ver el programa</a>}
                 <BotonWhatsapp link={portada?.escuela.whatsapp_link} curso={edicion.curso.nombre} className={CLASES_BOTON_SECUNDARIO} />
               </div>
@@ -235,6 +244,17 @@ export default function Landing() {
         </section>
       )}
 
+      {pidiendoInfo && (
+        <Modal onClose={() => setPidiendoInfo(false)} size="md" dataTestId="modal-informacion">
+          <ModalHeader>
+            <strong className="text-lg">Quiero recibir información</strong>
+            <button type="button" onClick={() => setPidiendoInfo(false)} aria-label="Cerrar" className="text-2xl leading-none text-tinta-suave">×</button>
+          </ModalHeader>
+          <div className="px-5 py-4 overflow-y-auto">
+            <FormularioInteresada titulo="Quiero recibir información" motivo="informacion" sinBorde />
+          </div>
+        </Modal>
+      )}
       <PiePagina />
       {/* Espacio para que el botón flotante no tape el pie en el celular. */}
       {portada?.escuela.whatsapp_link && <div className="h-20 sm:h-0" aria-hidden="true" />}
