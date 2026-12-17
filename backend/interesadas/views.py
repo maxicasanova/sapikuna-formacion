@@ -42,7 +42,8 @@ class AnotarseView(APIView):
         entrada = AnotarseSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         if not entrada.validated_data.get("sitio_web"):
-            services.anotar(escuela, entrada.validated_data["nombre"], entrada.validated_data["email"])
+            datos = entrada.validated_data
+            services.anotar(escuela, datos["nombre"], datos["email"], motivo=datos["motivo"])
         return Response({"ok": True}, status=status.HTTP_201_CREATED)
 
 

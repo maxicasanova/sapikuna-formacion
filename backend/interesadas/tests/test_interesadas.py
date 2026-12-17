@@ -225,3 +225,49 @@ def test_should_reject_an_unknown_theme():
 @pytest.mark.django_db
 def test_should_start_with_the_original_theme():
     assert EscuelaFactory().tema == "original"
+
+
+# ── "Quiero recibir información" ─────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_register_an_information_request_and_never_downgrade_it(api_client):
+    escuela = EscuelaFactory()
+    _anotar(api_client, escuela, motivo="informacion")
+    _anotar(api_client, escuela)  # después usa "Avisame cuando abra": sigue con su OK de información
+    interesada = Interesada.objects.get()
+    assert interesada.motivo == "informacion"
+
+
+@pytest.mark.django_db
+def test_should_upgrade_a_pending_signup_when_it_asks_for_information(api_client):
+    escuela = EscuelaFactory()
+    _anotar(api_client, escuela)
+    _anotar(api_client, escuela, motivo="informacion")
+    assert Interesada.objects.get().motivo == "informacion"
+
+
+@pytest.mark.django_db
+def test_should_reject_an_unknown_reason(api_client):
+    assert _anotar(api_client, EscuelaFactory(), motivo="spam").status_code == 400
+
+
+@pytest.mark.django_db
+def test_should_export_what_each_person_asked_for():
+    escuela = EscuelaFactory()
+    Interesada.objects.create(escuela=escuela, nombre="Ana", email="ana@example.com", motivo="informacion")
+    csv = _cliente("puede_ver_inscripciones", "puede_exportar_inscripciones").get("/api/v1/escuela/interesadas/exportar/")
+    assert "Quiero recibir información" in csv.content.decode("utf-8-sig")
+
+
+@pytest.mark.django_db
+def test_should_tell_information_subscribers_they_will_keep_receiving_news(django_capture_on_commit_callbacks, api_client):
+    edicion = _destacada()
+    escuela = edicion.curso.escuela
+    _anotar(api_client, escuela, motivo="informacion")
+    _anotar(api_client, escuela, nombre="Bea", email="bea@example.com")
+    with django_capture_on_commit_callbacks(execute=True):
+        _cliente("puede_ver_inscripciones", "puede_gestionar_inscripciones").post("/api/v1/escuela/interesadas/avisar/")
+    cuerpos = {m.to[0]: m.body for m in mail.outbox}
+    assert "seguir escribiendo con novedades" in cuerpos["ana@example.com"]
+    assert "solo esta vez" in cuerpos["bea@example.com"]

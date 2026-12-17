@@ -22,6 +22,7 @@ export default function Privacidad() {
         <li>Datos de la inscripción: DNI o pasaporte, teléfono, país, provincia o ciudad, experiencia previa en telar y cómo nos conociste.</li>
         <li>Datos de tus pagos: plan elegido, montos, estado y número de operación de Mercado Pago. No guardamos los datos de tu tarjeta: los maneja Mercado Pago.</li>
         <li>Si pedís que te avisemos cuando abra la inscripción: nombre y email. Te escribimos una sola vez, para ese aviso; podés pedir que te demos de baja antes.</li>
+        <li>Si pedís recibir información: nombre y email, para escribirte sobre nuestras formaciones (fechas, inscripción y novedades). Podés darte de baja cuando quieras respondiendo cualquiera de esos emails.</li>
         <li>Si usás el botón de arrepentimiento: nombre, email, DNI o pasaporte, teléfono (opcional) y lo que nos cuentes del pedido, para gestionarlo y dejar constancia.</li>
         <li>Datos técnicos mínimos para que el sitio funcione y sea seguro (por ejemplo, la dirección IP para limitar intentos de acceso).</li>
       </ul>

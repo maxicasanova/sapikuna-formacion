@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 MAXIMO_POR_DIA = 200
 
 
-def anotar(escuela, nombre, email, ahora=None):
+def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA):
     """Anota o actualiza el nombre de quien ya estaba esperando. Nunca dice si
     el email ya estaba (la respuesta pública es siempre la misma).
 
@@ -40,13 +40,21 @@ def anotar(escuela, nombre, email, ahora=None):
     if pendiente:
         pendiente.nombre = nombre
         pendiente.edicion = edicion
-        pendiente.save(update_fields=["nombre", "edicion"])
+        # Si ahora pidió información, se amplía su OK; nunca se achica.
+        if motivo == Interesada.Motivo.INFORMACION:
+            pendiente.motivo = motivo
+        pendiente.save(update_fields=["nombre", "edicion", "motivo"])
         return pendiente
     try:
         with transaction.atomic():
-            return Interesada.objects.create(escuela=escuela, edicion=edicion, nombre=nombre, email=email)
+            return Interesada.objects.create(
+                escuela=escuela, edicion=edicion, nombre=nombre, email=email, motivo=motivo
+            )
     except IntegrityError:  # dos envíos a la vez del mismo email
-        return Interesada.objects.filter(escuela=escuela, email=email).first()
+        existente = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True).first()
+        if existente and motivo == Interesada.Motivo.INFORMACION and existente.motivo != motivo:
+            Interesada.objects.filter(pk=existente.pk).update(motivo=motivo)
+        return existente
 
 
 MOTIVO_INSCRIPCION_CERRADA = "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta."
@@ -116,12 +124,13 @@ def exportar_csv(queryset):
     salida = io.StringIO()
     salida.write("﻿")
     escritor = csv.writer(salida, delimiter=";", lineterminator="\r\n")
-    escritor.writerow(["Nombre", "Email", "Se anotó", "Avisada"])
+    escritor.writerow(["Nombre", "Email", "Pidió", "Se anotó", "Avisada"])
     for i in queryset:
         escritor.writerow(
             [
                 _celda_segura(i.nombre),
                 _celda_segura(i.email),
+                i.get_motivo_display(),
                 timezone.localtime(i.created_at).strftime("%d/%m/%Y %H:%M"),
                 timezone.localtime(i.avisada_en).strftime("%d/%m/%Y %H:%M") if i.avisada_en else "",
             ]

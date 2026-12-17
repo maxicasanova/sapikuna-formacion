@@ -85,8 +85,15 @@ def test_should_return_401_or_403_when_anonymous(api_client):
 def test_should_filter_by_edition_state_and_search():
     plan = PlanPagoFactory()
     buscada = InscripcionFactory(plan=plan, alumna__first_name="Rosario", documento="27999888")
-    InscripcionFactory(plan=plan, estado=Inscripcion.Estado.LISTA_ESPERA)
-    InscripcionFactory()  # otra edición
+    # Nombres y emails fijos: con datos al azar, "rosa" podía aparecer en otro
+    # apellido o email (por ejemplo "Rosales") y el test fallaba de a ratos.
+    InscripcionFactory(
+        plan=plan, estado=Inscripcion.Estado.LISTA_ESPERA,
+        alumna__first_name="Ana", alumna__last_name="Pérez", alumna__email="ana.perez@example.com", documento="11111111",
+    )
+    InscripcionFactory(  # otra edición
+        alumna__first_name="Beatriz", alumna__last_name="Gómez", alumna__email="bea.gomez@example.com", documento="22222222",
+    )
     cliente = _cliente(VER)
 
     por_edicion = cliente.get(f"{URL}?edicion={plan.edicion_id}").json()
