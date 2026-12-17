@@ -28,7 +28,7 @@ export default function PackTalleres() {
   const ahorro = p?.precio && p?.precio_por_separado && Number(p.precio_por_separado) > Number(p.precio);
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">
+    <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-10 flex-1 flex flex-col gap-6`}>
         <Link to="/talleres" className="text-sm">← Todos los talleres</Link>
@@ -65,7 +65,7 @@ export default function PackTalleres() {
                 <span className="text-sm text-tinta-suave">Precio del pack</span>
                 <p className="m-0 text-2xl font-semibold">{p.precio ? formatoMonto(p.precio, p.moneda) : "Consultá el precio"}</p>
                 {ahorro && (
-                  <p className="m-0 mt-1 text-sm text-green-700">
+                  <p className="m-0 mt-1 text-sm text-green-800">
                     Por separado: {formatoMonto(p.precio_por_separado, p.moneda)}
                   </p>
                 )}

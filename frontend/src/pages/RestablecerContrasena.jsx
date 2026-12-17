@@ -78,7 +78,7 @@ export default function RestablecerContrasena() {
   }
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">
+    <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-12 flex-1`}>
         <div className="max-w-sm mx-auto rounded-xl border border-arena-borde bg-white p-6 flex flex-col gap-4">

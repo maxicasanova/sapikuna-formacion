@@ -132,7 +132,7 @@ export default function Panel() {
   const totalPaginas = Math.max(1, Math.ceil(lista.count / 50));
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
+    <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-6`}>
         <div className="flex flex-wrap items-end justify-between gap-4">

@@ -48,7 +48,7 @@ export function Pie({ enviando, error, guardado, texto = "Guardar cambios" }) {
       <button type="submit" disabled={enviando} className="px-5 min-h-[44px] rounded-lg bg-cochinilla text-white font-semibold disabled:opacity-60">
         {enviando ? "Guardando…" : texto}
       </button>
-      {guardado && <span className="text-sm text-green-700" role="status">Guardado.</span>}
+      {guardado && <span className="text-sm text-green-800" role="status">Guardado.</span>}
       {error && <span className="text-sm text-cochinilla" role="alert">{error}</span>}
     </div>
   );

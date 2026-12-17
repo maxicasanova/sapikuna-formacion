@@ -41,7 +41,7 @@ export default function Ingresar() {
   }
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
+    <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-12`}>
         <form onSubmit={enviar} className="max-w-sm mx-auto rounded-xl border border-arena-borde bg-white p-6 flex flex-col gap-4">

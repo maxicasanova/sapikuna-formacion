@@ -107,7 +107,7 @@ export default function PedidosTalleres() {
   }
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">
+    <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-6 flex-1`}>
         <div className="flex flex-wrap items-end justify-between gap-4">

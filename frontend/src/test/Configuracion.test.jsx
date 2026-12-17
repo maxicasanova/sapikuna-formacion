@@ -32,6 +32,11 @@ const EDICION = {
 const PLAN_LIBRE = { id: 11, edicion: 7, nombre: "Pago único", descripcion: "", moneda: "ARS", tipo: "unico", monto_matricula: null, monto_cuota: "1.00", cantidad_cuotas: 1, fecha_primera_cuota: null, dia_vencimiento: 10, activo: true, orden: 1, total: "1.00", tiene_inscripciones: false };
 const PLAN_USADO = { ...PLAN_LIBRE, id: 12, nombre: "Desde el exterior", moneda: "USD", monto_cuota: "500.00", tiene_inscripciones: true };
 
+afterEach(() => {
+  delete document.documentElement.dataset.tema;
+  localStorage.clear();
+});
+
 function renderizar() {
   return render(
     <MemoryRouter initialEntries={["/panel/configuracion"]}>
@@ -145,5 +150,34 @@ describe("Configuración", () => {
     await user.click(within(seccion).getByRole("button", { name: "Guardar cambios" }));
 
     expect(escuelaApi.actualizarDatos).toHaveBeenCalledWith({ email_contacto: "hola@sapikuna.com", whatsapp: "+54 9 381 555-1234" });
+  });
+
+  it("test_should_preview_a_theme_and_save_it_for_the_whole_site", async () => {
+    const { escuelaApi } = await import("../api/interesadas");
+    const user = userEvent.setup();
+    renderizar();
+
+    const temas = await screen.findByRole("radiogroup", { name: "Tema del sitio" });
+    expect(within(temas).getByRole("radio", { name: /Original/ })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(temas).getByRole("radio", { name: /Poncho tucumano/ }));
+
+    expect(document.documentElement.dataset.tema).toBe("poncho");
+    expect(screen.getByText(/todavía no se guardó/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Usar este tema en el sitio" }));
+
+    expect(escuelaApi.actualizarDatos).toHaveBeenCalledWith({ tema: "poncho" });
+    expect(await screen.findByText("Listo, el sitio ya usa este tema.")).toBeInTheDocument();
+  });
+
+  it("test_should_go_back_to_the_saved_theme_when_leaving_without_saving", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderizar();
+
+    const temas = await screen.findByRole("radiogroup", { name: "Tema del sitio" });
+    await user.click(within(temas).getByRole("radio", { name: /Tierra y patrimonio/ }));
+    expect(document.documentElement.dataset.tema).toBe("tierra");
+    unmount();
+
+    expect(document.documentElement.dataset.tema).toBe("original");
   });
 });

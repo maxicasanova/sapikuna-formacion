@@ -169,7 +169,7 @@ export default function Resultado() {
   }
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
+    <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-12`}>
         <div className="max-w-2xl mx-auto">{contenido}</div>

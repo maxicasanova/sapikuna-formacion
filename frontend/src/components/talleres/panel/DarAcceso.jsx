@@ -88,7 +88,7 @@ export default function DarAcceso({ talleres, desdeSolicitud, onListo }) {
           </span>
         )}
       </div>
-      {resultado && <p className="m-0 text-sm text-green-700" role="status">{resultado}</p>}
+      {resultado && <p className="m-0 text-sm text-green-800" role="status">{resultado}</p>}
       {error && !Object.keys(errores).length && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}
     </form>
   );

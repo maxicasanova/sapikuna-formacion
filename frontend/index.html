@@ -7,11 +7,18 @@
          restablecer contraseña va en el fragmento (#), que nunca viaja. Con
          "no-referrer", el botón de Google no puede validar el origen. -->
     <meta name="referrer" content="strict-origin" />
+    <script>
+      // Aplica el tema guardado antes de pintar, para que no parpadee el original.
+      try {
+        var t = localStorage.getItem("sapikuna-tema");
+        if (t) document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
     <title>Sapikuna Formación</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700&display=swap"
     />
   </head>
   <body>
