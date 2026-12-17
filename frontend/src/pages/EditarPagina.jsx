@@ -92,7 +92,7 @@ export default function EditarPagina() {
   const c = contenido;
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">
+    <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-6 flex-1`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -231,7 +231,7 @@ export default function EditarPagina() {
               <CampoTexto etiqueta="Texto" valor={c.cierre.texto} onChange={(v) => cambiar(["cierre", "texto"], v)} />
             </Seccion>
 
-            <div className="sticky bottom-0 z-20 bg-[#FAF8F5] py-4 border-t border-arena-borde flex flex-wrap items-center gap-3">
+            <div className="sticky bottom-0 z-20 bg-fondo py-4 border-t border-arena-borde flex flex-wrap items-center gap-3">
               <button type="submit" disabled={enviando} className="px-5 min-h-[44px] rounded-lg bg-cochinilla text-white font-semibold disabled:opacity-60">
                 {enviando ? "Guardando…" : "Guardar la página"}
               </button>

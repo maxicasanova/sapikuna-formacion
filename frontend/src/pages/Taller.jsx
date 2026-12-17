@@ -29,7 +29,7 @@ export default function Taller() {
   const { taller: t, cargando, error } = estado;
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen flex flex-col">
+    <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-10 flex-1 flex flex-col gap-6`}>
         <Link to="/talleres" className="text-sm">← Todos los talleres</Link>

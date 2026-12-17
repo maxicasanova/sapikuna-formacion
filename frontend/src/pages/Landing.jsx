@@ -32,7 +32,7 @@ function BotonInscripcion({ edicion, className = CLASES_BOTON_PRINCIPAL, childre
 
 function Foto({ src, alt, className, placeholder }) {
   if (src) return <img src={src} alt={alt || ""} className={`${className} object-cover`} loading="lazy" />;
-  return <div className={`${className} bg-[#EFE6DA] flex items-center justify-center text-sm text-tinta-suave`}>{placeholder}</div>;
+  return <div className={`${className} bg-arena-borde flex items-center justify-center text-sm text-tinta-suave`}>{placeholder}</div>;
 }
 
 const hay = (texto) => Boolean(texto && texto.trim());

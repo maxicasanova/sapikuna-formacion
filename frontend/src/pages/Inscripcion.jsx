@@ -167,7 +167,7 @@ export default function Inscripcion() {
   const textoPlan = plan ? describirPlan(plan) : null;
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
+    <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-10`}>
         <Link to="/" className={`${CLASES_TOCABLE} text-sm`}>← Volver a la diplomatura</Link>

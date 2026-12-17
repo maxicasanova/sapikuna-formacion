@@ -18,7 +18,7 @@ class DatosEscuelaSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Escuela
-        fields = ["nombre", "email_contacto", "whatsapp", "whatsapp_link"]
+        fields = ["nombre", "email_contacto", "whatsapp", "whatsapp_link", "tema"]
         read_only_fields = ["nombre", "whatsapp_link"]
 
     def get_whatsapp_link(self, obj):

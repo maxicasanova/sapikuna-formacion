@@ -74,7 +74,7 @@ export default function MisInscripciones() {
     );
 
   return (
-    <div className="font-sans text-tinta bg-[#FAF8F5] min-h-screen">
+    <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-10`}>
         <h1 className="font-display font-bold text-3xl mt-0 mb-6">Mis inscripciones</h1>

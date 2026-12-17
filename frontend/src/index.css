@@ -2,6 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Temas del sitio: se eligen en Configuración (Escuela.tema) y se aplican con
+ * <html data-tema="...">. Los valores son RGB sin "rgb()" para que Tailwind
+ * pueda sumarles opacidad. Mantener en sincronía con src/config/temas.js. */
+:root,
+[data-tema="original"] {
+  --color-primario: 158 42 58;
+  --color-primario-oscuro: 122 31 45;
+  --color-primario-suave: 251 244 243;
+  --color-arena: 246 241 234;
+  --color-arena-borde: 231 224 214;
+  --color-arena-linea: 207 198 184;
+  --color-tinta: 28 26 23;
+  --color-tinta-media: 61 56 50;
+  --color-tinta-suave: 94 88 80;
+  --color-fondo: 250 248 245;
+  --fuente-titulos: "Bricolage Grotesque";
+  --fuente-texto: "Inter";
+}
+
+/* Propuesta "Poncho tucumano": lana natural, bordó poncho, vicuña y azul colonial. */
+[data-tema="poncho"] {
+  --color-primario: 138 63 77;
+  --color-primario-oscuro: 110 49 64;
+  --color-primario-suave: 246 236 236;
+  --color-arena: 239 231 218;
+  --color-arena-borde: 226 216 198;
+  --color-arena-linea: 205 191 168;
+  --color-tinta: 43 36 32;
+  --color-tinta-media: 74 63 56;
+  --color-tinta-suave: 107 94 84;
+  --color-fondo: 243 238 228;
+  --fuente-titulos: "Cormorant Garamond";
+  --fuente-texto: "Lato";
+}
+
+/* Propuesta "Tierra y patrimonio": lino, nogal, terracota y carbón. La
+ * terracota se oscurece un poco para que el texto blanco de los botones se lea bien. */
+[data-tema="tierra"] {
+  --color-primario: 163 90 55;
+  --color-primario-oscuro: 122 90 58;
+  --color-primario-suave: 246 237 230;
+  --color-arena: 242 236 226;
+  --color-arena-borde: 221 210 192;
+  --color-arena-linea: 199 185 163;
+  --color-tinta: 46 43 41;
+  --color-tinta-media: 74 68 64;
+  --color-tinta-suave: 98 90 82;
+  --color-fondo: 232 223 208;
+  --fuente-titulos: "Cormorant Garamond";
+  --fuente-texto: "Lato";
+}
+
 body {
   @apply bg-white font-sans text-tinta;
 }

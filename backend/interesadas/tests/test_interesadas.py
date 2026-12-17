@@ -201,3 +201,27 @@ def test_should_stop_saving_when_the_daily_cap_is_reached(monkeypatch, api_clien
     for email in ("a@example.com", "b@example.com", "c@example.com"):
         assert _anotar(api_client, escuela, email=email).status_code == 201
     assert Interesada.objects.count() == 2
+
+
+# ── Tema del sitio ────────────────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_save_the_site_theme_and_expose_it_on_the_home(api_client):
+    edicion = _destacada()
+    respuesta = _cliente("puede_gestionar_oferta").patch("/api/v1/escuela/datos/", {"tema": "poncho"}, format="json")
+    assert respuesta.status_code == 200 and respuesta.json()["tema"] == "poncho"
+    portada = api_client.get(f"/api/v1/publico/escuelas/{edicion.curso.escuela.slug}/portada/").json()
+    assert portada["escuela"]["tema"] == "poncho"
+
+
+@pytest.mark.django_db
+def test_should_reject_an_unknown_theme():
+    EscuelaFactory()
+    respuesta = _cliente("puede_gestionar_oferta").patch("/api/v1/escuela/datos/", {"tema": "neon"}, format="json")
+    assert respuesta.status_code == 400 and "tema" in respuesta.json()["errors"]
+
+
+@pytest.mark.django_db
+def test_should_start_with_the_original_theme():
+    assert EscuelaFactory().tema == "original"

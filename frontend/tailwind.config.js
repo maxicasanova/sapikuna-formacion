@@ -1,16 +1,23 @@
+/** Color de un tema como variable CSS, con soporte para opacidad (`bg-arena/50`). */
+const v = (nombre) => `rgb(var(--color-${nombre}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      // Los colores y las tipografías salen de variables CSS (src/index.css):
+      // cada tema de src/config/temas.js define las suyas. "cochinilla" es el
+      // color principal (botones, acentos), "arena" las superficies y "tinta" el texto.
       colors: {
-        cochinilla: { DEFAULT: "#9E2A3A", oscuro: "#7A1F2D", suave: "#FBF4F3" },
-        arena: { DEFAULT: "#F6F1EA", borde: "#E7E0D6", linea: "#CFC6B8" },
-        tinta: { DEFAULT: "#1C1A17", media: "#3D3832", suave: "#5E5850" },
+        cochinilla: { DEFAULT: v("primario"), oscuro: v("primario-oscuro"), suave: v("primario-suave") },
+        arena: { DEFAULT: v("arena"), borde: v("arena-borde"), linea: v("arena-linea") },
+        tinta: { DEFAULT: v("tinta"), media: v("tinta-media"), suave: v("tinta-suave") },
+        fondo: v("fondo"),
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        display: ["var(--fuente-titulos)", "system-ui", "sans-serif"],
+        sans: ["var(--fuente-texto)", "system-ui", "sans-serif"],
       },
     },
   },

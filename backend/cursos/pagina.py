@@ -184,6 +184,7 @@ def portada(escuela):
             "email_contacto": escuela.email_contacto,
             "whatsapp": escuela.whatsapp,
             "whatsapp_link": link_whatsapp(escuela.whatsapp),
+            "tema": escuela.tema,
         },
         "edicion_destacada": edicion.slug if edicion else None,
         "pagina": contenido_de(edicion.curso) if edicion else _vacio(),
