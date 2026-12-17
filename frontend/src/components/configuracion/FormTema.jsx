@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { escuelaApi } from "../../api/interesadas";
-import { aplicarTema, TEMA_POR_DEFECTO, TEMAS } from "../../config/temas";
+import { previsualizarTema, TEMA_POR_DEFECTO, TEMAS, terminarVistaPrevia } from "../../config/temas";
 import { mensajeDeError } from "../../utils/formato";
 import Seccion from "./Seccion";
 
@@ -24,14 +24,14 @@ export default function FormTema() {
       .catch((e) => setEstado({ enviando: false, error: mensajeDeError(e), listo: false }));
     // Al salir de Configuración sin guardar, el sitio vuelve al tema guardado.
     return () => {
-      if (guardadoRef.current) aplicarTema(guardadoRef.current);
+      terminarVistaPrevia(guardadoRef.current || TEMA_POR_DEFECTO);
     };
   }, []);
 
   function elegir(id) {
     setElegido(id);
     setEstado({ enviando: false, error: null, listo: false });
-    aplicarTema(id);
+    previsualizarTema(id);
   }
 
   async function guardar() {
@@ -40,6 +40,7 @@ export default function FormTema() {
       const { data } = await escuelaApi.actualizarDatos({ tema: elegido });
       guardadoRef.current = data.tema;
       setGuardado(data.tema);
+      terminarVistaPrevia(data.tema);
       setEstado({ enviando: false, error: null, listo: true });
     } catch (e) {
       setEstado({ enviando: false, error: mensajeDeError(e, "No se pudo guardar el tema."), listo: false });
@@ -73,7 +74,7 @@ export default function FormTema() {
                   <span style={{ fontFamily: t.texto }} className="text-sm text-tinta-suave">
                     {t.descripcion}
                   </span>
-                  {t.id === guardado && <span className="text-xs font-semibold text-green-700">Es el que se ve hoy en el sitio</span>}
+                  {t.id === guardado && <span className="text-xs font-semibold text-green-800">Es el que se ve hoy en el sitio</span>}
                 </button>
               );
             })}
@@ -88,7 +89,7 @@ export default function FormTema() {
               {estado.enviando ? "Guardando…" : "Usar este tema en el sitio"}
             </button>
             {elegido !== guardado && <span className="text-sm text-tinta-suave">Es una vista previa: todavía no se guardó.</span>}
-            {estado.listo && <span className="text-sm text-green-700" role="status">Listo, el sitio ya usa este tema.</span>}
+            {estado.listo && <span className="text-sm text-green-800" role="status">Listo, el sitio ya usa este tema.</span>}
           </div>
         </>
       )}

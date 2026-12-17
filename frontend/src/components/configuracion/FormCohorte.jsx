@@ -56,7 +56,7 @@ export default function FormCohorte({ edicion, onGuardado }) {
       descripcion={`Lugares ocupados ahora: ${edicion.lugares_ocupados}${edicion.cupo !== null ? ` de ${edicion.cupo}` : ""}.`}
       acciones={
         edicion.destacada ? (
-          <span className="text-sm text-green-700">Es la que muestra la página principal</span>
+          <span className="text-sm text-green-800">Es la que muestra la página principal</span>
         ) : (
           <div className="flex flex-col items-end gap-1">
             <button type="button" onClick={mostrarEnPortada} disabled={destacar.enviando} className="px-4 min-h-[40px] rounded-lg border border-arena-linea font-medium">

@@ -32,6 +32,11 @@ const EDICION = {
 const PLAN_LIBRE = { id: 11, edicion: 7, nombre: "Pago único", descripcion: "", moneda: "ARS", tipo: "unico", monto_matricula: null, monto_cuota: "1.00", cantidad_cuotas: 1, fecha_primera_cuota: null, dia_vencimiento: 10, activo: true, orden: 1, total: "1.00", tiene_inscripciones: false };
 const PLAN_USADO = { ...PLAN_LIBRE, id: 12, nombre: "Desde el exterior", moneda: "USD", monto_cuota: "500.00", tiene_inscripciones: true };
 
+afterEach(() => {
+  delete document.documentElement.dataset.tema;
+  localStorage.clear();
+});
+
 function renderizar() {
   return render(
     <MemoryRouter initialEntries={["/panel/configuracion"]}>

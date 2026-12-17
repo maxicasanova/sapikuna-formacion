@@ -17,8 +17,8 @@
   --color-tinta-media: 61 56 50;
   --color-tinta-suave: 94 88 80;
   --color-fondo: 250 248 245;
-  --fuente-titulos: "Bricolage Grotesque";
-  --fuente-texto: "Inter";
+  --fuente-titulos: "Bricolage Grotesque", system-ui, sans-serif;
+  --fuente-texto: "Inter", system-ui, sans-serif;
 }
 
 /* Propuesta "Poncho tucumano": lana natural, bordó poncho, vicuña y azul colonial. */
@@ -31,17 +31,18 @@
   --color-arena-linea: 205 191 168;
   --color-tinta: 43 36 32;
   --color-tinta-media: 74 63 56;
-  --color-tinta-suave: 107 94 84;
+  --color-tinta-suave: 100 87 77;
   --color-fondo: 243 238 228;
-  --fuente-titulos: "Cormorant Garamond";
-  --fuente-texto: "Lato";
+  --fuente-titulos: "Cormorant Garamond", Georgia, serif;
+  --fuente-texto: "Lato", system-ui, sans-serif;
 }
 
 /* Propuesta "Tierra y patrimonio": lino, nogal, terracota y carbón. La
- * terracota se oscurece un poco para que el texto blanco de los botones se lea bien. */
+ * terracota se oscurece (#8C4B2D) para que se lea como texto sobre el lino y
+ * con texto blanco en los botones (contraste AA en los dos casos). */
 [data-tema="tierra"] {
-  --color-primario: 163 90 55;
-  --color-primario-oscuro: 122 90 58;
+  --color-primario: 140 75 45;
+  --color-primario-oscuro: 112 58 34;
   --color-primario-suave: 246 237 230;
   --color-arena: 242 236 226;
   --color-arena-borde: 221 210 192;
@@ -50,8 +51,8 @@
   --color-tinta-media: 74 68 64;
   --color-tinta-suave: 98 90 82;
   --color-fondo: 232 223 208;
-  --fuente-titulos: "Cormorant Garamond";
-  --fuente-texto: "Lato";
+  --fuente-titulos: "Cormorant Garamond", Georgia, serif;
+  --fuente-texto: "Lato", system-ui, sans-serif;
 }
 
 body {

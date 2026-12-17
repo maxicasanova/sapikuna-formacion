@@ -65,7 +65,7 @@ export default function PackTalleres() {
                 <span className="text-sm text-tinta-suave">Precio del pack</span>
                 <p className="m-0 text-2xl font-semibold">{p.precio ? formatoMonto(p.precio, p.moneda) : "Consultá el precio"}</p>
                 {ahorro && (
-                  <p className="m-0 mt-1 text-sm text-green-700">
+                  <p className="m-0 mt-1 text-sm text-green-800">
                     Por separado: {formatoMonto(p.precio_por_separado, p.moneda)}
                   </p>
                 )}

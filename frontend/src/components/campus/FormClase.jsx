@@ -97,7 +97,7 @@ export default function FormClase({ clase, edicionId, modulos, onCerrar, onGuard
           </label>
         )}
         {resultado !== null && guardado && (
-          <p className="m-0 text-sm text-green-700" role="status">
+          <p className="m-0 text-sm text-green-800" role="status">
             {!resultado.avisar
               ? "Guardado, sin avisar a las inscriptas."
               : resultado.enviados

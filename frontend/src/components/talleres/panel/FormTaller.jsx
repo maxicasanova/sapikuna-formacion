@@ -87,7 +87,7 @@ export default function FormTaller({ taller, onGuardado }) {
           {enviando ? "Guardando…" : taller ? "Guardar cambios" : "Crear taller"}
         </button>
       </div>
-      {guardado && <p className="m-0 text-sm text-green-700" role="status">Guardado.</p>}
+      {guardado && <p className="m-0 text-sm text-green-800" role="status">Guardado.</p>}
       {error && !Object.keys(errores).length && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}
     </form>
   );

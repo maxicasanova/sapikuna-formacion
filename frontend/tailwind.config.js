@@ -16,8 +16,9 @@ export default {
         fondo: v("fondo"),
       },
       fontFamily: {
-        display: ["var(--fuente-titulos)", "system-ui", "sans-serif"],
-        sans: ["var(--fuente-texto)", "system-ui", "sans-serif"],
+        // Cada tema define la lista completa (con su respaldo serif o sans).
+        display: ["var(--fuente-titulos)"],
+        sans: ["var(--fuente-texto)"],
       },
     },
   },

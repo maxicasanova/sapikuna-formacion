@@ -30,15 +30,40 @@ export const TEMAS = [
 export const TEMA_POR_DEFECTO = "original";
 
 const CLAVE = "sapikuna-tema";
+let vistaPreviaActiva = false;
 
-/** Aplica el tema a todo el sitio y lo recuerda para la próxima carga (index.html lo lee antes de pintar). */
-export function aplicarTema(id) {
-  const tema = TEMAS.some((t) => t.id === id) ? id : TEMA_POR_DEFECTO;
-  document.documentElement.dataset.tema = tema;
+function normalizar(id) {
+  return TEMAS.some((t) => t.id === id) ? id : TEMA_POR_DEFECTO;
+}
+
+function recordar(tema) {
   try {
     localStorage.setItem(CLAVE, tema);
   } catch {
     // Sin almacenamiento (modo privado estricto): igual queda aplicado en esta visita.
   }
+}
+
+/** Aplica el tema guardado de la escuela y lo recuerda para la próxima carga
+ * (index.html lo lee antes de pintar). Mientras alguien está previsualizando
+ * otro en Configuración, solo lo recuerda: no pisa la vista previa. */
+export function aplicarTema(id) {
+  const tema = normalizar(id);
+  recordar(tema);
+  if (!vistaPreviaActiva) document.documentElement.dataset.tema = tema;
   return tema;
+}
+
+/** Vista previa en Configuración: se ve en todo el sitio pero no se recuerda. */
+export function previsualizarTema(id) {
+  vistaPreviaActiva = true;
+  const tema = normalizar(id);
+  document.documentElement.dataset.tema = tema;
+  return tema;
+}
+
+/** Termina la vista previa y vuelve (o se queda) en el tema guardado. */
+export function terminarVistaPrevia(guardado) {
+  vistaPreviaActiva = false;
+  return aplicarTema(guardado);
 }

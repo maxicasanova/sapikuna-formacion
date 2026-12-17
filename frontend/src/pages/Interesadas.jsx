@@ -129,7 +129,7 @@ export default function Interesadas() {
             <button type="button" onClick={() => setConfirmando(false)} className="underline text-sm">Cancelar</button>
           </div>
         )}
-        {aviso && <p className="m-0 text-sm text-green-700" role="status">{aviso}</p>}
+        {aviso && <p className="m-0 text-sm text-green-800" role="status">{aviso}</p>}
         {error && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}
 
         <section className="rounded-xl border border-arena-borde bg-white p-5">
@@ -147,7 +147,7 @@ export default function Interesadas() {
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     {i.avisada_en ? (
-                      <span className="text-green-700">Avisada el {formatoFechaHora(i.avisada_en)}</span>
+                      <span className="text-green-800">Avisada el {formatoFechaHora(i.avisada_en)}</span>
                     ) : (
                       <span className="text-tinta-suave">Pendiente</span>
                     )}

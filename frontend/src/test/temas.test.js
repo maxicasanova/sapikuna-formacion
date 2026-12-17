@@ -1,4 +1,5 @@
-import { aplicarTema, TEMAS } from "../config/temas";
+import css from "../index.css?raw";
+import { aplicarTema, previsualizarTema, TEMAS, terminarVistaPrevia } from "../config/temas";
 
 describe("temas", () => {
   afterEach(() => {
@@ -17,11 +18,23 @@ describe("temas", () => {
     expect(document.documentElement.dataset.tema).toBe("original");
   });
 
-  it("test_should_define_every_theme_in_the_css", async () => {
-    const fs = await import("node:fs");
-    const css = fs.readFileSync(new URL("../index.css", import.meta.url), "utf8");
+  it("test_should_define_every_theme_in_the_css", () => {
     for (const t of TEMAS) {
       expect(css).toContain(`[data-tema="${t.id}"]`);
     }
+  });
+
+  it("test_should_not_remember_a_preview_nor_let_the_saved_theme_overwrite_it", () => {
+    aplicarTema("original");
+    previsualizarTema("tierra");
+    expect(document.documentElement.dataset.tema).toBe("tierra");
+    expect(localStorage.getItem("sapikuna-tema")).toBe("original");
+
+    // La respuesta de la portada llega tarde: no pisa la vista previa.
+    aplicarTema("original");
+    expect(document.documentElement.dataset.tema).toBe("tierra");
+
+    terminarVistaPrevia("original");
+    expect(document.documentElement.dataset.tema).toBe("original");
   });
 });
