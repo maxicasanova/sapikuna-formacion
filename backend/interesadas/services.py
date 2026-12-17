@@ -51,7 +51,10 @@ def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA
                 escuela=escuela, edicion=edicion, nombre=nombre, email=email, motivo=motivo
             )
     except IntegrityError:  # dos envíos a la vez del mismo email
-        return Interesada.objects.filter(escuela=escuela, email=email).first()
+        existente = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True).first()
+        if existente and motivo == Interesada.Motivo.INFORMACION and existente.motivo != motivo:
+            Interesada.objects.filter(pk=existente.pk).update(motivo=motivo)
+        return existente
 
 
 MOTIVO_INSCRIPCION_CERRADA = "Para avisar, la cohorte de la página principal tiene que tener la inscripción abierta."

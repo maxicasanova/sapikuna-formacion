@@ -5,6 +5,6 @@
 Inscribite acá:
 {{ link }}
 
-Te escribimos solo esta vez: no vas a recibir más emails de esta lista.
+{% if interesada.motivo == "informacion" %}Como pediste recibir información, te vamos a seguir escribiendo con novedades de la escuela. Si no querés recibir más emails, respondé este y te damos de baja.{% else %}Te escribimos solo esta vez: no vas a recibir más emails de esta lista.{% endif %}
 
 {% include "emails/_firma.txt" %}{% endautoescape %}

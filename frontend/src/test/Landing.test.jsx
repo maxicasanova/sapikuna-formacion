@@ -112,7 +112,7 @@ describe("Landing", () => {
     await user.click(within(form).getByRole("button", { name: "Avisame" }));
 
     expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", { nombre: "Ana Pérez", email: "ana@example.com", acepta: true, sitio_web: "", motivo: "apertura" });
-    expect(await screen.findByText(/Te escribimos a ana@example.com/)).toBeInTheDocument();
+    expect(await screen.findByText(/Te vamos a escribir a ana@example.com/)).toBeInTheDocument();
   });
 
   it("test_should_hide_the_signup_form_when_enrollment_is_open", async () => {
@@ -152,7 +152,7 @@ describe("Landing", () => {
     await user.click(within(modal).getByRole("button", { name: "Quiero recibir información" }));
 
     expect(publicoApi.anotarse).toHaveBeenCalledWith("sapikuna", expect.objectContaining({ motivo: "informacion", email: "ana@example.com" }));
-    expect(await within(modal).findByText(/con toda la información/)).toBeInTheDocument();
+    expect(await within(modal).findByText(/con información y novedades/)).toBeInTheDocument();
   });
 
   it("test_should_not_show_the_information_button_when_enrollment_is_closed", async () => {

@@ -258,3 +258,16 @@ def test_should_export_what_each_person_asked_for():
     Interesada.objects.create(escuela=escuela, nombre="Ana", email="ana@example.com", motivo="informacion")
     csv = _cliente("puede_ver_inscripciones", "puede_exportar_inscripciones").get("/api/v1/escuela/interesadas/exportar/")
     assert "Quiero recibir información" in csv.content.decode("utf-8-sig")
+
+
+@pytest.mark.django_db
+def test_should_tell_information_subscribers_they_will_keep_receiving_news(django_capture_on_commit_callbacks, api_client):
+    edicion = _destacada()
+    escuela = edicion.curso.escuela
+    _anotar(api_client, escuela, motivo="informacion")
+    _anotar(api_client, escuela, nombre="Bea", email="bea@example.com")
+    with django_capture_on_commit_callbacks(execute=True):
+        _cliente("puede_ver_inscripciones", "puede_gestionar_inscripciones").post("/api/v1/escuela/interesadas/avisar/")
+    cuerpos = {m.to[0]: m.body for m in mail.outbox}
+    assert "seguir escribiendo con novedades" in cuerpos["ana@example.com"]
+    assert "solo esta vez" in cuerpos["bea@example.com"]

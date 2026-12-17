@@ -5,7 +5,8 @@ from django.db.models import Q
 class Interesada(models.Model):
     """Persona que dejó su email en la página para que le avisen cuando abra
     la inscripción. No es la "lista de espera" (esa es de inscripciones con el
-    cupo lleno). Se le escribe una sola vez: cuando la escuela toca "Avisar"."""
+    cupo lleno). Todas reciben una vez el aviso de apertura cuando la escuela toca "Avisar";
+    las que pidieron información aceptaron además recibir novedades."""
 
     escuela = models.ForeignKey("escuelas.Escuela", on_delete=models.CASCADE, related_name="interesadas")
     # Cohorte que mostraba la página cuando se anotó (puede no haber ninguna).

@@ -7,23 +7,28 @@ import { CLASES_CASILLA } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError } from "../utils/formato";
 import Campo, { CLASES_INPUT } from "./Campo";
 
-const TEXTOS = {
-  apertura: {
-    acepto: "Acepto que me escriban a este email para avisarme cuando abra la inscripción",
-    boton: "Avisame",
-    listo: "cuando abra la inscripción",
-  },
-  informacion: {
-    acepto: "Acepto que Sapikuna me escriba a este email con información sobre sus formaciones (fechas, inscripción y novedades). Puedo darme de baja cuando quiera",
-    boton: "Quiero recibir información",
-    listo: "con toda la información",
-  },
-};
+const textosPara = (motivo, escuela) =>
+  motivo === "informacion"
+    ? {
+        acepto: `Acepto que ${escuela} me escriba a este email con información sobre sus formaciones (fechas, inscripción y novedades). Puedo darme de baja cuando quiera`,
+        boton: "Quiero recibir información",
+        listo: "con información y novedades de la formación",
+      }
+    : {
+        acepto: "Acepto que me escriban a este email solo para avisarme cuando abra la inscripción",
+        boton: "Avisame",
+        listo: "cuando abra la inscripción",
+      };
 
 /** Deja nombre y email en la lista de interesadas. `motivo`: "apertura"
  * (avisame cuando abra) o "informacion" (quiero recibir información). */
-export default function FormularioInteresada({ titulo = "Avisame cuando abra la inscripción", motivo = "apertura", sinBorde = false }) {
-  const textos = TEXTOS[motivo];
+export default function FormularioInteresada({
+  titulo = "Avisame cuando abra la inscripción",
+  motivo = "apertura",
+  sinBorde = false,
+  escuela = "la escuela",
+}) {
+  const textos = textosPara(motivo, escuela);
   const [datos, setDatos] = useState({ nombre: "", email: "", acepta: false, sitio_web: "" });
   const [estado, setEstado] = useState({ enviando: false, listo: false, errores: {}, error: null });
 
@@ -47,7 +52,7 @@ export default function FormularioInteresada({ titulo = "Avisame cuando abra la 
   if (estado.listo) {
     return (
       <div className="rounded-xl bg-arena p-5" role="status">
-        <strong>¡Listo, {datos.nombre.split(" ")[0]}!</strong> Te escribimos a {datos.email} {textos.listo}.
+        <strong>¡Listo, {datos.nombre.split(" ")[0]}!</strong> Te vamos a escribir a {datos.email} {textos.listo}.
       </div>
     );
   }

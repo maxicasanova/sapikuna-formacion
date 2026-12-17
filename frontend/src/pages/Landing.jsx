@@ -251,7 +251,7 @@ export default function Landing() {
             <button type="button" onClick={() => setPidiendoInfo(false)} aria-label="Cerrar" className="text-2xl leading-none text-tinta-suave">×</button>
           </ModalHeader>
           <div className="px-5 py-4 overflow-y-auto">
-            <FormularioInteresada titulo="Quiero recibir información" motivo="informacion" sinBorde />
+            <FormularioInteresada titulo="Tus datos" motivo="informacion" sinBorde escuela={portada?.escuela.nombre || "la escuela"} />
           </div>
         </Modal>
       )}
