@@ -29,7 +29,7 @@ function Confirmada({ inscripcion, usuario }) {
     <>
       <div className="text-center">
         <span className="inline-flex w-14 h-14 rounded-full bg-cochinilla-suave text-cochinilla items-center justify-center text-2xl" aria-hidden="true">✓</span>
-        <h1 className="font-display font-bold text-3xl md:text-4xl mt-4 mb-2">¡Ya tenés tu lugar en la diplomatura!</h1>
+        <h1 className="font-display font-bold text-3xl md:text-4xl mt-4 mb-2">¡Ya tenés tu lugar!</h1>
         <p className="text-tinta-media max-w-xl mx-auto">
           Recibimos tu pago y confirmamos tu inscripción a {inscripcion.edicion.curso}, {inscripcion.edicion.nombre.toLowerCase()}.
           Te mandamos los detalles a {usuario?.email}.

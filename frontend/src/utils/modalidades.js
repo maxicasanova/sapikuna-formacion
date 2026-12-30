@@ -3,3 +3,6 @@ export const MODALIDADES = [
   ["virtual", "Virtual"],
   ["presencial", "Presencial"],
 ];
+
+/** Para textos cortos, al lado de las fechas. */
+export const MODALIDAD_CORTA = { hibrida: "Híbrida", virtual: "Virtual", presencial: "Presencial" };

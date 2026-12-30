@@ -29,7 +29,7 @@ export default function FormNuevaCohorte({ curso, onCerrar, onCreada }) {
           Se crea con la inscripción cerrada. Cuando tenga sus planes de pago, la abrís vos.
         </p>
         <Campo etiqueta="Nombre de la cohorte" error={errores.nombre}>
-          <input className={CLASES_INPUT} value={datos.nombre} onChange={cambiar("nombre")} maxLength={150} placeholder="Cohorte abril 2028" required />
+          <input className={CLASES_INPUT} autoFocus value={datos.nombre} onChange={cambiar("nombre")} maxLength={150} placeholder="Cohorte abril 2028" required />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Empieza" error={errores.fecha_inicio}>

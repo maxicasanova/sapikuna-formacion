@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
@@ -157,6 +157,37 @@ describe("Configuración", () => {
     });
     expect(await screen.findByRole("link", { name: /\/inscripcion\/tintes-naturales-2028$/ })).toBeInTheDocument();
     expect(await screen.findByText("Todavía no hay planes para esta cohorte.")).toBeInTheDocument();
+  });
+
+  it("test_should_ignore_the_cohorts_of_another_course_when_they_arrive_late", async () => {
+    const user = userEvent.setup();
+    const OTRO = { ...CURSO, id: 2, nombre: "Tintes naturales", slug: "tintes" };
+    const DE_OTRO = { ...EDICION, id: 8, curso: 2, nombre: "Tintes 2028", slug: "tintes-2028" };
+    let responderPrimera;
+    ofertaApi.cursos.mockResolvedValue({ data: [CURSO, OTRO] });
+    ofertaApi.ediciones.mockImplementation((curso) =>
+      curso === 1 ? new Promise((resolve) => { responderPrimera = resolve; }) : Promise.resolve({ data: [DE_OTRO] })
+    );
+    renderizar();
+
+    await user.selectOptions(await screen.findByLabelText("Formación"), "2");
+    expect(await screen.findByLabelText("Nombre de la cohorte")).toHaveValue("Tintes 2028");
+    await act(async () => responderPrimera({ data: [EDICION] }));
+
+    expect(screen.getByLabelText("Nombre de la cohorte")).toHaveValue("Tintes 2028");
+  });
+
+  it("test_should_not_keep_the_previous_cohort_when_loading_the_new_ones_fails", async () => {
+    const user = userEvent.setup();
+    ofertaApi.cursos.mockResolvedValue({ data: [CURSO, { ...CURSO, id: 2, nombre: "Tintes naturales", slug: "tintes" }] });
+    ofertaApi.ediciones.mockImplementation((curso) => (curso === 1 ? Promise.resolve({ data: [EDICION] }) : Promise.reject(new Error("red"))));
+    renderizar();
+
+    expect(await screen.findByLabelText("Nombre de la cohorte")).toHaveValue("Cohorte abril 2027");
+    await user.selectOptions(screen.getByLabelText("Formación"), "2");
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Nombre de la cohorte")).not.toBeInTheDocument();
   });
 
   it("test_should_show_the_api_error_next_to_the_field", async () => {

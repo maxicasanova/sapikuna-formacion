@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ofertaApi } from "../api/oferta";
 import FormCohorte from "../components/configuracion/FormCohorte";
 import FormCurso from "../components/configuracion/FormCurso";
@@ -25,6 +25,7 @@ export default function Configuracion() {
   const [creando, setCreando] = useState(null); // "formacion" | "cohorte"
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [cargandoEdiciones, setCargandoEdiciones] = useState(false);
 
   useEffect(() => {
     ofertaApi
@@ -38,47 +39,68 @@ export default function Configuracion() {
   }, []);
 
   useEffect(() => {
-    if (!cursoId) return;
+    if (!cursoId) return undefined;
+    // Una respuesta que llega tarde (ya se eligió otra formación) se descarta:
+    // si no, se podría editar la cohorte de otra formación sin darse cuenta.
+    let vigente = true;
+    setCargandoEdiciones(true);
     ofertaApi
       .ediciones(cursoId)
       .then(({ data }) => {
+        if (!vigente) return;
         setEdiciones(data);
-        setEdicionId((actual) => (data.some((e) => e.id === actual) ? actual : data[0]?.id ?? null));
+        setEdicionId(data[0]?.id ?? null);
+        setError(null);
       })
-      .catch((e) => setError(mensajeDeError(e)));
+      .catch((e) => vigente && setError(mensajeDeError(e)))
+      .finally(() => vigente && setCargandoEdiciones(false));
+    return () => {
+      vigente = false;
+    };
   }, [cursoId]);
 
+  const edicionActual = useRef(null);
   const cargarPlanes = useCallback(() => {
     if (!edicionId) return;
     ofertaApi
       .planes(edicionId)
       .then(({ data }) => {
+        if (edicionActual.current !== edicionId) return;
         setPlanes(data);
         setError(null);
       })
-      .catch((e) => setError(mensajeDeError(e)));
+      .catch((e) => edicionActual.current === edicionId && setError(mensajeDeError(e)));
   }, [edicionId]);
 
   useEffect(() => {
+    edicionActual.current = edicionId;
     cargarPlanes();
-  }, [cargarPlanes]);
+  }, [edicionId, cargarPlanes]);
+
+  function elegirCurso(id) {
+    setEdiciones([]);
+    setEdicionId(null);
+    setPlanes([]);
+    setCursoId(id);
+  }
+
+  function elegirEdicion(id) {
+    setPlanes([]);
+    setEdicionId(id);
+  }
 
   const curso = cursos.find((c) => c.id === cursoId);
   const edicion = ediciones.find((e) => e.id === edicionId);
 
   function formacionCreada(nueva) {
-    setCursos([...cursos, nueva]);
-    // Vacío ya: que no se vea ni un instante la cohorte de la formación anterior.
-    setEdiciones([]);
-    setEdicionId(null);
-    setCursoId(nueva.id);
+    setCursos((lista) => [...lista, nueva]);
+    elegirCurso(nueva.id);
     setCreando(null);
   }
 
   function cohorteCreada(nueva) {
-    setEdiciones([nueva, ...ediciones]);
-    setPlanes([]);
-    setEdicionId(nueva.id);
+    setEdiciones((lista) => [nueva, ...lista]);
+    elegirEdicion(nueva.id);
     setCreando(null);
   }
 
@@ -90,19 +112,19 @@ export default function Configuracion() {
           <h1 className="font-display font-bold text-3xl m-0">Configuración</h1>
           <div className="flex flex-wrap gap-3">
             {cursos.length > 1 && (
-              <select aria-label="Formación" className={CLASES_INPUT} value={cursoId ?? ""} onChange={(e) => setCursoId(Number(e.target.value))}>
+              <select aria-label="Formación" className={CLASES_INPUT} value={cursoId ?? ""} onChange={(e) => elegirCurso(Number(e.target.value))}>
                 {cursos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
             )}
             {ediciones.length > 0 && (
-              <select aria-label="Cohorte" className={CLASES_INPUT} value={edicionId ?? ""} onChange={(e) => setEdicionId(Number(e.target.value))}>
+              <select aria-label="Cohorte" className={CLASES_INPUT} value={edicionId ?? ""} onChange={(e) => elegirEdicion(Number(e.target.value))}>
                 {ediciones.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
               </select>
             )}
             {!cargando && (
               <button type="button" onClick={() => setCreando("formacion")} className={CLASES_BOTON}>+ Nueva formación</button>
             )}
-            {curso && (
+            {curso && !cargandoEdiciones && (
               <button type="button" onClick={() => setCreando("cohorte")} className={CLASES_BOTON}>+ Nueva cohorte</button>
             )}
           </div>
@@ -112,7 +134,7 @@ export default function Configuracion() {
         <FormDatosEscuela />
         <FormTema />
         {curso && (
-          <FormCurso key={curso.id} curso={curso} onGuardado={(c) => setCursos(cursos.map((x) => (x.id === c.id ? c : x)))} />
+          <FormCurso key={curso.id} curso={curso} onGuardado={(c) => setCursos((lista) => lista.map((x) => (x.id === c.id ? c : x)))} />
         )}
         {edicion && (
           <>
@@ -121,13 +143,13 @@ export default function Configuracion() {
               edicion={edicion}
               onGuardado={(e) =>
                 // Si esta pasó a ser la destacada, las demás dejan de serlo.
-                setEdiciones(ediciones.map((x) => (x.id === e.id ? e : e.destacada ? { ...x, destacada: false } : x)))
+                setEdiciones((lista) => lista.map((x) => (x.id === e.id ? e : e.destacada ? { ...x, destacada: false } : x)))
               }
             />
             <ListaPlanes planes={planes} edicionId={edicion.id} onCambio={cargarPlanes} />
           </>
         )}
-        {curso && ediciones.length === 0 && (
+        {curso && ediciones.length === 0 && !cargandoEdiciones && !error && (
           <p className="m-0 text-tinta-suave">Esta formación todavía no tiene cohortes. Creá la primera con “+ Nueva cohorte”.</p>
         )}
         {creando === "formacion" && <FormNuevaFormacion onCerrar={() => setCreando(null)} onCreada={formacionCreada} />}

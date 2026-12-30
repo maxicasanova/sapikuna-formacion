@@ -95,8 +95,41 @@ def test_should_create_a_course_when_the_name_has_no_letters_and_is_very_long():
     EscuelaFactory()
     cliente = _cliente()
     assert cliente.post(f"{BASE}/cursos/", {"nombre": "¡¡!!"}, format="json").json()["slug"] == "formacion"
-    assert cliente.post(f"{BASE}/cursos/", {"nombre": "a" * 200}, format="json").status_code == 201
+    largos = [cliente.post(f"{BASE}/cursos/", {"nombre": "a" * 200}, format="json") for _ in range(2)]
+    assert [r.status_code for r in largos] == [201, 201]
+    assert largos[0].json()["slug"] != largos[1].json()["slug"]
     assert cliente.post(f"{BASE}/cursos/", {"nombre": ""}, format="json").status_code == 400
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_not_repeat_the_address_when_two_courses_are_created_at_once():
+    import threading
+
+    from django.db import connection
+
+    from cursos import oferta
+
+    EscuelaFactory()
+    barrera = threading.Barrier(4)
+    errores = []
+
+    def crear():
+        try:
+            barrera.wait()
+            oferta.crear_curso({"nombre": "Tintes"})
+        except Exception as error:
+            errores.append(repr(error))
+        finally:
+            connection.close()
+
+    hilos = [threading.Thread(target=crear) for _ in range(4)]
+    for hilo in hilos:
+        hilo.start()
+    for hilo in hilos:
+        hilo.join()
+
+    assert errores == []
+    assert set(Curso.objects.values_list("slug", flat=True)) == {"tintes", "tintes-2", "tintes-3", "tintes-4"}
 
 
 @pytest.mark.django_db

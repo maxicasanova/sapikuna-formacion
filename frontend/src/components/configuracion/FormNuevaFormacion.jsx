@@ -29,7 +29,7 @@ export default function FormNuevaFormacion({ onCerrar, onCreada }) {
           Queda sin publicar hasta que vos la publiques. Después le agregás la cohorte y los planes de pago.
         </p>
         <Campo etiqueta="Nombre" error={errores.nombre}>
-          <input className={CLASES_INPUT} value={datos.nombre} onChange={cambiar("nombre")} maxLength={200} required />
+          <input className={CLASES_INPUT} autoFocus value={datos.nombre} onChange={cambiar("nombre")} maxLength={200} required />
         </Campo>
         <Campo etiqueta="Bajada (opcional, una frase debajo del título)" error={errores.bajada}>
           <input className={CLASES_INPUT} value={datos.bajada} onChange={cambiar("bajada")} maxLength={300} />

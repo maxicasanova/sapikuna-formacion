@@ -33,7 +33,7 @@ describe("Resultado", () => {
     inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA, CUOTA_1] }) });
     renderizar();
 
-    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+    expect(await screen.findByText("¡Ya tenés tu lugar!")).toBeInTheDocument();
     expect(screen.getByText("ARS 90.000 (matrícula)")).toBeInTheDocument();
     expect(screen.getByText("10/04/2027 · ARS 100.000")).toBeInTheDocument();
     expect(screen.getByText("555")).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe("Resultado", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
-    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+    expect(await screen.findByText("¡Ya tenés tu lugar!")).toBeInTheDocument();
     expect(inscripcionesApi.detalle).toHaveBeenCalledTimes(2);
   });
 
@@ -84,7 +84,7 @@ describe("Resultado", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000);
     });
-    expect(await screen.findByText("¡Ya tenés tu lugar en la diplomatura!")).toBeInTheDocument();
+    expect(await screen.findByText("¡Ya tenés tu lugar!")).toBeInTheDocument();
   });
 
   it("test_should_warn_not_to_pay_twice_when_confirmation_takes_too_long", async () => {
