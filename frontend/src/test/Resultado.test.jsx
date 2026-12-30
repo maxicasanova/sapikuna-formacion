@@ -25,6 +25,9 @@ function renderizar() {
 const PAGO_MATRICULA = { id: 1, concepto: "matricula", concepto_display: "Matrícula", numero_cuota: null, monto: "90000.00", moneda: "ARS", vencimiento: null, estado: "aprobado", estado_display: "Aprobado", mp_payment_id: "555" };
 const CUOTA_1 = { id: 2, concepto: "cuota", concepto_display: "Cuota", numero_cuota: 1, monto: "100000.00", moneda: "ARS", vencimiento: "2027-04-10", estado: "pendiente", estado_display: "Pendiente", mp_payment_id: null };
 
+// Con link de Mercado Pago: pudo haber pagado.
+const EN_PAGO = inscripcion({ checkout_url: "https://mp.test/pref-1" });
+
 describe("Resultado", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.useRealTimers());
@@ -42,7 +45,7 @@ describe("Resultado", () => {
   it("test_should_poll_until_the_webhook_confirms_the_payment", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     inscripcionesApi.detalle
-      .mockResolvedValueOnce({ data: inscripcion() })
+      .mockResolvedValueOnce({ data: EN_PAGO })
       .mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA] }) });
     renderizar();
 
@@ -71,7 +74,7 @@ describe("Resultado", () => {
   it("test_should_keep_showing_the_enrollment_and_keep_polling_after_a_network_error", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     inscripcionesApi.detalle
-      .mockResolvedValueOnce({ data: inscripcion() })
+      .mockResolvedValueOnce({ data: EN_PAGO })
       .mockRejectedValueOnce(new Error("sin red"))
       .mockResolvedValue({ data: inscripcion({ estado: "confirmada", pagos: [PAGO_MATRICULA] }) });
     renderizar();
@@ -89,7 +92,7 @@ describe("Resultado", () => {
 
   it("test_should_warn_not_to_pay_twice_when_confirmation_takes_too_long", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion() });
+    inscripcionesApi.detalle.mockResolvedValue({ data: EN_PAGO });
     renderizar();
 
     await screen.findByText("Estamos confirmando tu pago…");
@@ -99,6 +102,15 @@ describe("Resultado", () => {
 
     expect(await screen.findByText("Todavía no recibimos la confirmación")).toBeInTheDocument();
     expect(screen.getByText(/Si ya pagaste, no vuelvas a pagar/)).toBeInTheDocument();
+  });
+
+  it("test_should_not_say_it_is_confirming_when_there_was_no_payment_link", async () => {
+    inscripcionesApi.detalle.mockResolvedValue({ data: inscripcion() });
+    renderizar();
+
+    expect(await screen.findByText("Falta pagar tu inscripción")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Intentar de nuevo" })).toBeInTheDocument();
+    expect(screen.queryByText("Estamos confirmando tu pago…")).not.toBeInTheDocument();
   });
 
   it("test_should_explain_when_the_student_is_on_the_waiting_list", async () => {

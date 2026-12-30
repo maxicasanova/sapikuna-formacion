@@ -8,6 +8,8 @@ import EditarPagina from "./pages/EditarPagina";
 import LaEscuela from "./pages/LaEscuela";
 import Interesadas from "./pages/Interesadas";
 import Ingresar from "./pages/Ingresar";
+import ConfirmarEmail from "./pages/ConfirmarEmail";
+import CrearCuenta from "./pages/CrearCuenta";
 import Inscripcion from "./pages/Inscripcion";
 import Landing from "./pages/Landing";
 import MiFormacion from "./pages/MiFormacion";
@@ -18,6 +20,7 @@ import OlvideContrasena from "./pages/OlvideContrasena";
 import PackTalleres from "./pages/PackTalleres";
 import Taller from "./pages/Taller";
 import Talleres from "./pages/Talleres";
+import NoEncontrada from "./pages/NoEncontrada";
 import Panel from "./pages/Panel";
 import PanelTalleres from "./pages/PanelTalleres";
 import PedidosTalleres from "./pages/PedidosTalleres";
@@ -89,6 +92,8 @@ export default function App() {
         }
       />
       <Route path="/ingresar" element={<Ingresar />} />
+      <Route path="/crear-cuenta" element={<CrearCuenta />} />
+      <Route path="/confirmar-email" element={<ConfirmarEmail />} />
       <Route path="/olvide-contrasena" element={<OlvideContrasena />} />
       <Route path="/restablecer-contrasena" element={<RestablecerContrasena />} />
       <Route path="/privacidad" element={<Privacidad />} />
@@ -110,6 +115,7 @@ export default function App() {
           </RutaConPermiso>
         }
       />
+      <Route path="*" element={<NoEncontrada />} />
     </Routes>
   );
 }

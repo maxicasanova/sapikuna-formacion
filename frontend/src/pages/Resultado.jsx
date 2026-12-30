@@ -66,14 +66,18 @@ function Confirmada({ inscripcion, usuario }) {
 
 function Pendiente({ inscripcion, esperaAgotada, onReintentar, reintentando, errorReintento }) {
   const rechazado = inscripcion.pagos.some((p) => p.estado === "rechazado");
+  // Sin link de Mercado Pago nadie pudo pagar todavía: no hay nada que confirmar.
+  const sinLink = !rechazado && !inscripcion.checkout_url;
   return (
     <div className="text-center">
       <h1 className="font-display font-bold text-3xl mt-2 mb-3">
-        {rechazado ? "El pago no se acreditó" : esperaAgotada ? "Todavía no recibimos la confirmación" : "Estamos confirmando tu pago…"}
+        {rechazado ? "El pago no se acreditó" : sinLink ? "Falta pagar tu inscripción" : esperaAgotada ? "Todavía no recibimos la confirmación" : "Estamos confirmando tu pago…"}
       </h1>
       <p className="text-tinta-media max-w-xl mx-auto">
         {rechazado
           ? "Mercado Pago rechazó el pago. Podés intentarlo de nuevo con otro medio mientras tu lugar siga reservado."
+          : sinLink
+          ? "Tu inscripción quedó registrada, pero no pudimos abrir Mercado Pago. Todavía no se cobró nada: probá de nuevo."
           : esperaAgotada
             ? "A veces Mercado Pago tarda unos minutos. Si ya pagaste, no vuelvas a pagar: te avisamos por email apenas se acredite. Si todavía no pagaste, podés hacerlo ahora."
             : "Esto tarda unos segundos. No cierres esta página."}
@@ -83,10 +87,10 @@ function Pendiente({ inscripcion, esperaAgotada, onReintentar, reintentando, err
           Tu lugar está reservado hasta el {formatoFechaHora(inscripcion.reserva_vence_en)} (hora de Argentina).
         </p>
       )}
-      {(rechazado || esperaAgotada) && (
+      {(rechazado || sinLink || esperaAgotada) && (
         <div className="mt-6 flex flex-col items-center gap-3">
           <button type="button" className={CLASES_BOTON_PRINCIPAL} onClick={onReintentar} disabled={reintentando}>
-            {reintentando ? "Un momento…" : rechazado ? "Intentar de nuevo" : "Todavía no pagué: ir a pagar"}
+            {reintentando ? "Un momento…" : rechazado || sinLink ? "Intentar de nuevo" : "Todavía no pagué: ir a pagar"}
           </button>
           {errorReintento && <p className="text-sm text-cochinilla" role="alert">{errorReintento}</p>}
         </div>

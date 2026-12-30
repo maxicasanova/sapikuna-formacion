@@ -76,7 +76,7 @@ export default function FichaInscripcion({ inscripcion, puedeGestionar, onCerrar
                     {p.vencimiento && <span className="text-tinta-suave"> · vence {formatoFecha(p.vencimiento)}</span>}
                   </span>
                   <span className="text-tinta-suave">
-                    {p.estado_display}{p.mp_payment_id ? ` · op. ${p.mp_payment_id}` : ""}
+                    {p.estado_display}{Number(p.monto_devuelto) > 0 ? ` · devuelto ${formatoMonto(p.monto_devuelto, p.moneda)}` : ""}{p.mp_payment_id ? ` · op. ${p.mp_payment_id}` : ""}
                   </span>
                 </li>
               ))}

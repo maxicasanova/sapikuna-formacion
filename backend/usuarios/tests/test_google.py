@@ -3,6 +3,7 @@ from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from usuarios import google
+from usuarios.email_confirmado import confirmar
 from usuarios.models import Usuario
 
 from .factories import UsuarioFactory
@@ -46,6 +47,7 @@ def test_should_create_an_account_without_password_and_log_in_when_the_email_is_
 @pytest.mark.django_db
 def test_should_log_into_the_same_account_when_the_email_already_exists_with_a_password(monkeypatch):
     existente = UsuarioFactory(email="ana@gmail.com")
+    confirmar(existente)
     _token_de(monkeypatch, email="Ana@Gmail.com")
     cliente = APIClient()
 

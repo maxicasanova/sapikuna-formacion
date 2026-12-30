@@ -7,18 +7,15 @@ import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
 import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { PAGE_CONTAINER } from "../styles/layout";
+import { destinoSeguro } from "../utils/destino";
 import { mensajeDeError } from "../utils/formato";
-
-/** Solo rutas internas: evita usar ?siguiente= para mandar a otro sitio. */
-export function destinoSeguro(siguiente) {
-  return siguiente && siguiente.startsWith("/") && !siguiente.startsWith("//") ? siguiente : "/mis-inscripciones";
-}
 
 export default function Ingresar() {
   const { usuario, login } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const destino = destinoSeguro(params.get("siguiente"));
+  const siguiente = params.get("siguiente");
+  const destino = destinoSeguro(siguiente);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -59,7 +56,7 @@ export default function Ingresar() {
             {enviando ? "Un momento…" : "Ingresar"}
           </button>
           <p className="m-0 text-sm text-tinta-suave">
-            ¿Todavía no tenés cuenta? La creás al inscribirte en una <Link to="/">formación</Link>.
+            ¿Todavía no tenés cuenta? <Link to={`/crear-cuenta${siguiente ? `?siguiente=${encodeURIComponent(siguiente)}` : ""}`}>Creala acá</Link>.
           </p>
         </form>
       </div>

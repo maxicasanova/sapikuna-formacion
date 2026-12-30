@@ -13,6 +13,7 @@ from archivos.services import limpiar_huerfanos
 from talleres.models import Acceso, MaterialTaller, Solicitud
 from talleres.services import dar_acceso, id_de_youtube
 from usuarios.models import Usuario
+from usuarios.email_confirmado import confirmar
 from usuarios.tests.factories import UsuarioFactory
 
 from .factories import LeccionFactory, PackFactory, TallerFactory
@@ -195,6 +196,7 @@ def test_should_create_the_account_and_send_a_password_link_when_giving_access_t
 def test_should_not_duplicate_access_nor_email_when_giving_the_same_workshop_twice(django_capture_on_commit_callbacks):
     taller = TallerFactory()
     alumna = UsuarioFactory()
+    confirmar(alumna)
 
     with django_capture_on_commit_callbacks(execute=True):
         dar_acceso(email=alumna.email, talleres=[taller], otorgado_por=None)
@@ -204,6 +206,21 @@ def test_should_not_duplicate_access_nor_email_when_giving_the_same_workshop_twi
     assert Acceso.objects.filter(alumna=alumna).count() == 1
     assert len(mail.outbox) == 1
     assert "restablecer-contrasena" not in mail.outbox[0].body  # ya tenía contraseña
+
+
+@pytest.mark.django_db
+def test_should_drop_the_old_password_when_giving_access_to_an_unconfirmed_email(django_capture_on_commit_callbacks):
+    impostora = UsuarioFactory()  # se registró con un email que nadie confirmó
+    impostora.set_password("clave-Larga-4821")
+    impostora.save()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        dar_acceso(email=impostora.email, talleres=[TallerFactory()], otorgado_por=None)
+
+    impostora.refresh_from_db()
+    assert not impostora.has_usable_password()
+    assert "Ya había una cuenta" in mail.outbox[0].body
+    assert "/restablecer-contrasena#uid=" in mail.outbox[0].body
 
 
 @pytest.mark.django_db

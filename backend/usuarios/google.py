@@ -9,6 +9,8 @@ Cuenta: se identifica por el email (no se guarda nada nuevo en Usuario).
 - Si no hay cuenta con ese email, se crea sin contraseña.
 - Si ya hay una, se entra a esa misma cuenta cuando Google es quien responde
   por ese email (Gmail o una cuenta de Google Workspace con `hd`).
+  Si nadie había confirmado ese email, la contraseña que tuviera la cuenta deja
+  de servir: la pudo haber puesto otra persona (ver email_confirmado.py).
 - Si el email es de otro proveedor, Google lo verificó alguna vez pero no lo
   administra (el dominio pudo cambiar de dueño). Solo se entra a cuentas sin
   contraseña y sin acceso al panel (por ejemplo, las que crea la escuela al dar
@@ -25,6 +27,7 @@ from google.oauth2 import id_token
 
 from core.exceptions import ErrorDeNegocio
 
+from . import email_confirmado
 from .models import Usuario, UsuarioManager
 
 logger = logging.getLogger(__name__)
@@ -118,4 +121,9 @@ def usuario_desde_google(credencial):
 
     if not usuario.is_active:
         raise ErrorDeNegocio("Esa cuenta está desactivada.", code="cuenta_inactiva", status_code=403)
+    if _google_responde_por(datos, email):
+        with transaction.atomic():
+            if email_confirmado.quitar_contrasena_sin_confirmar(usuario):
+                email_confirmado.avisar_contrasena_quitada(usuario)
+            email_confirmado.confirmar(usuario)
     return usuario, cuenta_nueva

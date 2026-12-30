@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    ConfirmarEmailView,
     CsrfView,
     GoogleConfigView,
     GoogleLoginView,
@@ -8,6 +9,7 @@ from .views import (
     LogoutView,
     MeView,
     OlvideContrasenaView,
+    ReenviarConfirmacionView,
     RegistroView,
     RestablecerContrasenaView,
 )
@@ -22,4 +24,6 @@ urlpatterns = [
     path("me/", MeView.as_view(), name="auth-me"),
     path("contrasena/olvide/", OlvideContrasenaView.as_view(), name="auth-olvide"),
     path("contrasena/restablecer/", RestablecerContrasenaView.as_view(), name="auth-restablecer"),
+    path("email/confirmar/", ConfirmarEmailView.as_view(), name="auth-confirmar-email"),
+    path("email/reenviar/", ReenviarConfirmacionView.as_view(), name="auth-reenviar-confirmacion"),
 ]

@@ -16,6 +16,7 @@ from django.utils import timezone
 from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 from usuarios.contrasena import link_para_elegir_contrasena
+from usuarios.email_confirmado import quitar_contrasena_sin_confirmar
 from usuarios.models import Usuario, UsuarioManager
 
 from .models import Acceso, Leccion, MaterialTaller, Solicitud, Taller
@@ -185,13 +186,16 @@ def dar_acceso(*, email, talleres, otorgado_por, nombre="", apellido="", nota=""
         if solicitud is not None:
             atender_solicitud(solicitud, otorgado_por, ahora)
 
+        # Si nadie confirmó ese email, la contraseña pudo ponerla otra persona: no
+        # puede heredar los talleres. El email trae el link para elegir una nueva.
+        contrasena_quitada = bool(nuevos) and quitar_contrasena_sin_confirmar(usuario)
         sin_contrasena = not usuario.has_usable_password()
         if nuevos or sin_contrasena:
-            _avisar_acceso(usuario, [a.taller for a in nuevos] or talleres, sin_contrasena)
+            _avisar_acceso(usuario, [a.taller for a in nuevos] or talleres, sin_contrasena, contrasena_quitada)
     return usuario, nuevos, cuenta_nueva
 
 
-def _avisar_acceso(usuario, talleres, sin_contrasena):
+def _avisar_acceso(usuario, talleres, sin_contrasena, contrasena_quitada):
     escuela = talleres[0].escuela
     contexto = {
         "nombre": usuario.first_name or usuario.email,
@@ -199,6 +203,7 @@ def _avisar_acceso(usuario, talleres, sin_contrasena):
         "escuela": escuela,
         "url_mis_talleres": f"{settings.FRONTEND_URL}/mis-talleres",
         "link_contrasena": link_para_elegir_contrasena(usuario) if sin_contrasena else "",
+        "contrasena_quitada": contrasena_quitada,
         "horas": settings.PASSWORD_RESET_TIMEOUT // 3600,
     }
     asunto = "ya tenés acceso a tu taller" if len(talleres) == 1 else "ya tenés acceso a tus talleres"

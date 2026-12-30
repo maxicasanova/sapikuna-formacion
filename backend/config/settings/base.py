@@ -234,6 +234,7 @@ LOGGING = {
             for app in (
                 "core", "usuarios", "escuelas", "cursos", "inscripciones",
                 "pagos", "arrepentimientos", "campus", "archivos", "interesadas",
+                "talleres",
             )
         },
     },

@@ -219,7 +219,13 @@ def procesar_webhook(*, escuela_slug, query_params, headers, body):
         return "ignorado: referencia no reconocida"
     estado_mp = pago_mp.get("status")
     if estado_mp == "approved":
-        return aprobar_pago(pago, pago_mp, mp_payment_id=str(data_id))
+        resultado = aprobar_pago(pago, pago_mp, mp_payment_id=str(data_id))
+        # Una devolución parcial llega con el pago todavía "approved".
+        if _monto_devuelto(pago_mp):
+            resultado += "; " + registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id))
+        return resultado
+    if estado_mp in ("refunded", "charged_back"):
+        return registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id))
     if estado_mp in ("rejected", "cancelled"):
         return rechazar_pago(pago, mp_payment_id=str(data_id))
     return f"sin cambios: estado {estado_mp!r}"
@@ -372,6 +378,51 @@ def rechazar_pago(pago, *, mp_payment_id):
         pago.mp_payment_id = mp_payment_id
         pago.save(update_fields=["estado", "mp_payment_id", "updated_at"])
     return "rechazado"
+
+
+def _monto_devuelto(pago_mp):
+    """Cuánto devolvió Mercado Pago según la operación (None si no se informa)."""
+    try:
+        return Decimal(str(pago_mp.get("transaction_amount_refunded") or 0))
+    except InvalidOperation:
+        return None
+
+
+def registrar_devolucion(pago, pago_mp, *, mp_payment_id):
+    """Anota una devolución o un contracargo y avisa a la escuela, que decide qué
+    hacer con la inscripción: acá no se cancela nada. Idempotente: solo avisa
+    cuando el monto devuelto aumenta."""
+    with transaction.atomic():
+        pago = (
+            Pago.objects.select_for_update(of=("self",))
+            .select_related("inscripcion__alumna", "inscripcion__plan", "inscripcion__edicion__curso__escuela")
+            .get(pk=pago.pk)
+        )
+        if pago.estado != Pago.Estado.APROBADO or pago.mp_payment_id != mp_payment_id:
+            # Por ejemplo, la devolución del segundo cobro de un pago cobrado dos veces.
+            logger.warning("Devolución de la operación %s, que no es la que pagó el pago %s", mp_payment_id, pago.pk)
+            return "devolución ignorada: no es la operación acreditada"
+
+        contracargo = pago_mp.get("status") == "charged_back"
+        informado = _monto_devuelto(pago_mp)
+        # Contracargo, o devolución total sin el detalle del monto: es todo.
+        total = contracargo or (pago_mp.get("status") == "refunded" and not informado)
+        devuelto = pago.monto if total else min(informado or Decimal("0"), pago.monto)
+        if devuelto <= pago.monto_devuelto:
+            return "devolución ya registrada"
+        pago.monto_devuelto = devuelto
+        pago.save(update_fields=["monto_devuelto", "updated_at"])
+
+        inscripcion = pago.inscripcion
+        que_paso = "Hubo un contracargo (la persona desconoció el pago)" if contracargo else "Se devolvió dinero"
+        emails.a_la_escuela(
+            inscripcion,
+            "Contracargo en Mercado Pago" if contracargo else "Pago devuelto en Mercado Pago",
+            f"{que_paso} en el pago #{pago.pk} de {inscripcion.alumna}: {pago.moneda} {formato_monto(devuelto)} "
+            f"de {formato_monto(pago.monto)} (operación {mp_payment_id}). La inscripción no se modificó: "
+            "si corresponde, cancelala desde el panel.",
+        )
+    return "contracargo registrado" if contracargo else "devolución registrada"
 
 
 # ── Cuotas ───────────────────────────────────────────────────────────────────

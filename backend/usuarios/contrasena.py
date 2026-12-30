@@ -17,6 +17,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 
+from . import email_confirmado
 from .models import Usuario, UsuarioManager
 
 logger = logging.getLogger(__name__)
@@ -92,4 +93,6 @@ def restablecer(uid, token, password):
     password_validation.validate_password(password, user=usuario)
     usuario.set_password(password)
     usuario.save(update_fields=["password"])
+    # El link llegó a esa casilla: queda probado que el email es suyo.
+    email_confirmado.confirmar(usuario)
     return usuario

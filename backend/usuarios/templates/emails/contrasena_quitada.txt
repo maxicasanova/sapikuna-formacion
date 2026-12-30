@@ -1,0 +1,9 @@
+{% autoescape off %}Hola:
+
+Entraste con Google a tu cuenta de Sapikuna ({{ email }}).
+
+La cuenta tenía una contraseña, pero nadie había confirmado que este email fuera de quien la eligió. Por seguridad, esa contraseña ya no sirve.
+
+Podés seguir entrando con Google. Si también querés usar una contraseña, elegí una nueva acá:
+{{ link }}
+{% endautoescape %}

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
+from core.limites import login_admin_limitado
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import IsAuthenticated
 
@@ -11,6 +12,8 @@ def health_check(request):
 
 
 urlpatterns = [
+    # Antes que admin.site.urls: el mismo login, con límite de intentos.
+    path("admin/login/", login_admin_limitado),
     path("admin/", admin.site.urls),
     path("api/v1/health/", health_check, name="health"),
     path("api/v1/auth/", include("usuarios.urls")),
