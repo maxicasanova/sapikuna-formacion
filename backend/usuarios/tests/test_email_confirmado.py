@@ -40,6 +40,7 @@ def _con_google(settings, monkeypatch):
 @pytest.mark.django_db
 def test_should_confirm_the_email_when_the_owner_opens_the_link(django_capture_on_commit_callbacks):
     cliente, token = _registrar(django_capture_on_commit_callbacks)
+    assert cliente.get("/api/v1/auth/me/").json()["email_confirmado"] is False
     assert cliente.post("/api/v1/auth/email/confirmar/", {"token": token}, format="json").status_code == 200
     assert EmailConfirmado.objects.filter(usuario__email="ana@gmail.com").exists()
 
@@ -84,6 +85,15 @@ def test_should_keep_the_password_when_the_email_was_confirmed(settings, monkeyp
 
 
 @pytest.mark.django_db
+def test_should_ask_to_confirm_again_when_the_email_changes():
+    usuario = UsuarioFactory()
+    email_confirmado.confirmar(usuario)
+    usuario.email = "otro@example.com"
+    usuario.save()
+    assert not email_confirmado.esta_confirmado(usuario)
+
+
+@pytest.mark.django_db
 def test_should_limit_the_links_per_hour():
     cliente = APIClient()
     cliente.force_authenticate(user=UsuarioFactory())
@@ -104,3 +114,35 @@ def test_should_confirm_the_email_when_the_password_is_reset():
         urlsafe_base64_encode(force_bytes(usuario.pk)), default_token_generator.make_token(usuario), CLAVE
     )
     assert email_confirmado.esta_confirmado(Usuario.objects.get(pk=usuario.pk))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_keep_both_sessions_when_entering_with_google_twice_at_once(settings, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from django.db import connection
+
+    settings.GOOGLE_CLIENT_ID = "123-abc.apps.googleusercontent.com"
+    UsuarioFactory(email="ana@gmail.com")
+    barrera = Barrier(2)
+    original = google._puede_entrar_con_google
+
+    def esperar(*args):
+        barrera.wait(timeout=10)  # los dos ya leyeron la cuenta con contraseña
+        return original(*args)
+
+    monkeypatch.setattr(google, "_verificar", lambda c: {"email": "ana@gmail.com", "email_verified": True})
+    monkeypatch.setattr(google, "_puede_entrar_con_google", esperar)
+
+    def entrar(_):
+        try:
+            cliente = APIClient()
+            assert cliente.post("/api/v1/auth/google/login/", {"credential": "x"}, format="json").status_code == 200
+            return cliente
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(2) as hilos:
+        clientes = list(hilos.map(entrar, range(2)))
+    assert [c.get("/api/v1/auth/me/").status_code for c in clientes] == [200, 200]

@@ -3,9 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
 import App from "../App";
+import AvisoConfirmarEmail from "../components/AvisoConfirmarEmail";
 import LimiteDeError from "../components/LimiteDeError";
 import ConfirmarEmail from "../pages/ConfirmarEmail";
 import CrearCuenta from "../pages/CrearCuenta";
+import Ingresar from "../pages/Ingresar";
 import { usuario } from "./datos";
 
 vi.mock("../api/auth", () => ({
@@ -21,6 +23,7 @@ function renderizar(ruta) {
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/crear-cuenta" element={<CrearCuenta />} />
+        <Route path="/ingresar" element={<Ingresar />} />
         <Route path="/confirmar-email" element={<ConfirmarEmail />} />
         <Route path="/mis-talleres" element={<p>mis talleres</p>} />
       </Routes>
@@ -31,7 +34,7 @@ function renderizar(ruta) {
 describe("Cuenta", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.valor = { usuario: null, cargando: false, registro: vi.fn(), logout: vi.fn() };
+    auth.valor = { usuario: null, cargando: false, registro: vi.fn(), actualizar: vi.fn(), logout: vi.fn() };
   });
 
   async function completar(user) {
@@ -59,10 +62,27 @@ describe("Cuenta", () => {
     expect(await screen.findByText("Ya existe una cuenta con este email.")).toBeInTheDocument();
   });
 
-  it("test_should_ask_to_log_in_keeping_the_token_before_confirming_the_email", () => {
+  it("test_should_come_back_to_confirm_after_logging_in_without_the_token_in_the_url", async () => {
+    const user = userEvent.setup();
+    auth.valor.login = vi.fn(async () => { auth.valor.usuario = usuario(); });
     renderizar("/confirmar-email#token=abc:1");
-    const link = screen.getAllByRole("link", { name: "Iniciar sesión" }).find((l) => l.getAttribute("href").includes("confirmar"));
-    expect(link).toHaveAttribute("href", `/ingresar?siguiente=${encodeURIComponent("/confirmar-email#token=abc:1")}`);
+    const link = screen.getAllByRole("link", { name: "Iniciar sesión" }).find((l) => l.closest("main, div.max-w-sm"));
+    expect(link).toHaveAttribute("href", "/ingresar");
+    await user.click(link);
+    await user.type(screen.getByLabelText("Email"), "rosa@ejemplo.com");
+    await user.type(screen.getByLabelText("Contraseña"), "clave-Larga-4821");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+    await user.click(await screen.findByRole("button", { name: "Confirmar mi email" }));
+    expect(authApi.confirmarEmail).toHaveBeenCalledWith("abc:1");
+  });
+
+  it("test_should_remind_to_confirm_the_email_only_when_it_is_pending", () => {
+    auth.valor.usuario = { ...usuario(), email_confirmado: false };
+    const { rerender } = render(<MemoryRouter><AvisoConfirmarEmail /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: "pedí un link nuevo" })).toHaveAttribute("href", "/confirmar-email");
+    auth.valor = { ...auth.valor, usuario: { ...usuario(), email_confirmado: true } };
+    rerender(<MemoryRouter><AvisoConfirmarEmail /></MemoryRouter>);
+    expect(screen.queryByText(/Todavía no confirmaste/)).not.toBeInTheDocument();
   });
 
   it("test_should_confirm_the_email_or_offer_a_new_link", async () => {
@@ -77,6 +97,7 @@ describe("Cuenta", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("El link venció");
     await user.click(screen.getByRole("button", { name: "Mandame un link nuevo" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Te mandamos un link nuevo");
+    expect(auth.valor.actualizar).toHaveBeenCalled();
   });
 
   it("test_should_show_a_not_found_page_for_an_unknown_address", () => {

@@ -78,3 +78,31 @@ def test_should_ignore_a_refund_of_a_payment_that_never_counted(api_client, plan
     _, pago = _inscripcion_pendiente(plan)
     _avisar(api_client, pago, django_capture_on_commit_callbacks, status="refunded")
     assert pago.estado == Pago.Estado.PENDIENTE and pago.monto_devuelto == 0
+
+
+@pytest.mark.django_db
+def test_should_restore_the_amount_when_the_chargeback_is_won(api_client, pagado, django_capture_on_commit_callbacks):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail="in_process")
+    assert pagado.monto_devuelto == pagado.monto
+    assert "La disputa sigue abierta" in mail.outbox[0].body
+
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail="reimbursed")
+    assert pagado.monto_devuelto == 0
+    assert "recuperado" in mail.outbox[1].subject
+
+
+@pytest.mark.django_db
+def test_should_keep_the_amount_when_the_chargeback_is_lost(api_client, pagado, django_capture_on_commit_callbacks):
+    for detalle in ("in_process", "settled"):
+        _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail=detalle)
+    assert pagado.monto_devuelto == pagado.monto
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_should_restore_the_amount_when_the_payment_is_approved_again(
+    api_client, pagado, django_capture_on_commit_callbacks
+):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back")
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks)
+    assert pagado.monto_devuelto == 0

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { talleresApi } from "../api/talleres";
+import AvisoConfirmarEmail from "../components/AvisoConfirmarEmail";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import Ovillos from "../components/talleres/Ovillos";
@@ -31,6 +32,7 @@ export default function MisTalleres() {
       <Encabezado />
       <main className={`${PAGE_CONTAINER} py-10 flex-1 flex flex-col gap-6`}>
         <h1 className="font-display font-bold text-3xl m-0">Mis talleres</h1>
+        <AvisoConfirmarEmail />
         {!cargandoSesion && !usuario && (
           <p>
             <Link to="/ingresar?siguiente=/mis-talleres">Iniciá sesión</Link> para ver tus talleres.

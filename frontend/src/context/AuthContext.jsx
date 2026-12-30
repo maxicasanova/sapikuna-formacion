@@ -43,6 +43,16 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  /** Vuelve a pedir los datos de la sesión (por ejemplo, tras confirmar el email). */
+  const actualizar = useCallback(async () => {
+    try {
+      const { data } = await authApi.me();
+      setUsuario(data);
+    } catch {
+      // Queda lo que ya había: no es motivo para cerrar la sesión en pantalla.
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -56,7 +66,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, login, loginConGoogle, registro, logout }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, loginConGoogle, registro, actualizar, logout }}>
       {children}
     </AuthContext.Provider>
   );

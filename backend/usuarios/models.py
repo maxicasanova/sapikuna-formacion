@@ -54,6 +54,8 @@ class EmailConfirmado(models.Model):
     """Existe si la persona demostró que el email de la cuenta es suyo (ver email_confirmado.py)."""
 
     usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE, related_name="email_confirmado")
+    # Cuál se confirmó: si después le cambian el email, hay que confirmar el nuevo.
+    email = models.EmailField()
     confirmado_en = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -61,4 +63,4 @@ class EmailConfirmado(models.Model):
         verbose_name_plural = "emails confirmados"
 
     def __str__(self):
-        return f"{self.usuario.email} (confirmado)"
+        return f"{self.email} (confirmado)"

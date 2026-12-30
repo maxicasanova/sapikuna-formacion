@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import BotonGoogle from "../components/BotonGoogle";
 import Campo, { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
@@ -15,7 +15,8 @@ export default function Ingresar() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const siguiente = params.get("siguiente");
-  const destino = destinoSeguro(siguiente);
+  const { state } = useLocation();
+  const destino = destinoSeguro(state?.siguiente ?? siguiente);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);

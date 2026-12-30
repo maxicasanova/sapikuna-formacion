@@ -20,4 +20,4 @@ class UsuarioAdmin(UserAdmin):
 
     @admin.display(boolean=True, description="Confirmó el email")
     def confirmo_email(self, obj):
-        return hasattr(obj, "email_confirmado")
+        return hasattr(obj, "email_confirmado") and obj.email_confirmado.email == obj.email

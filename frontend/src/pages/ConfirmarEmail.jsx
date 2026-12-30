@@ -9,7 +9,7 @@ import { PAGE_CONTAINER } from "../styles/layout";
 import { mensajeDeError } from "../utils/formato";
 
 export default function ConfirmarEmail() {
-  const { usuario, cargando } = useAuth();
+  const { usuario, cargando, actualizar } = useAuth();
   const { hash, pathname } = useLocation();
   const token = new URLSearchParams(hash.replace(/^#/, "")).get("token");
   const [enviando, setEnviando] = useState(false);
@@ -22,6 +22,7 @@ export default function ConfirmarEmail() {
     try {
       const { data } = await accion();
       setListo(data.detail);
+      actualizar();
     } catch (e) {
       setError(mensajeDeError(e));
     } finally {
@@ -35,7 +36,8 @@ export default function ConfirmarEmail() {
     contenido = (
       <>
         <p className="m-0">Para confirmar tu email, primero iniciá sesión con esa cuenta.</p>
-        <Link to={`/ingresar?siguiente=${encodeURIComponent(pathname + hash)}`} className={CLASES_BOTON_PRINCIPAL}>Iniciar sesión</Link>
+        {/* Por el estado y no por ?siguiente=: el token no tiene que ir en la URL que ve el servidor. */}
+        <Link to="/ingresar" state={{ siguiente: pathname + hash }} className={CLASES_BOTON_PRINCIPAL}>Iniciar sesión</Link>
       </>
     );
   } else if (listo) {

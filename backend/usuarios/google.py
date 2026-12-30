@@ -64,14 +64,10 @@ def _google_responde_por(datos, email):
     return bool(datos.get("hd")) or email.rsplit("@", 1)[-1] in DOMINIOS_DE_GOOGLE
 
 
-def _tiene_acceso_al_panel(usuario):
-    return usuario.is_staff or usuario.is_superuser or usuario.user_permissions.exists() or usuario.groups.exists()
-
-
 def _puede_entrar_con_google(usuario, datos, email):
     if _google_responde_por(datos, email):
         return True
-    return not usuario.has_usable_password() and not _tiene_acceso_al_panel(usuario)
+    return not usuario.has_usable_password() and not email_confirmado.tiene_acceso_al_panel(usuario)
 
 
 def usuario_desde_google(credencial):
@@ -123,6 +119,8 @@ def usuario_desde_google(credencial):
         raise ErrorDeNegocio("Esa cuenta está desactivada.", code="cuenta_inactiva", status_code=403)
     if _google_responde_por(datos, email):
         with transaction.atomic():
+            # Se relee con lock: dos ingresos a la vez no se pisan la sesión.
+            usuario = Usuario.objects.select_for_update().get(pk=usuario.pk)
             if email_confirmado.quitar_contrasena_sin_confirmar(usuario):
                 email_confirmado.avisar_contrasena_quitada(usuario)
             email_confirmado.confirmar(usuario)

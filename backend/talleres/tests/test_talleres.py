@@ -209,6 +209,18 @@ def test_should_not_duplicate_access_nor_email_when_giving_the_same_workshop_twi
 
 
 @pytest.mark.django_db
+def test_should_keep_the_password_when_giving_access_to_a_panel_account():
+    superusuaria = UsuarioFactory(is_superuser=True)
+    staff = _staff(GESTIONAR)
+    for cuenta in (superusuaria, staff):
+        cuenta.set_password("clave-Larga-4821")
+        cuenta.save()
+        dar_acceso(email=cuenta.email, talleres=[TallerFactory()], otorgado_por=superusuaria)
+        cuenta.refresh_from_db()
+        assert cuenta.has_usable_password()
+
+
+@pytest.mark.django_db
 def test_should_drop_the_old_password_when_giving_access_to_an_unconfirmed_email(django_capture_on_commit_callbacks):
     impostora = UsuarioFactory()  # se registró con un email que nadie confirmó
     impostora.set_password("clave-Larga-4821")

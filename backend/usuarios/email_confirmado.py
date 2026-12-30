@@ -29,16 +29,20 @@ EMAILS_POR_HORA = 3
 
 
 def esta_confirmado(usuario):
-    return EmailConfirmado.objects.filter(usuario=usuario).exists()
+    return EmailConfirmado.objects.filter(usuario=usuario, email=usuario.email).exists()
 
 
 def confirmar(usuario):
-    EmailConfirmado.objects.get_or_create(usuario=usuario)
+    EmailConfirmado.objects.update_or_create(usuario=usuario, defaults={"email": usuario.email})
+
+
+def tiene_acceso_al_panel(usuario):
+    return usuario.is_staff or usuario.is_superuser or usuario.user_permissions.exists() or usuario.groups.exists()
 
 
 def quitar_contrasena_sin_confirmar(usuario):
     """Si nadie confirmó el email, la contraseña pudo ponerla otra persona: deja
-    de servir. Devuelve True si la quitó."""
+    de servir. Devuelve True si la quitó. Llamarla con la fila de la cuenta bloqueada."""
     if not usuario.has_usable_password() or esta_confirmado(usuario):
         return False
     usuario.set_unusable_password()

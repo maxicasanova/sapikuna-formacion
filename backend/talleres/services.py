@@ -16,7 +16,7 @@ from django.utils import timezone
 from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 from usuarios.contrasena import link_para_elegir_contrasena
-from usuarios.email_confirmado import quitar_contrasena_sin_confirmar
+from usuarios.email_confirmado import quitar_contrasena_sin_confirmar, tiene_acceso_al_panel
 from usuarios.models import Usuario, UsuarioManager
 
 from .models import Acceso, Leccion, MaterialTaller, Solicitud, Taller
@@ -188,7 +188,8 @@ def dar_acceso(*, email, talleres, otorgado_por, nombre="", apellido="", nota=""
 
         # Si nadie confirmó ese email, la contraseña pudo ponerla otra persona: no
         # puede heredar los talleres. El email trae el link para elegir una nueva.
-        contrasena_quitada = bool(nuevos) and quitar_contrasena_sin_confirmar(usuario)
+        # Con las cuentas del panel no: las crea la escuela y quedarían afuera.
+        contrasena_quitada = bool(nuevos) and not tiene_acceso_al_panel(usuario) and quitar_contrasena_sin_confirmar(usuario)
         sin_contrasena = not usuario.has_usable_password()
         if nuevos or sin_contrasena:
             _avisar_acceso(usuario, [a.taller for a in nuevos] or talleres, sin_contrasena, contrasena_quitada)

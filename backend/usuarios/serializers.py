@@ -4,17 +4,22 @@ from rest_framework import serializers
 
 from core.exceptions import ErrorDeNegocio
 
+from .email_confirmado import esta_confirmado
 from .models import Usuario, UsuarioManager
 from .permisos_expuestos import PERMISOS_EXPUESTOS
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
     permisos = serializers.SerializerMethodField()
+    email_confirmado = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuario
-        fields = ["id", "email", "first_name", "last_name", "is_staff", "is_superuser", "permisos"]
+        fields = ["id", "email", "first_name", "last_name", "is_staff", "is_superuser", "email_confirmado", "permisos"]
         read_only_fields = fields
+
+    def get_email_confirmado(self, obj):
+        return esta_confirmado(obj)
 
     def get_permisos(self, obj):
         """{"puede_<accion>": bool} para cada permiso expuesto (el codename ya empieza con puede_)."""
