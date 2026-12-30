@@ -9,14 +9,19 @@ y planes de pago. Las reglas que protegen a quien ya se inscribió viven acá.
   como toda operación de cupo).
 - El slug de una cohorte con inscripciones no cambia (rompería los links ya
   compartidos).
+- La dirección (slug) de una formación o cohorte nueva la arma el backend, y
+  las dos nacen sin mostrarse: la formación sin publicar y la cohorte con la
+  inscripción cerrada, salvo que se pida abrirla.
 """
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils.text import slugify
 from rest_framework.exceptions import ValidationError
 
 from core.exceptions import ErrorDeNegocio
+from escuelas.models import Escuela
 
-from .models import Edicion, PlanPago
+from .models import Curso, Edicion, PlanPago
 from .services import lugares_ocupados
 
 CAMPOS_ECONOMICOS_PLAN = {
@@ -35,12 +40,38 @@ def _validar_y_guardar(instancia, datos):
     return instancia
 
 
+def _slug_libre(texto, queryset, alternativa):
+    """Slug a partir del texto; si ya existe en el queryset, suma -2, -3…"""
+    base = slugify(texto)[:190].strip("-") or alternativa
+    slug, numero = base, 2
+    while queryset.filter(slug=slug).exists():
+        slug, numero = f"{base}-{numero}", numero + 1
+    return slug
+
+
+def crear_curso(datos):
+    with transaction.atomic():
+        # TODO multi-escuela: la escuela del usuario. Hoy hay una sola activa.
+        # El lock evita que dos altas a la vez elijan el mismo slug.
+        escuela = Escuela.objects.select_for_update(of=("self",)).filter(activa=True).first()
+        if escuela is None:
+            raise ErrorDeNegocio("No hay una escuela activa.", code="sin_escuela")
+        slug = _slug_libre(datos["nombre"], Curso.objects.filter(escuela=escuela), "formacion")
+        return _validar_y_guardar(Curso(escuela=escuela, slug=slug), {**datos, "publicado": False})
+
+
 def actualizar_curso(curso, datos):
     return _validar_y_guardar(curso, datos)
 
 
 def crear_edicion(datos):
-    return _validar_y_guardar(Edicion(), datos)
+    with transaction.atomic():
+        curso = datos["curso"]
+        Escuela.objects.select_for_update(of=("self",)).get(pk=curso.escuela_id)
+        if not datos.get("slug"):
+            texto = f"{curso.slug[:180]}-{datos['fecha_inicio'].year}"
+            datos = {**datos, "slug": _slug_libre(texto, Edicion.objects.all(), "cohorte")}
+        return _validar_y_guardar(Edicion(), datos)
 
 
 def actualizar_edicion(edicion, datos):

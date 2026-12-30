@@ -92,7 +92,7 @@ def actualizar_clase(clase, datos, *, avisar=True):
     """Guarda los cambios y, si cambió algo que afecta a las alumnas (día, hora,
     duración, modalidad, lugar, link de la reunión o suspensión), les avisa por email."""
     with transaction.atomic():
-        clase = Clase.objects.select_for_update().select_related("edicion__curso__escuela").get(pk=clase.pk)
+        clase = Clase.objects.select_for_update(of=("self",)).select_related("edicion__curso__escuela").get(pk=clase.pk)
         if "edicion" in datos and datos["edicion"] != clase.edicion:
             raise ErrorDeNegocio("Una clase no se puede mover a otra cohorte.", code="clase_otra_edicion")
         _validar_modulo(datos, clase.edicion)

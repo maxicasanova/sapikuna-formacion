@@ -6,8 +6,8 @@ from django.contrib.auth.models import Permission
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from cursos.models import Edicion, PlanPago
-from escuelas.tests.factories import CursoFactory, EdicionFactory, InscripcionFactory, PlanPagoFactory
+from cursos.models import Curso, Edicion, PlanPago
+from escuelas.tests.factories import CursoFactory, EdicionFactory, EscuelaFactory, InscripcionFactory, PlanPagoFactory
 from inscripciones.models import Inscripcion
 from usuarios.tests.factories import UsuarioFactory
 
@@ -67,6 +67,85 @@ def test_should_update_course_texts_and_publication():
     assert curso.slug != "otro"  # el slug no se edita
 
 
+@pytest.mark.django_db
+def test_should_create_an_unpublished_course_in_the_active_school():
+    escuela = EscuelaFactory()
+    respuesta = _cliente().post(
+        f"{BASE}/cursos/",
+        {"nombre": "Seminario de Tintes Añil", "modalidad": "presencial", "publicado": True, "slug": "otro"},
+        format="json",
+    )
+    assert respuesta.status_code == 201
+    curso = Curso.objects.get(pk=respuesta.json()["id"])
+    assert curso.escuela == escuela and curso.slug == "seminario-de-tintes-anil"
+    assert curso.modalidad == "presencial"
+    assert curso.publicado is False  # nace sin publicar aunque se pida lo contrario
+
+
+@pytest.mark.django_db
+def test_should_give_a_different_address_when_the_course_name_is_repeated():
+    EscuelaFactory()
+    cliente = _cliente()
+    slugs = [cliente.post(f"{BASE}/cursos/", {"nombre": "Tintes"}, format="json").json()["slug"] for _ in range(3)]
+    assert slugs == ["tintes", "tintes-2", "tintes-3"]
+
+
+@pytest.mark.django_db
+def test_should_create_a_course_when_the_name_has_no_letters_and_is_very_long():
+    EscuelaFactory()
+    cliente = _cliente()
+    assert cliente.post(f"{BASE}/cursos/", {"nombre": "¡¡!!"}, format="json").json()["slug"] == "formacion"
+    largos = [cliente.post(f"{BASE}/cursos/", {"nombre": "a" * 200}, format="json") for _ in range(2)]
+    assert [r.status_code for r in largos] == [201, 201]
+    assert largos[0].json()["slug"] != largos[1].json()["slug"]
+    assert cliente.post(f"{BASE}/cursos/", {"nombre": ""}, format="json").status_code == 400
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_not_repeat_the_address_when_two_courses_are_created_at_once():
+    import threading
+
+    from django.db import connection
+
+    from cursos import oferta
+
+    EscuelaFactory()
+    barrera = threading.Barrier(4)
+    errores = []
+
+    def crear():
+        try:
+            barrera.wait()
+            oferta.crear_curso({"nombre": "Tintes"})
+        except Exception as error:
+            errores.append(repr(error))
+        finally:
+            connection.close()
+
+    hilos = [threading.Thread(target=crear) for _ in range(4)]
+    for hilo in hilos:
+        hilo.start()
+    for hilo in hilos:
+        hilo.join()
+
+    assert errores == []
+    assert set(Curso.objects.values_list("slug", flat=True)) == {"tintes", "tintes-2", "tintes-3", "tintes-4"}
+
+
+@pytest.mark.django_db
+def test_should_return_403_when_creating_a_course_without_permission():
+    EscuelaFactory()
+    assert _cliente(con_permiso=False).post(f"{BASE}/cursos/", {"nombre": "Tintes"}, format="json").status_code == 403
+    assert Curso.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_should_return_409_when_creating_a_course_without_an_active_school():
+    EscuelaFactory(activa=False)
+    respuesta = _cliente().post(f"{BASE}/cursos/", {"nombre": "Tintes"}, format="json")
+    assert respuesta.status_code == 409 and respuesta.json()["code"] == "sin_escuela"
+
+
 # ── Cohortes ──────────────────────────────────────────────────────────────────
 
 
@@ -89,6 +168,18 @@ def test_should_create_and_update_a_cohort():
     assert respuesta.status_code == 200
     edicion = Edicion.objects.get(pk=edicion_id)
     assert edicion.fecha_inicio == date(2028, 4, 10) and edicion.inscripcion_abierta is True
+
+
+@pytest.mark.django_db
+def test_should_build_the_address_of_a_cohort_and_keep_enrollment_closed():
+    curso = CursoFactory(slug="tintes")
+    datos = {"curso": curso.pk, "nombre": "Otoño", "fecha_inicio": "2028-04-03", "fecha_fin": "2028-05-15"}
+    cliente = _cliente()
+    primera = cliente.post(f"{BASE}/ediciones/", datos, format="json")
+    segunda = cliente.post(f"{BASE}/ediciones/", datos, format="json")
+    assert primera.status_code == segunda.status_code == 201
+    assert [primera.json()["slug"], segunda.json()["slug"]] == ["tintes-2028", "tintes-2028-2"]
+    assert primera.json()["inscripcion_abierta"] is False
 
 
 @pytest.mark.django_db

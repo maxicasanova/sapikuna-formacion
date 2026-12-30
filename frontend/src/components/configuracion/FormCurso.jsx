@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ofertaApi } from "../../api/oferta";
 import { useGuardar } from "../../hooks/useGuardar";
+import { MODALIDADES } from "../../utils/modalidades";
 import Campo, { CLASES_INPUT } from "../Campo";
 import Seccion from "./Seccion";
 
@@ -9,6 +10,7 @@ export default function FormCurso({ curso, onGuardado }) {
     nombre: curso.nombre,
     bajada: curso.bajada,
     descripcion: curso.descripcion,
+    modalidad: curso.modalidad,
     publicado: curso.publicado,
   });
   const { enviando, errores, error, guardado, guardar } = useGuardar();
@@ -28,6 +30,11 @@ export default function FormCurso({ curso, onGuardado }) {
         </Campo>
         <Campo etiqueta="Bajada (una frase debajo del título)" error={errores.bajada}>
           <input className={CLASES_INPUT} value={datos.bajada} onChange={cambiar("bajada")} maxLength={300} />
+        </Campo>
+        <Campo etiqueta="Modalidad" error={errores.modalidad}>
+          <select className={CLASES_INPUT} value={datos.modalidad} onChange={cambiar("modalidad")}>
+            {MODALIDADES.map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          </select>
         </Campo>
         <Campo etiqueta="Descripción" error={errores.descripcion}>
           <textarea className={`${CLASES_INPUT} min-h-[96px]`} value={datos.descripcion} onChange={cambiar("descripcion")} />

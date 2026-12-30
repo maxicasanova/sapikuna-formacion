@@ -10,6 +10,7 @@ import { CLASES_BOTON_PRINCIPAL } from "../styles/botones";
 import { navegarAfuera } from "../utils/navegacion";
 import { CLASES_CASILLA, CLASES_TOCABLE, CLASES_TOCABLE_EN_TEXTO, PAGE_CONTAINER } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError, rangoMeses } from "../utils/formato";
+import { MODALIDAD_CORTA } from "../utils/modalidades";
 import { PAISES } from "../utils/paises";
 import { describirPlan } from "../utils/planes";
 
@@ -170,7 +171,7 @@ export default function Inscripcion() {
     <div className="font-sans text-tinta bg-fondo min-h-screen">
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-10`}>
-        <Link to="/" className={`${CLASES_TOCABLE} text-sm`}>← Volver a la diplomatura</Link>
+        <Link to="/" className={`${CLASES_TOCABLE} text-sm`}>← Volver al inicio</Link>
         <h1 className="font-display font-bold text-4xl mt-3 mb-1">Inscripción</h1>
         <p className="text-tinta-suave m-0">{edicion.curso.nombre} · {edicion.nombre}</p>
 
@@ -247,7 +248,7 @@ export default function Inscripcion() {
               <h2 className="font-display font-semibold text-xl m-0">Resumen</h2>
               <div className="flex flex-col text-sm">
                 <strong>{edicion.curso.nombre}</strong>
-                <span className="text-tinta-suave first-letter:uppercase">{rangoMeses(edicion.fecha_inicio, edicion.fecha_fin)} · Híbrida</span>
+                <span className="text-tinta-suave first-letter:uppercase">{rangoMeses(edicion.fecha_inicio, edicion.fecha_fin)} · {MODALIDAD_CORTA[edicion.curso.modalidad] ?? ""}</span>
               </div>
               <hr className="border-arena-borde m-0" />
               {plan && (

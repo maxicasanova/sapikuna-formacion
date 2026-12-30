@@ -35,7 +35,7 @@ export default function MisInscripciones() {
   else if (!usuario) contenido = <p><Link to="/ingresar?siguiente=/mis-inscripciones">Iniciá sesión</Link> para ver tus inscripciones.</p>;
   else if (estado.cargando) contenido = <p className="text-tinta-suave">Cargando…</p>;
   else if (estado.error) contenido = <p className="text-cochinilla">No pudimos cargar tus inscripciones.</p>;
-  else if (!estado.lista.length) contenido = <p>Todavía no tenés inscripciones. <Link to="/">Ver la diplomatura</Link></p>;
+  else if (!estado.lista.length) contenido = <p>Todavía no tenés inscripciones. <Link to="/">Volver al inicio</Link></p>;
   else
     contenido = (
       <ul className="m-0 p-0 list-none flex flex-col gap-3">

@@ -24,7 +24,8 @@ class EdicionEscuelaSerializer(serializers.ModelSerializer):
             "lugares_ocupados", "tiene_inscripciones", "destacada",
         ]
         read_only_fields = ["id", "lugares_ocupados", "tiene_inscripciones", "destacada"]
-        extra_kwargs = {"cupo": {"min_value": 1}}
+        # Sin slug al crear, lo arma el backend (cursos/oferta.py).
+        extra_kwargs = {"cupo": {"min_value": 1}, "slug": {"required": False}}
 
     def get_lugares_ocupados(self, obj):
         return lugares_ocupados(obj)
