@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { inscripcionesApi } from "../api/inscripciones";
+import AvisoConfirmarEmail from "../components/AvisoConfirmarEmail";
 import Badge from "../components/Badge";
 import CuotaAlumna from "../components/CuotaAlumna";
 import Encabezado from "../components/Encabezado";
@@ -78,6 +79,7 @@ export default function MisInscripciones() {
       <Encabezado />
       <div className={`${PAGE_CONTAINER} py-10`}>
         <h1 className="font-display font-bold text-3xl mt-0 mb-6">Mis inscripciones</h1>
+        <AvisoConfirmarEmail />
         {volvioDePagar && (
           <p className="rounded-lg bg-arena px-4 py-3 text-sm mb-6" role="status">
             Si completaste el pago, la cuota se marca como paga apenas Mercado Pago la acredite (suele tardar unos segundos; te llega un email). No hace falta pagar de nuevo.

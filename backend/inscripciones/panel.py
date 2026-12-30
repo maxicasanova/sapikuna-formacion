@@ -9,7 +9,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from core.exceptions import ErrorDeNegocio
@@ -28,7 +28,7 @@ def resumen_edicion(edicion, ahora=None):
     recaudado = (
         Pago.objects.filter(inscripcion__edicion=edicion, estado=Pago.Estado.APROBADO)
         .values("moneda")
-        .annotate(total=Sum("monto"))
+        .annotate(total=Sum(F("monto") - F("monto_devuelto")))
         .order_by("moneda")
     )
     return {
@@ -90,7 +90,7 @@ def exportar_csv(queryset):
     escritor = csv.writer(salida, delimiter=";", lineterminator="\r\n")
     escritor.writerow(COLUMNAS_CSV)
     for insc in queryset:
-        pagado = sum((p.monto for p in insc.pagos.all() if p.estado == Pago.Estado.APROBADO), Decimal("0"))
+        pagado = sum((p.monto - p.monto_devuelto for p in insc.pagos.all() if p.estado == Pago.Estado.APROBADO), Decimal("0"))
         pendiente = sum((p.monto for p in insc.pagos.all() if p.estado == Pago.Estado.PENDIENTE), Decimal("0"))
         escritor.writerow(
             [_celda_segura(v) for v in [

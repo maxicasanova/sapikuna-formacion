@@ -1,4 +1,4 @@
-import { destinoSeguro } from "../pages/Ingresar";
+import { destinoSeguro } from "../utils/destino";
 import { erroresPorCampo, formatoFecha, formatoMonto, mensajeDeError, mensajeDeErrorBlob, rangoMeses } from "../utils/formato";
 import { describirPlan } from "../utils/planes";
 import { EDICION } from "./datos";
@@ -47,6 +47,9 @@ describe("formato", () => {
     expect(destinoSeguro("/panel")).toBe("/panel");
     expect(destinoSeguro("https://malo.com")).toBe("/mis-inscripciones");
     expect(destinoSeguro("//malo.com")).toBe("/mis-inscripciones");
+    expect(destinoSeguro("/\\malo.com")).toBe("/mis-inscripciones");
+    expect(destinoSeguro("/\t/malo.com")).toBe("/mis-inscripciones");
+    expect(destinoSeguro("/confirmar-email#token=a:b-c")).toBe("/confirmar-email#token=a:b-c");
     expect(destinoSeguro(null)).toBe("/mis-inscripciones");
   });
 });

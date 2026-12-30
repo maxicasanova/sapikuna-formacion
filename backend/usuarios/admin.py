@@ -7,7 +7,8 @@ from .models import Usuario
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     ordering = ("email",)
-    list_display = ("email", "first_name", "last_name", "is_staff", "is_active", "date_joined")
+    list_display = ("email", "first_name", "last_name", "confirmo_email", "is_staff", "is_active", "date_joined")
+    list_select_related = ("email_confirmado",)
     search_fields = ("email", "first_name", "last_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -16,3 +17,7 @@ class UsuarioAdmin(UserAdmin):
         ("Fechas", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = ((None, {"classes": ("wide",), "fields": ("email", "password1", "password2")}),)
+
+    @admin.display(boolean=True, description="Confirmó el email")
+    def confirmo_email(self, obj):
+        return hasattr(obj, "email_confirmado") and obj.email_confirmado.email == obj.email

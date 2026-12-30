@@ -7,7 +7,7 @@
 Los ves cuando quieras, las veces que necesites, en "Mis talleres":
 {{ url_mis_talleres }}
 {% if link_contrasena %}
-Te creamos una cuenta con este email. Para entrar, primero elegí tu contraseña acá:
+{% if contrasena_quitada %}Ya había una cuenta con este email, pero nadie había confirmado que el email fuera de quien la creó. Por seguridad, la contraseña que tenía ya no sirve. Para entrar, elegí una nueva acá:{% else %}Te creamos una cuenta con este email. Para entrar, primero elegí tu contraseña acá:{% endif %}
 {{ link_contrasena }}
 
 Ese link sirve una sola vez y vence en {{ horas }} horas. Si venció, entrá a "Olvidé mi contraseña" con este mismo email y te mandamos otro.

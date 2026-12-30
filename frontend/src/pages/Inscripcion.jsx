@@ -161,6 +161,13 @@ export default function Inscripcion() {
   if (cargando || cargandoSesion) {
     return <p className={`${PAGE_CONTAINER} py-16 text-tinta-suave`}>Cargando…</p>;
   }
+  if (error && error.response?.status !== 404) {
+    return (
+      <p className={`${PAGE_CONTAINER} py-16`} role="alert">
+        No pudimos cargar esta formación. Revisá tu conexión y recargá la página.
+      </p>
+    );
+  }
   if (error || !edicion) {
     return <p className={`${PAGE_CONTAINER} py-16`}>No encontramos esta formación. <Link to="/">Volver al inicio</Link></p>;
   }

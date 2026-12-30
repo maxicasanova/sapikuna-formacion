@@ -2,17 +2,20 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import LimiteDeError from "./components/LimiteDeError";
 import TemaDelSitio from "./components/TemaDelSitio";
 import { AuthProvider } from "./context/AuthContext";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <TemaDelSitio />
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <LimiteDeError>
+      <BrowserRouter>
+        <AuthProvider>
+          <TemaDelSitio />
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </LimiteDeError>
   </React.StrictMode>
 );

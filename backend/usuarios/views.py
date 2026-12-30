@@ -11,8 +11,9 @@ from rest_framework.views import APIView
 
 from core.exceptions import ErrorDeNegocio
 
-from . import contrasena, google
+from . import contrasena, email_confirmado, google
 from .serializers import (
+    ConfirmarEmailSerializer,
     LoginSerializer,
     OlvideContrasenaSerializer,
     RegistroSerializer,
@@ -44,6 +45,7 @@ class RegistroView(APIView):
         serializer.is_valid(raise_exception=True)
         usuario = serializer.save()
         login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+        email_confirmado.mandar_link(usuario)
         return Response(UsuarioSerializer(usuario).data, status=status.HTTP_201_CREATED)
 
 
@@ -153,3 +155,31 @@ class RestablecerContrasenaView(APIView):
         except DjangoValidationError as error:
             raise serializers.ValidationError({"password": list(error.messages)})
         return Response({"detail": "Listo, ya podés iniciar sesión con tu contraseña nueva."})
+
+
+class ConfirmarEmailView(APIView):
+    """POST auth/email/confirmar/ {token}. Con la sesión de esa cuenta abierta."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [LimiteContrasena]
+
+    def post(self, request):
+        entrada = ConfirmarEmailSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        email_confirmado.confirmar_con_token(request.user, entrada.validated_data["token"])
+        return Response({"detail": "Listo, tu email quedó confirmado."})
+
+
+class ReenviarConfirmacionView(APIView):
+    """POST auth/email/reenviar/: manda otro link a la propia cuenta."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if email_confirmado.esta_confirmado(request.user):
+            return Response({"detail": "Tu email ya estaba confirmado."})
+        if not email_confirmado.mandar_link(request.user):
+            raise ErrorDeNegocio(
+                "Ya te mandamos varios links. Revisá tu correo o probá en una hora.", code="demasiados_links", status_code=429
+            )
+        return Response({"detail": "Te mandamos un link nuevo. Revisá tu correo."})

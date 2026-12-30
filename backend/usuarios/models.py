@@ -48,3 +48,19 @@ class Usuario(AbstractUser):
     def __str__(self):
         nombre = self.get_full_name()
         return f"{nombre} <{self.email}>" if nombre else self.email
+
+
+class EmailConfirmado(models.Model):
+    """Existe si la persona demostró que el email de la cuenta es suyo (ver email_confirmado.py)."""
+
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE, related_name="email_confirmado")
+    # Cuál se confirmó: si después le cambian el email, hay que confirmar el nuevo.
+    email = models.EmailField()
+    confirmado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "email confirmado"
+        verbose_name_plural = "emails confirmados"
+
+    def __str__(self):
+        return f"{self.email} (confirmado)"

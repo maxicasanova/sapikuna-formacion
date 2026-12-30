@@ -16,6 +16,7 @@ class PagoPanelSerializer(serializers.ModelSerializer):
         fields = [
             "id", "concepto", "concepto_display", "numero_cuota", "monto", "moneda",
             "vencimiento", "estado", "estado_display", "aprobado_en", "mp_payment_id",
+            "monto_devuelto",
         ]
 
 
@@ -54,7 +55,7 @@ class InscripcionPanelSerializer(serializers.ModelSerializer):
         return {"id": obj.plan_id, "nombre": obj.plan.nombre, "moneda": obj.plan.moneda}
 
     def get_pagado(self, obj):
-        total = sum((p.monto for p in obj.pagos.all() if p.estado == Pago.Estado.APROBADO), Decimal("0"))
+        total = sum((p.monto - p.monto_devuelto for p in obj.pagos.all() if p.estado == Pago.Estado.APROBADO), Decimal("0"))
         return f"{total:.2f}"
 
     def get_cancelada_por(self, obj):

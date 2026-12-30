@@ -129,7 +129,7 @@ def a_la_escuela(inscripcion, asunto, mensaje):
     _encolar(
         f"[{escuela.nombre}] {asunto}",
         "aviso_escuela",
-        _contexto(inscripcion, mensaje=mensaje, url_admin=f"{settings.FRONTEND_URL}/admin/"),
+        _contexto(inscripcion, mensaje=mensaje, url_panel=f"{settings.FRONTEND_URL}/panel"),
         [escuela.email_contacto],
     )
 

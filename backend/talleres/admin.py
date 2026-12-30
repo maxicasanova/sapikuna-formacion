@@ -34,7 +34,12 @@ class AccesoAdmin(admin.ModelAdmin):
     list_display = ("alumna", "taller", "origen", "otorgado_en", "revocado_en")
     list_filter = ("taller", "origen")
     search_fields = ("alumna__email",)
-    raw_id_fields = ("alumna", "otorgado_por", "revocado_por")
+    raw_id_fields = ("otorgado_por", "revocado_por")
+    readonly_fields = ("alumna", "taller")
+
+    def has_add_permission(self, request):
+        # Los accesos se dan desde el panel, que cuida las cuentas sin email confirmado.
+        return False
 
 
 @admin.register(Solicitud)

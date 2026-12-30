@@ -10,6 +10,7 @@ from django.conf import settings
 from django.contrib.auth import password_validation
 from django.core.cache import cache
 from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -17,6 +18,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 
+from . import email_confirmado
 from .models import Usuario, UsuarioManager
 
 logger = logging.getLogger(__name__)
@@ -77,7 +79,7 @@ def mandar_link(email):
 
 def _usuario_del_link(uid, token):
     try:
-        usuario = Usuario.objects.get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)
+        usuario = Usuario.objects.select_for_update().get(pk=force_str(urlsafe_base64_decode(uid)), is_active=True)
     except (Usuario.DoesNotExist, ValueError, TypeError, OverflowError):
         usuario = None
     if usuario is None or not default_token_generator.check_token(usuario, token):
@@ -87,9 +89,12 @@ def _usuario_del_link(uid, token):
     return usuario
 
 
+@transaction.atomic
 def restablecer(uid, token, password):
     usuario = _usuario_del_link(uid, token)
     password_validation.validate_password(password, user=usuario)
     usuario.set_password(password)
     usuario.save(update_fields=["password"])
+    # El link llegó a esa casilla: queda probado que el email es suyo.
+    email_confirmado.confirmar(usuario)
     return usuario

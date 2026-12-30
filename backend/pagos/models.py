@@ -32,6 +32,9 @@ class Pago(models.Model):
     # URL de Checkout Pro de la preferencia vigente (se regenera al reintentar).
     mp_checkout_url = models.URLField(max_length=500, blank=True)
     aprobado_en = models.DateTimeField(null=True, blank=True)
+    # Lo que Mercado Pago informó como devuelto (o contracargado). El pago sigue
+    # "aprobado": qué pasa con la inscripción lo decide la escuela.
+    monto_devuelto = models.DecimalField(max_digits=12, decimal_places=2, default=0, db_default=0)
     # Avisos por email de una cuota (idempotencia de la tarea diaria).
     recordatorio_enviado_en = models.DateTimeField(null=True, blank=True)
     aviso_vencida_enviado_en = models.DateTimeField(null=True, blank=True)
