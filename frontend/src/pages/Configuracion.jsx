@@ -4,12 +4,16 @@ import FormCohorte from "../components/configuracion/FormCohorte";
 import FormCurso from "../components/configuracion/FormCurso";
 import FormDatosEscuela from "../components/configuracion/FormDatosEscuela";
 import FormTema from "../components/configuracion/FormTema";
+import FormNuevaCohorte from "../components/configuracion/FormNuevaCohorte";
+import FormNuevaFormacion from "../components/configuracion/FormNuevaFormacion";
 import ListaPlanes from "../components/configuracion/ListaPlanes";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { CLASES_INPUT } from "../components/Campo";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { mensajeDeError } from "../utils/formato";
+
+const CLASES_BOTON = "px-4 min-h-[44px] rounded-lg border border-arena-linea font-medium";
 
 /** Configuración de la oferta (permiso puede_gestionar_oferta): formación, cohorte y planes. */
 export default function Configuracion() {
@@ -18,6 +22,7 @@ export default function Configuracion() {
   const [ediciones, setEdiciones] = useState([]);
   const [edicionId, setEdicionId] = useState(null);
   const [planes, setPlanes] = useState([]);
+  const [creando, setCreando] = useState(null); // "formacion" | "cohorte"
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(true);
 
@@ -61,6 +66,22 @@ export default function Configuracion() {
   const curso = cursos.find((c) => c.id === cursoId);
   const edicion = ediciones.find((e) => e.id === edicionId);
 
+  function formacionCreada(nueva) {
+    setCursos([...cursos, nueva]);
+    // Vacío ya: que no se vea ni un instante la cohorte de la formación anterior.
+    setEdiciones([]);
+    setEdicionId(null);
+    setCursoId(nueva.id);
+    setCreando(null);
+  }
+
+  function cohorteCreada(nueva) {
+    setEdiciones([nueva, ...ediciones]);
+    setPlanes([]);
+    setEdicionId(nueva.id);
+    setCreando(null);
+  }
+
   return (
     <div className="font-sans text-tinta bg-fondo min-h-screen flex flex-col">
       <Encabezado />
@@ -77,6 +98,12 @@ export default function Configuracion() {
               <select aria-label="Cohorte" className={CLASES_INPUT} value={edicionId ?? ""} onChange={(e) => setEdicionId(Number(e.target.value))}>
                 {ediciones.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
               </select>
+            )}
+            {!cargando && (
+              <button type="button" onClick={() => setCreando("formacion")} className={CLASES_BOTON}>+ Nueva formación</button>
+            )}
+            {curso && (
+              <button type="button" onClick={() => setCreando("cohorte")} className={CLASES_BOTON}>+ Nueva cohorte</button>
             )}
           </div>
         </div>
@@ -101,7 +128,11 @@ export default function Configuracion() {
           </>
         )}
         {curso && ediciones.length === 0 && (
-          <p className="m-0 text-tinta-suave">Esta formación todavía no tiene cohortes.</p>
+          <p className="m-0 text-tinta-suave">Esta formación todavía no tiene cohortes. Creá la primera con “+ Nueva cohorte”.</p>
+        )}
+        {creando === "formacion" && <FormNuevaFormacion onCerrar={() => setCreando(null)} onCreada={formacionCreada} />}
+        {creando === "cohorte" && curso && (
+          <FormNuevaCohorte curso={curso} onCerrar={() => setCreando(null)} onCreada={cohorteCreada} />
         )}
       </main>
       <PiePagina />

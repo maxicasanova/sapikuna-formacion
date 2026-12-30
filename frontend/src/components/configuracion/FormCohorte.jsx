@@ -67,6 +67,12 @@ export default function FormCohorte({ edicion, onGuardado }) {
         )
       }
     >
+      <p className="m-0 text-sm text-tinta-suave break-all">
+        Link para inscribirse (funciona con la formación publicada):{" "}
+        <a className="text-cochinilla underline" href={`/inscripcion/${edicion.slug}`} target="_blank" rel="noreferrer">
+          {`${window.location.origin}/inscripcion/${edicion.slug}`}
+        </a>
+      </p>
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Nombre de la cohorte" error={errores.nombre}>

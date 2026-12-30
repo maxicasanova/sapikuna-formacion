@@ -2,6 +2,7 @@ import { client } from "./client";
 
 export const ofertaApi = {
   cursos: () => client.get("/escuela/cursos/"),
+  crearCurso: (datos) => client.post("/escuela/cursos/", datos),
   actualizarCurso: (id, datos) => client.patch(`/escuela/cursos/${id}/`, datos),
   ediciones: (curso) => client.get("/escuela/ediciones/", { params: { curso } }),
   crearEdicion: (datos) => client.post("/escuela/ediciones/", datos),

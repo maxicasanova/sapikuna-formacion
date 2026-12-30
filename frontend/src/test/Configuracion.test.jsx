@@ -8,7 +8,7 @@ import { usuario } from "./datos";
 
 vi.mock("../api/oferta", () => ({
   ofertaApi: {
-    cursos: vi.fn(), actualizarCurso: vi.fn(), ediciones: vi.fn(), crearEdicion: vi.fn(),
+    cursos: vi.fn(), crearCurso: vi.fn(), actualizarCurso: vi.fn(), ediciones: vi.fn(), crearEdicion: vi.fn(),
     actualizarEdicion: vi.fn(), planes: vi.fn(), crearPlan: vi.fn(), actualizarPlan: vi.fn(),
   },
 }));
@@ -122,6 +122,41 @@ describe("Configuración", () => {
     );
     // Y desactiva el anterior (casilla marcada por defecto).
     expect(ofertaApi.actualizarPlan).toHaveBeenLastCalledWith(12, { activo: false });
+  });
+
+  it("test_should_create_a_course_and_then_its_first_cohort", async () => {
+    const user = userEvent.setup();
+    const NUEVA = { ...CURSO, id: 2, nombre: "Tintes naturales", slug: "tintes-naturales", modalidad: "presencial", publicado: false };
+    const COHORTE = { ...EDICION, id: 8, curso: 2, nombre: "Otoño 2028", slug: "tintes-naturales-2028", lugares_ocupados: 0, tiene_inscripciones: false };
+    ofertaApi.ediciones.mockImplementation((curso) => Promise.resolve({ data: curso === 1 ? [EDICION] : [] }));
+    ofertaApi.planes.mockImplementation((edicion) => Promise.resolve({ data: edicion === 7 ? [PLAN_LIBRE] : [] }));
+    ofertaApi.crearCurso.mockResolvedValue({ data: NUEVA });
+    ofertaApi.crearEdicion.mockResolvedValue({ data: COHORTE });
+    renderizar();
+
+    await user.click(await screen.findByRole("button", { name: "+ Nueva formación" }));
+    let formulario = screen.getByTestId("form-nueva-formacion");
+    await user.type(within(formulario).getByLabelText("Nombre"), "Tintes naturales");
+    await user.selectOptions(within(formulario).getByLabelText("Modalidad"), "presencial");
+    await user.click(within(formulario).getByRole("button", { name: "Crear formación" }));
+
+    expect(ofertaApi.crearCurso).toHaveBeenCalledWith({ nombre: "Tintes naturales", bajada: "", modalidad: "presencial" });
+    expect(await screen.findByText(/todavía no tiene cohortes/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Publicada (se ve en el sitio)")).not.toBeChecked();
+    expect(screen.queryByText("Pago único")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "+ Nueva cohorte" }));
+    formulario = screen.getByTestId("form-nueva-cohorte");
+    await user.type(within(formulario).getByLabelText("Nombre de la cohorte"), "Otoño 2028");
+    await user.type(within(formulario).getByLabelText("Empieza"), "2028-04-03");
+    await user.type(within(formulario).getByLabelText("Termina"), "2028-05-15");
+    await user.click(within(formulario).getByRole("button", { name: "Crear cohorte" }));
+
+    expect(ofertaApi.crearEdicion).toHaveBeenCalledWith({
+      nombre: "Otoño 2028", fecha_inicio: "2028-04-03", fecha_fin: "2028-05-15", cupo: null, curso: 2,
+    });
+    expect(await screen.findByRole("link", { name: /\/inscripcion\/tintes-naturales-2028$/ })).toBeInTheDocument();
+    expect(await screen.findByText("Todavía no hay planes para esta cohorte.")).toBeInTheDocument();
   });
 
   it("test_should_show_the_api_error_next_to_the_field", async () => {

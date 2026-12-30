@@ -59,7 +59,9 @@ class _Base(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModel
 class CursoEscuelaViewSet(_Base):
     serializer_class = CursoEscuelaSerializer
     queryset = Curso.objects.all()
-    http_method_names = ["get", "patch", "head", "options"]
+
+    def crear(self, datos):
+        return oferta.crear_curso(datos)
 
     def actualizar(self, curso, datos):
         return oferta.actualizar_curso(curso, datos)
