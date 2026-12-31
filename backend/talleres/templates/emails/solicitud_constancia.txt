@@ -1,4 +1,4 @@
-{% autoescape off %}Hola {{ solicitud.nombre }}:
+{% autoescape off %}{# Sin el nombre: lo escribe quien manda el formulario, que puede no ser la dueña del email (mismo criterio que la confirmación de email). #}Hola:
 
 Recibimos tu pedido para {{ solicitud.que_pidio }}. Te vamos a escribir a este email con el precio y la forma de pago. Una vez acreditado el pago, te damos el acceso en la plataforma.
 

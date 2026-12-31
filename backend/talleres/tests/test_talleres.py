@@ -516,3 +516,37 @@ def test_should_hide_a_pack_on_the_workshop_page_when_it_has_less_than_two_publi
     respuesta = api_client.get(f"/api/v1/publico/talleres/{t1.slug}/")
 
     assert respuesta.json()["packs"] == []
+
+
+@pytest.mark.django_db
+def test_should_not_echo_the_typed_name_in_the_email_to_the_requester(api_client, django_capture_on_commit_callbacks):
+    taller = TallerFactory()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        _solicitar(api_client, taller.escuela, taller=taller.slug, nombre="Ganaste un premio http://malo.example")
+
+    constancia = next(m for m in mail.outbox if m.to == ["ana@example.com"])
+    assert "Ganaste un premio" not in constancia.body and "malo.example" not in constancia.body
+    a_la_escuela = next(m for m in mail.outbox if m.to == [taller.escuela.email_contacto])
+    assert "Ganaste un premio" in a_la_escuela.body  # la escuela sí lo ve, para decidir
+
+
+@pytest.mark.django_db
+def test_should_answer_503_and_not_email_when_the_daily_cap_is_reached(
+    api_client, monkeypatch, django_capture_on_commit_callbacks
+):
+    from talleres import services
+
+    monkeypatch.setattr(services, "SOLICITUDES_POR_DIA", 1)
+    taller = TallerFactory()
+    assert _solicitar(api_client, taller.escuela, taller=taller.slug).status_code == 201
+    mail.outbox.clear()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        respuesta = _solicitar(api_client, taller.escuela, taller=taller.slug, email="bea@example.com")
+
+    assert respuesta.status_code == 503
+    assert respuesta.json()["code"] == "solicitudes_tope_diario"
+    assert taller.escuela.email_contacto in respuesta.json()["detail"]
+    assert Solicitud.objects.count() == 1
+    assert mail.outbox == []

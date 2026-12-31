@@ -219,15 +219,19 @@ def procesar_webhook(*, escuela_slug, query_params, headers, body):
         logger.warning("Webhook con external_reference no reconocida: %r (escuela %s)", referencia, escuela_slug)
         return "ignorado: referencia no reconocida"
     estado_mp = pago_mp.get("status")
+
+    def releer():
+        return mercadopago_client.obtener_pago(configuracion, data_id)
+
     if estado_mp == "approved":
         resultado = aprobar_pago(pago, pago_mp, mp_payment_id=str(data_id))
         # Una devolución parcial llega con el pago todavía "approved".
         # Y si antes figuraba algo devuelto (contracargo ganado), se corrige.
         if _monto_devuelto(pago_mp) or pago.monto_devuelto:
-            resultado += "; " + registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id))
+            resultado += "; " + registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id), releer=releer)
         return resultado
     if estado_mp in ("refunded", "charged_back"):
-        return registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id))
+        return registrar_devolucion(pago, pago_mp, mp_payment_id=str(data_id), releer=releer)
     if estado_mp in ("rejected", "cancelled"):
         return rechazar_pago(pago, mp_payment_id=str(data_id))
     return f"sin cambios: estado {estado_mp!r}"
@@ -392,11 +396,29 @@ def _monto_devuelto(pago_mp):
         return None
 
 
-def registrar_devolucion(pago, pago_mp, *, mp_payment_id):
+def _monto_a_registrar(pago, pago_mp):
+    """(devuelto, contracargo, status_detail) según la operación, o None si el monto es ilegible."""
+    contracargo = pago_mp.get("status") == "charged_back"
+    informado = _monto_devuelto(pago_mp)
+    if informado is None:
+        return None
+    detalle = pago_mp.get("status_detail")
+    # Contracargo sin ganar, o devolución total sin el detalle del monto: es todo.
+    total = (contracargo and detalle != "reimbursed") or (pago_mp.get("status") == "refunded" and not informado)
+    return (pago.monto if total else min(informado, pago.monto)), contracargo, detalle
+
+
+def registrar_devolucion(pago, pago_mp, *, mp_payment_id, releer=None):
     """Anota una devolución o un contracargo y avisa a la escuela, que decide qué
     hacer con la inscripción: acá no se cancela nada. Idempotente: solo avisa
     cuando el monto devuelto cambia. Puede bajar: un contracargo ganado
-    (status_detail "reimbursed") devuelve el dinero a la escuela."""
+    (status_detail "reimbursed") devuelve el dinero a la escuela.
+
+    Bajar solo se acepta con el estado al día: dos avisos de la misma operación
+    pueden leer Mercado Pago en un orden y tomar el lock en el otro, y un aviso
+    viejo ("approved" sin devoluciones, o una devolución parcial anterior) no
+    puede deshacer lo que ya se anotó. Con `releer`, si el monto bajaría se
+    vuelve a consultar Mercado Pago con el lock tomado y se usa esa respuesta."""
     with transaction.atomic():
         pago = (
             Pago.objects.select_for_update(of=("self",))
@@ -408,15 +430,15 @@ def registrar_devolucion(pago, pago_mp, *, mp_payment_id):
             logger.warning("Devolución de la operación %s, que no es la que pagó el pago %s", mp_payment_id, pago.pk)
             return "devolución ignorada: no es la operación acreditada"
 
-        contracargo = pago_mp.get("status") == "charged_back"
-        informado = _monto_devuelto(pago_mp)
-        if informado is None:
+        calculado = _monto_a_registrar(pago, pago_mp)
+        if calculado is not None and calculado[0] < pago.monto_devuelto and releer is not None:
+            # Si Mercado Pago no responde, se levanta el error: el webhook falla y
+            # Mercado Pago lo reintenta, sin anotar nada con datos viejos.
+            calculado = _monto_a_registrar(pago, releer())
+        if calculado is None:
             logger.error("Monto devuelto ilegible en la operación %s", mp_payment_id)
             return "sin cambios: monto devuelto ilegible"
-        detalle = pago_mp.get("status_detail")
-        # Contracargo sin ganar, o devolución total sin el detalle del monto: es todo.
-        total = (contracargo and detalle != "reimbursed") or (pago_mp.get("status") == "refunded" and not informado)
-        devuelto = pago.monto if total else min(informado, pago.monto)
+        devuelto, contracargo, detalle = calculado
         if devuelto == pago.monto_devuelto:
             return "devolución ya registrada"
         recuperado = devuelto < pago.monto_devuelto

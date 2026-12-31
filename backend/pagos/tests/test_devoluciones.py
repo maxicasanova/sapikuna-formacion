@@ -106,3 +106,59 @@ def test_should_restore_the_amount_when_the_payment_is_approved_again(
     _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back")
     _avisar(api_client, pagado, django_capture_on_commit_callbacks)
     assert pagado.monto_devuelto == 0
+
+
+def _avisar_viejo(api_client, pago, capturar, viejo, actual):
+    """El webhook lee primero `viejo` y, al releer con el lock tomado, `actual`."""
+    escuela = pago.inscripcion.edicion.curso.escuela
+    respuestas = [{**_pago_mp(pago), **viejo}, {**_pago_mp(pago), **actual}]
+    with mock.patch.object(mercadopago_client, "obtener_pago", side_effect=respuestas) as obtener:
+        with capturar(execute=True):
+            respuesta = _webhook(api_client, escuela, data_id="123")
+    assert respuesta.status_code == 200
+    pago.refresh_from_db()
+    return obtener.call_count
+
+
+@pytest.mark.django_db
+def test_should_not_undo_a_chargeback_when_a_stale_approved_notice_arrives_late(
+    api_client, pagado, django_capture_on_commit_callbacks
+):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail="in_process")
+    mail.outbox.clear()
+
+    llamadas = _avisar_viejo(
+        api_client, pagado, django_capture_on_commit_callbacks,
+        viejo={"status": "approved"}, actual={"status": "charged_back", "status_detail": "in_process"},
+    )
+
+    assert llamadas == 2  # releyó Mercado Pago antes de bajar el monto
+    assert pagado.monto_devuelto == pagado.monto
+    assert mail.outbox == []  # sin un falso "dinero recuperado"
+
+
+@pytest.mark.django_db
+def test_should_not_lower_a_full_refund_when_an_older_partial_notice_arrives_late(
+    api_client, pagado, django_capture_on_commit_callbacks
+):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="refunded")
+    mail.outbox.clear()
+
+    _avisar_viejo(
+        api_client, pagado, django_capture_on_commit_callbacks,
+        viejo={"status": "approved", "transaction_amount_refunded": "1"}, actual={"status": "refunded"},
+    )
+
+    assert pagado.monto_devuelto == pagado.monto
+    assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_should_not_reread_mercado_pago_when_the_refund_only_grows(api_client, pagado, django_capture_on_commit_callbacks):
+    escuela = pagado.inscripcion.edicion.curso.escuela
+    with mock.patch.object(
+        mercadopago_client, "obtener_pago", return_value={**_pago_mp(pagado), "status": "refunded"}
+    ) as obtener:
+        with django_capture_on_commit_callbacks(execute=True):
+            _webhook(api_client, escuela, data_id="123")
+    assert obtener.call_count == 1

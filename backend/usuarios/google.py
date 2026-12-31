@@ -10,7 +10,8 @@ Cuenta: se identifica por el email (no se guarda nada nuevo en Usuario).
 - Si ya hay una, se entra a esa misma cuenta cuando Google es quien responde
   por ese email (Gmail o una cuenta de Google Workspace con `hd`).
   Si nadie había confirmado ese email, la contraseña que tuviera la cuenta deja
-  de servir: la pudo haber puesto otra persona (ver email_confirmado.py).
+  de servir: la pudo haber puesto otra persona (ver email_confirmado.py). Salvo
+  en las cuentas del panel, que las crea la escuela.
 - Si el email es de otro proveedor, Google lo verificó alguna vez pero no lo
   administra (el dominio pudo cambiar de dueño). Solo se entra a cuentas sin
   contraseña y sin acceso al panel (por ejemplo, las que crea la escuela al dar
@@ -121,7 +122,12 @@ def usuario_desde_google(credencial):
         with transaction.atomic():
             # Se relee con lock: dos ingresos a la vez no se pisan la sesión.
             usuario = Usuario.objects.select_for_update().get(pk=usuario.pk)
-            if email_confirmado.quitar_contrasena_sin_confirmar(usuario):
+            # Con las cuentas del panel no (mismo criterio que talleres): las crea la
+            # escuela, no alguien que se registró solo, y sin contraseña quedarían
+            # afuera de Django Admin, que no ofrece "entrar con Google".
+            if not email_confirmado.tiene_acceso_al_panel(usuario) and email_confirmado.quitar_contrasena_sin_confirmar(
+                usuario
+            ):
                 email_confirmado.avisar_contrasena_quitada(usuario)
             email_confirmado.confirmar(usuario)
     return usuario, cuenta_nueva

@@ -42,12 +42,18 @@ def crear_solicitud(escuela, datos, alumna=None, ahora=None):
     pasarle el precio y la forma de pago) y a la persona (constancia).
 
     Tope global por día, como las interesadas: más pedidos que los que la
-    escuela recibe en meses suenan a abuso; se dejan de guardar y se registra."""
+    escuela recibe en meses suenan a abuso; se dejan de guardar, se avisa por la
+    alerta de errores y a la persona se le dice que no se registró (si no, un
+    abuso haría perder pedidos reales sin que nadie se entere)."""
     ahora = ahora or timezone.now()
     desde = ahora - timedelta(days=1)
     if Solicitud.objects.filter(escuela=escuela, created_at__gte=desde).count() >= SOLICITUDES_POR_DIA:
-        logger.warning("Tope diario de solicitudes de talleres alcanzado; no se guarda el pedido.")
-        return None
+        logger.error("Tope diario de solicitudes de talleres alcanzado (posible abuso); no se guarda el pedido.")
+        raise ErrorDeNegocio(
+            f"No pudimos registrar tu pedido en este momento. Escribinos a {escuela.email_contacto} y te respondemos.",
+            code="solicitudes_tope_diario",
+            status_code=503,
+        )
     with transaction.atomic():
         solicitud = Solicitud.objects.create(
             escuela=escuela, alumna=alumna if alumna and alumna.is_authenticated else None, **datos
