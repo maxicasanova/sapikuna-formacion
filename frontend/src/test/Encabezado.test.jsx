@@ -102,6 +102,23 @@ describe("Encabezado", () => {
     expect(sitio.getByText("Superusuario")).toBeInTheDocument();
   });
 
+  it("test_should_name_the_current_section_and_toggle_the_admin_menu_when_the_mobile_button_is_pressed", () => {
+    sesion.usuario = { email: "admin@example.com", first_name: "Marisa", is_superuser: true, permisos: TODOS };
+    renderizar("/panel/campus");
+
+    const boton = barraAdmin().getByRole("button", { name: /Administración: Clases y material/ });
+    const lista = document.getElementById(boton.getAttribute("aria-controls"));
+    expect(boton).toHaveAttribute("aria-expanded", "false");
+    expect(lista).toHaveClass("hidden", "sm:flex"); // en pantallas grandes, siempre a la vista
+
+    fireEvent.click(boton);
+    expect(boton).toHaveAttribute("aria-expanded", "true");
+    expect(lista).not.toHaveClass("hidden");
+
+    fireEvent.click(barraAdmin().getByRole("link", { name: "Configuración" }));
+    expect(barraAdmin().getByRole("button", { name: /Administración: Configuración/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("test_should_show_only_the_permitted_sections_when_a_team_member_has_one_permission", () => {
     sesion.usuario = {
       email: "profe@example.com", first_name: "Profe", is_staff: false, is_superuser: false,

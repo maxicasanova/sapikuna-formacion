@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { archivosApi, LIMITE_FOTO } from "../../api/archivos";
 import { mensajeDeError } from "../../utils/formato";
+import { CLASES_ACCION } from "../../styles/layout";
 import { CLASES_INPUT } from "../Campo";
 
 /** Foto de la página: se sube desde la compu (queda en la plataforma, no en
@@ -44,7 +45,7 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
           <div className="w-28 h-20 rounded-lg bg-arena flex items-center justify-center text-xs text-tinta-suave">Sin foto</div>
         )}
         <input ref={entrada} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={alElegir} aria-label={`Archivo de ${etiqueta}`} />
-        <button type="button" onClick={() => entrada.current?.click()} disabled={subiendo} className="px-3 min-h-[40px] rounded-lg border border-arena-linea text-sm font-medium">
+        <button type="button" onClick={() => entrada.current?.click()} disabled={subiendo} className="px-3 min-h-11 sm:min-h-[40px] rounded-lg border border-arena-linea text-sm font-medium">
           {subiendo ? "Subiendo…" : valor ? "Cambiar foto" : "Subir foto"}
         </button>
         {valor && (
@@ -54,12 +55,12 @@ export default function CampoFoto({ etiqueta, valor, onChange, error }) {
               onChange("");
               setLink("");
             }}
-            className="text-sm text-red-700 underline"
+            className={`${CLASES_ACCION} text-sm text-red-700 underline`}
           >
             Quitar
           </button>
         )}
-        <button type="button" onClick={() => setVerLink(!verLink)} className="text-sm underline text-tinta-suave">
+        <button type="button" onClick={() => setVerLink(!verLink)} className={`${CLASES_ACCION} text-sm underline text-tinta-suave`}>
           {verLink ? "Ocultar link" : "Usar un link"}
         </button>
       </div>

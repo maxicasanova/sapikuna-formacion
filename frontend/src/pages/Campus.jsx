@@ -6,7 +6,7 @@ import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import Seccion from "../components/configuracion/Seccion";
 import { CLASES_INPUT } from "../components/Campo";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_ACCION, PAGE_CONTAINER } from "../styles/layout";
 import { diaYHora, mensajeDeError } from "../utils/formato";
 
 /** Gestión de "Mi formación" (permiso puede_gestionar_campus): clases, módulos y material. */
@@ -98,7 +98,7 @@ export default function Campus() {
           titulo="Calendario de clases"
           descripcion="Si cambiás el día o la hora de una clase, o la suspendés, les avisamos por email a las inscriptas."
           acciones={
-            <button type="button" onClick={() => setEditando({ nueva: true })} disabled={!edicion} className="px-4 min-h-[40px] rounded-lg border border-arena-linea font-medium">
+            <button type="button" onClick={() => setEditando({ nueva: true })} disabled={!edicion} className="px-4 min-h-11 sm:min-h-[40px] rounded-lg border border-arena-linea font-medium">
               + Nueva clase
             </button>
           }
@@ -118,7 +118,7 @@ export default function Campus() {
                   <div className="flex items-center gap-3 text-sm">
                     {c.cancelada && <span className="text-red-700">Suspendida</span>}
                     {c.link_grabacion && <span className="text-tinta-suave">Con grabación</span>}
-                    <button type="button" onClick={() => setEditando({ clase: c })} className="text-cochinilla underline">Editar</button>
+                    <button type="button" onClick={() => setEditando({ clase: c })} className={`${CLASES_ACCION} text-cochinilla underline`}>Editar</button>
                   </div>
                 </li>
               ))}

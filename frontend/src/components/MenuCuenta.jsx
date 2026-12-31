@@ -66,11 +66,13 @@ export default function MenuCuenta({ usuario, onSalir }) {
         >
           {nombre.charAt(0)}
         </span>
-        <span className="max-w-[10rem] truncate">{nombre}</span>
+        <span className="max-w-[4rem] truncate sm:max-w-[10rem]">{nombre}</span>
         {etiqueta && (
-          <Badge color={etiqueta.color} size="sm">
-            {etiqueta.texto}
-          </Badge>
+          <span className="hidden sm:inline-flex">
+            <Badge color={etiqueta.color} size="sm">
+              {etiqueta.texto}
+            </Badge>
+          </span>
         )}
         <span aria-hidden="true" className="text-tinta-suave text-xs">
           ▾

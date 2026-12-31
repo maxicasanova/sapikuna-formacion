@@ -112,7 +112,7 @@ export default function EditarEscuela() {
 
         {c && (
           <form onSubmit={enviar} className="flex flex-col gap-6">
-            <Seccion titulo="Portada">
+            <Seccion plegable titulo="Portada">
               <CampoTexto max={150} etiqueta="Título" valor={c.titulo} onChange={(v) => cambiar(["titulo"], v)} error={errorDe(errores, "titulo")} />
               <CampoTexto max={500} etiqueta="Bajada" area valor={c.bajada} onChange={(v) => cambiar(["bajada"], v)} error={errorDe(errores, "bajada")} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -121,7 +121,7 @@ export default function EditarEscuela() {
               </div>
             </Seccion>
 
-            <Seccion titulo="Historia">
+            <Seccion plegable titulo="Historia">
               <CampoTexto max={150} etiqueta="Título" valor={c.historia.titulo} onChange={(v) => cambiar(["historia", "titulo"], v)} placeholder="Nuestra historia" />
               <CampoParrafos
                 key={`historia-${version}`}
@@ -131,7 +131,7 @@ export default function EditarEscuela() {
               />
             </Seccion>
 
-            <Seccion titulo="Objetivos">
+            <Seccion plegable titulo="Objetivos">
               <CampoTexto max={150} etiqueta="Título" valor={c.objetivos.titulo} onChange={(v) => cambiar(["objetivos", "titulo"], v)} />
               <ListaEditable
                 etiqueta="Objetivo"
@@ -145,7 +145,7 @@ export default function EditarEscuela() {
               />
             </Seccion>
 
-            <Seccion titulo="Líneas de acción">
+            <Seccion plegable titulo="Líneas de acción">
               <CampoTexto max={150} etiqueta="Título" valor={c.lineas.titulo} onChange={(v) => cambiar(["lineas", "titulo"], v)} />
               <CampoTexto max={1000} etiqueta="Introducción" area valor={c.lineas.intro} onChange={(v) => cambiar(["lineas", "intro"], v)} />
               <ListaEditable
@@ -158,7 +158,7 @@ export default function EditarEscuela() {
               />
             </Seccion>
 
-            <Seccion titulo="Recorrido" descripcion="Muestras, proyectos y reconocimientos, del más viejo al más nuevo.">
+            <Seccion plegable titulo="Recorrido" descripcion="Muestras, proyectos y reconocimientos, del más viejo al más nuevo.">
               <CampoTexto max={150} etiqueta="Título" valor={c.trayectoria.titulo} onChange={(v) => cambiar(["trayectoria", "titulo"], v)} placeholder="Recorrido" />
               <ListaEditable
                 etiqueta="Hito"
@@ -179,7 +179,7 @@ export default function EditarEscuela() {
               />
             </Seccion>
 
-            <Seccion titulo="Galería" descripcion="Hasta 24 fotos y 12 videos de YouTube (públicos o “no listados”).">
+            <Seccion plegable titulo="Galería" descripcion="Hasta 24 fotos y 12 videos de YouTube (públicos o “no listados”).">
               <CampoTexto max={150} etiqueta="Título" valor={c.galeria.titulo} onChange={(v) => cambiar(["galeria", "titulo"], v)} placeholder="Galería" />
               <ListaEditable
                 etiqueta="Foto"
