@@ -18,7 +18,24 @@ if [ -z "$tag" ]; then
   exit 1
 fi
 
+# Solo nombres de versión: v0.1.0, v1.2.3 (con un sufijo opcional, ej. v0.1.0-2).
+# Así no entra una expresión de git como "v1.0.0~1" (otro commit que no es el tag).
+case "$tag" in
+  v[0-9]*.[0-9]*.[0-9]*) ;;
+  *) echo "[deploy] ERROR: $tag no es un nombre de versión (vX.Y.Z)." >&2; exit 1 ;;
+esac
+case "$tag" in
+  *[!0-9A-Za-z.-]*) echo "[deploy] ERROR: $tag tiene caracteres no válidos." >&2; exit 1 ;;
+esac
+
 cd "$(dirname "$0")/.."
+
+# docker compose lo toma solo: en el servidor montaría el código y correría los
+# servidores de desarrollo. Ver README.md.
+if [ -e docker-compose.override.yml ]; then
+  echo "[deploy] ERROR: existe docker-compose.override.yml (es solo para desarrollo). Sacarlo del servidor." >&2
+  exit 1
+fi
 
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "[deploy] ERROR: hay cambios sin commitear en el servidor. Producción solo corre código de main." >&2
@@ -27,7 +44,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 fi
 
 git fetch --quiet --tags origin main
-if ! git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then
+if ! git show-ref --quiet --verify "refs/tags/$tag"; then
   echo "[deploy] ERROR: no existe el tag $tag." >&2
   exit 1
 fi
@@ -37,7 +54,7 @@ if ! git merge-base --is-ancestor "refs/tags/$tag" origin/main; then
 fi
 
 echo "[deploy] Backup de la base antes de desplegar…"
-if ! docker compose run --rm -e BACKUP_UNA_VEZ=1 backup; then
+if ! docker compose run --rm -e BACKUP_UNA_VEZ=1 backup sh /usr/local/bin/backup.sh; then
   echo "[deploy] ERROR: el backup falló; no se despliega." >&2
   exit 1
 fi
@@ -46,6 +63,9 @@ anterior="$(git describe --tags --always)"
 git -c advice.detachedHead=false checkout --quiet "refs/tags/$tag"
 echo "[deploy] $anterior → $tag"
 
-docker compose up -d --build
+if ! docker compose up -d --build --remove-orphans; then
+  echo "[deploy] ERROR: falló el build o el arranque con $tag. Para volver: infra/deploy.sh $anterior" >&2
+  exit 1
+fi
 echo "[deploy] Listo. Revisar que las migraciones quedaron aplicadas:"
 echo "         docker compose logs --tail=50 backend"

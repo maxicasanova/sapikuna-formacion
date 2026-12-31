@@ -35,9 +35,16 @@ Nunca un cambio a mano en el servidor: el próximo deploy lo borraría y nadie s
 
 ## Volver atrás
 
-`infra/deploy.sh <tag anterior>`. Si la versión que se saca tenía una migración nueva,
-el código viejo puede no andar con la base nueva: restaurar el backup que hizo el deploy
-(ver `docs/backups.md`) antes de volver, o arreglar hacia adelante.
+Sin migraciones nuevas en la versión que se saca: `infra/deploy.sh <tag anterior>`.
+
+Si la versión que se saca tenía una migración nueva, el código viejo puede no andar con la
+base nueva. En ese orden (no usar el paso 4 de "Restaurar de verdad" de `docs/backups.md`:
+levantaría el código nuevo y volvería a aplicar las migraciones):
+1. `docker compose stop backend worker beat`.
+2. Restaurar el backup que hizo el deploy (paso 3 de "Restaurar de verdad" en `docs/backups.md`).
+3. `infra/deploy.sh <tag anterior>`.
+
+O arreglar hacia adelante con una versión nueva.
 
 ## Qué no va en el repo
 
