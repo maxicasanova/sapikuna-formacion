@@ -86,6 +86,22 @@ describe("Interesadas", () => {
     expect(interesadasApi.avisar).toHaveBeenCalledWith(5);
   });
 
+  it("test_should_go_back_to_the_main_list_when_the_last_person_of_a_residency_is_removed", async () => {
+    const user = userEvent.setup();
+    auth.valor = { usuario: usuario({ puede_ver_inscripciones: true, puede_gestionar_inscripciones: true }), cargando: false, logout: vi.fn() };
+    const dora = { id: 4, nombre: "Dora", email: "dora@example.com", residencia: 5, residencia_nombre: "Residencia en Tafí", created_at: "2027-02-02T15:00:00Z", avisada_en: null };
+    interesadasApi.listar.mockResolvedValueOnce({ data: [...LISTA, dora] });
+    interesadasApi.borrar.mockResolvedValue({});
+    renderizar();
+
+    await user.selectOptions(await screen.findByLabelText("Lista"), "Residencia en Tafí");
+    await user.click(screen.getByRole("button", { name: "Dar de baja a Dora" }));
+
+    expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
+    expect(interesadasApi.estadoAviso).toHaveBeenLastCalledWith(null);
+    expect(await screen.findByRole("button", { name: "Avisar a las 2 pendientes" })).toBeInTheDocument();
+  });
+
   it("test_should_show_why_it_could_not_notify", async () => {
     const user = userEvent.setup();
     auth.valor = { usuario: usuario({ puede_ver_inscripciones: true, puede_gestionar_inscripciones: true }), cargando: false, logout: vi.fn() };

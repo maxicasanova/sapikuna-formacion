@@ -48,6 +48,7 @@ describe("Residencias", () => {
 
     expect(await screen.findByText("Fecha a confirmar · Tafí del Valle")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Me interesa: Residencia en Tafí" }));
+    expect(screen.getByLabelText("Nombre")).toHaveFocus();
     await user.type(screen.getByLabelText("Nombre"), "Ana");
     await user.type(screen.getByLabelText("Email"), "ana@example.com");
     await user.click(screen.getByRole("checkbox"));
@@ -117,6 +118,7 @@ describe("Residencias", () => {
     await user.click(within(nueva).getByRole("button", { name: "Crear residencia" }));
     expect(residenciasApi.crear).toHaveBeenCalledWith({ nombre: "Especialización", fecha: "", lugar: "", descripcion: "", visible: false });
     expect(await screen.findByRole("form", { name: "Especialización" })).toBeInTheDocument();
+    expect(publicoApi.portada).toHaveBeenCalledTimes(2); // el menú se actualiza sin recargar
 
     const tafi = screen.getByRole("form", { name: "Residencia en Tafí" });
     await user.click(within(tafi).getByRole("button", { name: "Borrar" }));

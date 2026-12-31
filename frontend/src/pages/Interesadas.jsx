@@ -21,7 +21,10 @@ export default function Interesadas() {
   const [enviando, setEnviando] = useState(false);
   // { puede_avisar, motivo }: null mientras carga o si falló (el 409 del aviso sigue de resguardo).
   const [estadoAviso, setEstadoAviso] = useState(null);
-  const [residencia, setResidencia] = useState(null); // null: la lista de la formación
+  const [elegida, setElegida] = useState(null);
+  const residencias = [...new Map(lista.filter((i) => i.residencia).map((i) => [i.residencia, i.residencia_nombre]))];
+  // null: la lista de la formación. También si la elegida se quedó sin nadie (se dio de baja a la última).
+  const residencia = residencias.some(([id]) => id === elegida) ? elegida : null;
   const puedeGestionar = Boolean(permisos.puede_gestionar_inscripciones);
 
   const cargar = useCallback(async () => {
@@ -54,12 +57,11 @@ export default function Interesadas() {
     cargar();
   }, [cargar]);
 
-  const residencias = [...new Map(lista.filter((i) => i.residencia).map((i) => [i.residencia, i.residencia_nombre]))];
   const visibles = lista.filter((i) => (i.residencia ?? null) === residencia);
   const pendientes = visibles.filter((i) => !i.avisada_en);
 
   function elegirLista(e) {
-    setResidencia(Number(e.target.value) || null);
+    setElegida(Number(e.target.value) || null);
     setConfirmando(false);
     setAviso(null);
     setError(null);
@@ -153,7 +155,7 @@ export default function Interesadas() {
           <div className="rounded-xl border border-arena-borde bg-white p-4 flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Confirmar aviso">
             <span className="text-sm">
               {residencia
-                ? "Les mandamos un solo email con la fecha, el lugar y la descripción de la residencia. Revisá antes que estén como querés."
+                ? "Les mandamos un solo email con la fecha, el lugar y la descripción de la residencia. Es el único aviso que reciben: si la fecha todavía no está definida, conviene esperar."
                 : "Les mandamos un email con el link para inscribirse en la cohorte de la página principal. La inscripción tiene que estar abierta."}
             </span>
             <button type="button" onClick={avisar} disabled={enviando} className="px-4 min-h-[40px] rounded-lg bg-cochinilla text-white font-semibold">

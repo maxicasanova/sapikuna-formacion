@@ -14,6 +14,16 @@ import { PAGE_CONTAINER } from "../styles/layout";
 import { errorDe, listarErrores } from "../utils/erroresPagina";
 import { mensajeDeError } from "../utils/formato";
 
+/** Saca los renglones de la galería que quedaron sin completar, así un error se marca en el renglón que se ve. */
+const sinVacios = (contenido) => ({
+  ...contenido,
+  galeria: {
+    ...contenido.galeria,
+    fotos: contenido.galeria.fotos.filter((f) => f.foto.trim()),
+    videos: (contenido.galeria.videos ?? []).filter((v) => v.link.trim()),
+  },
+});
+
 const NOMBRES = {
   titulo: "Título", bajada: "Bajada", foto_portada: "Foto principal", foto_portada_alt: "Descripción de la foto",
   historia: "Historia", parrafos: "párrafos", objetivos: "Objetivos", items: "elementos", lineas: "Líneas de acción",
@@ -60,8 +70,10 @@ export default function EditarEscuela() {
     setEnviando(true);
     setErrores({});
     setError(null);
+    const aGuardar = sinVacios(contenido);
+    setContenido(aGuardar);
     try {
-      const { data } = await paginaEscuelaApi.guardar(contenido);
+      const { data } = await paginaEscuelaApi.guardar(aGuardar);
       setContenido(data.contenido);
       setVersion((v) => v + 1);
       setGuardado(true);

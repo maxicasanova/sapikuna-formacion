@@ -17,7 +17,7 @@ function Residencia({ residencia }) {
       </p>
       {residencia.descripcion && <p className="m-0 text-tinta-media leading-relaxed whitespace-pre-line">{residencia.descripcion}</p>}
       {abierto ? (
-        <FormularioInteresada titulo={`Me interesa: ${residencia.nombre}`} residencia={residencia} />
+        <FormularioInteresada titulo={`Me interesa: ${residencia.nombre}`} residencia={residencia} enfocar />
       ) : (
         <button type="button" onClick={() => setAbierto(true)} aria-label={`Me interesa: ${residencia.nombre}`} className={`${CLASES_BOTON_PRINCIPAL} self-start`}>
           Me interesa

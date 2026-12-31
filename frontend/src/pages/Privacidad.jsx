@@ -45,7 +45,7 @@ export default function Privacidad() {
 
       <h2>Cookies</h2>
       <p>
-        Usamos solo las cookies necesarias para que inicies sesión y para proteger los formularios. No usamos cookies de publicidad ni de seguimiento.
+        Usamos solo las cookies necesarias para que inicies sesión y para proteger los formularios. No usamos cookies de publicidad ni de seguimiento. Algunas páginas muestran videos de YouTube en su modo de privacidad mejorada; al cargarlos o reproducirlos, YouTube (Google) puede recibir datos técnicos como tu dirección IP.
       </p>
 
       <h2>Cuánto tiempo los guardamos</h2>

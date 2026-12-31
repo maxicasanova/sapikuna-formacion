@@ -35,6 +35,7 @@ export default function FormularioInteresada({
   sinBorde = false,
   escuela = "la escuela",
   residencia = null,
+  enfocar = false,
 }) {
   const textos = textosPara(motivo, escuela, residencia);
   const [datos, setDatos] = useState({ nombre: "", email: "", acepta: false, sitio_web: "" });
@@ -74,7 +75,7 @@ export default function FormularioInteresada({
       <strong>{titulo}</strong>
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo etiqueta="Nombre" error={estado.errores.nombre}>
-          <input className={CLASES_INPUT} value={datos.nombre} maxLength={150} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} required />
+          <input className={CLASES_INPUT} value={datos.nombre} autoFocus={enfocar} maxLength={150} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} required />
         </Campo>
         <Campo etiqueta="Email" error={estado.errores.email}>
           <input type="email" className={CLASES_INPUT} value={datos.email} onChange={(e) => setDatos({ ...datos, email: e.target.value })} required />

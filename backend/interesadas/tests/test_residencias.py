@@ -1,9 +1,13 @@
 """Residencias y especializaciones (docs/specs/residencias-videos-instagram.md)."""
 
+import threading
+
 import pytest
 from django.core import mail
+from django.db import connection
 
 from escuelas.tests.factories import EscuelaFactory
+from interesadas import services
 from interesadas.models import Interesada, Residencia
 from interesadas.tests.test_interesadas import _anotar, _cliente, _destacada, _limpiar_limites  # noqa: F401
 
@@ -172,3 +176,27 @@ def test_should_reject_an_instagram_value_that_is_not_a_profile(valor):
     EscuelaFactory()
     respuesta = _cliente("puede_gestionar_oferta").patch("/api/v1/escuela/datos/", {"instagram_formacion": valor}, format="json")
     assert respuesta.status_code == 400 and "instagram_formacion" in respuesta.json()["errors"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_keep_a_single_signup_when_the_same_person_submits_twice_at_once():
+    escuela = EscuelaFactory()
+    residencia = _residencia(escuela)
+    salida, errores = threading.Barrier(4), []
+
+    def anotarse():
+        try:
+            salida.wait(timeout=10)
+            services.anotar(escuela, "Ana", "ana@example.com", residencia=residencia)
+        except Exception as error:
+            errores.append(error)
+        finally:
+            connection.close()
+
+    hilos = [threading.Thread(target=anotarse) for _ in range(4)]
+    for hilo in hilos:
+        hilo.start()
+    for hilo in hilos:
+        hilo.join()
+    assert errores == []
+    assert Interesada.objects.filter(residencia=residencia).count() == 1

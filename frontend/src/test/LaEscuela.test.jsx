@@ -80,7 +80,9 @@ describe("La escuela", () => {
     renderizar("/panel/escuela");
 
     await user.click(await screen.findByRole("button", { name: "+ Agregar video" }));
-    await user.type(screen.getByLabelText("Link de YouTube 1"), "https://vimeo.com/1");
+    await user.click(screen.getByRole("button", { name: "+ Agregar video" }));
+    // El primer renglón queda vacío: no se manda, y el error se ve en el que sigue.
+    await user.type(screen.getByLabelText("Link de YouTube 2"), "https://vimeo.com/1");
     await user.click(screen.getByRole("button", { name: "Guardar la página" }));
 
     expect(paginaEscuelaApi.guardar.mock.calls[0][0].galeria.videos).toEqual([{ link: "https://vimeo.com/1", titulo: "" }]);

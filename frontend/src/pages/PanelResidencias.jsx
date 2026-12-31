@@ -6,12 +6,14 @@ import Seccion from "../components/configuracion/Seccion";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
+import { useRefrescarSitio } from "../context/SitioContext";
 import { PAGE_CONTAINER } from "../styles/layout";
 import { mensajeDeError } from "../utils/formato";
 
 /** Residencias y especializaciones (permiso puede_gestionar_oferta). */
 export default function PanelResidencias() {
   const { usuario } = useAuth();
+  const refrescarSitio = useRefrescarSitio();
   const [lista, setLista] = useState(null);
   const [error, setError] = useState(null);
   const [creando, setCreando] = useState(false);
@@ -52,6 +54,7 @@ export default function PanelResidencias() {
               onGuardada={(nueva) => {
                 setLista((actual) => [...actual, nueva]);
                 setCreando(false);
+                refrescarSitio();
               }}
             />
             <button type="button" onClick={() => setCreando(false)} className="self-start min-h-[44px] underline text-sm">Cancelar</button>
@@ -62,8 +65,14 @@ export default function PanelResidencias() {
           <Seccion key={r.id} titulo={r.nombre} descripcion={r.visible ? "Se ve en la página." : "Oculta: no se ve en la página."}>
             <FormResidencia
               residencia={r}
-              onGuardada={(g) => setLista((actual) => actual.map((x) => (x.id === g.id ? g : x)))}
-              onBorrada={(id) => setLista((actual) => actual.filter((x) => x.id !== id))}
+              onGuardada={(g) => {
+                setLista((actual) => actual.map((x) => (x.id === g.id ? g : x)));
+                refrescarSitio();
+              }}
+              onBorrada={(id) => {
+                setLista((actual) => actual.filter((x) => x.id !== id));
+                refrescarSitio();
+              }}
             />
           </Seccion>
         ))}

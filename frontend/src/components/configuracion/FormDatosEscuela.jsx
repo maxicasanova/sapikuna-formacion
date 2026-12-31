@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { escuelaApi } from "../../api/interesadas";
+import { useRefrescarSitio } from "../../context/SitioContext";
 import { useGuardar } from "../../hooks/useGuardar";
 import { mensajeDeError } from "../../utils/formato";
 import Campo, { CLASES_INPUT } from "../Campo";
@@ -13,6 +14,7 @@ const elegir = (data) => Object.fromEntries(CAMPOS.map((c) => [c, data[c] ?? ""]
 export default function FormDatosEscuela() {
   const [datos, setDatos] = useState(null);
   const [errorCarga, setErrorCarga] = useState(null);
+  const refrescarSitio = useRefrescarSitio();
   const { enviando, errores, error, guardado, guardar } = useGuardar();
 
   useEffect(() => {
@@ -25,7 +27,10 @@ export default function FormDatosEscuela() {
   async function enviar(e) {
     e.preventDefault();
     const respuesta = await guardar(() => escuelaApi.actualizarDatos(datos));
-    if (respuesta) setDatos(elegir(respuesta.data));
+    if (respuesta) {
+      setDatos(elegir(respuesta.data));
+      refrescarSitio();
+    }
   }
 
   return (
