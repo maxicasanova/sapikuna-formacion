@@ -1,0 +1,8 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+¡Buenas noticias! Se liberó un lugar en {{ curso.nombre }} ({{ edicion.nombre }}) y es para vos. Te lo reservamos hasta el {{ vence }}.
+
+Para confirmar tu inscripción, completá el pago acá:
+{{ url_pago }}
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

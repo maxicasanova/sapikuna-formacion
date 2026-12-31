@@ -1,0 +1,13 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Te escribimos para avisarte que tu inscripción a {{ curso.nombre }} ({{ edicion.nombre }}) fue dada de baja.
+
+{% if tenia_link_de_pago %}El link de pago que te mandamos ya no sirve para inscribirte: no hace falta que pagues.
+
+{% elif estaba_en_espera %}Ya no estás en la lista de espera de esta cohorte.
+
+{% elif estaba_confirmada %}Si hiciste pagos, la escuela se va a comunicar con vos para resolver lo que corresponda.
+
+{% endif %}Si creés que es un error, avisanos.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

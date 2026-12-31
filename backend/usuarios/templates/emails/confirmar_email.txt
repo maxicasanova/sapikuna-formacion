@@ -1,0 +1,10 @@
+{% autoescape off %}Hola:
+
+Se creó una cuenta en Sapikuna con este email ({{ email }}). Si fuiste vos, confirmalo acá:
+
+{{ link }}
+
+El link vence en {{ dias }} días y funciona con tu sesión iniciada.
+
+Si no creaste esta cuenta, ignorá este email y no toques el link.
+{% endautoescape %}

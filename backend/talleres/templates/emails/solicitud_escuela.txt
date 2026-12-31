@@ -1,0 +1,14 @@
+{% autoescape off %}Nuevo pedido de taller:
+
+Pidió: {{ solicitud.que_pidio }}
+Nombre: {{ solicitud.nombre }}
+Email: {{ solicitud.email }}
+País: {{ solicitud.pais }}{% if solicitud.ciudad %}
+Ciudad: {{ solicitud.ciudad }}{% endif %}{% if solicitud.mensaje %}
+
+Mensaje:
+{{ solicitud.mensaje }}{% endif %}
+
+Respondé este email para pasarle el precio y la forma de pago. Cuando pague, dale el acceso desde el panel:
+{{ url_panel }}
+{% endautoescape %}

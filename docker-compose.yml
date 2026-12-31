@@ -1,0 +1,178 @@
+name: sapikuna-formacion
+
+# Docker guarda los logs sin límite: con esto, como mucho 30 MB por servicio.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-plataforma_db}
+      POSTGRES_USER: ${POSTGRES_USER:-plataforma}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plataforma} -d ${POSTGRES_DB:-plataforma_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    # Es la cola de Celery (los mails pendientes): se guarda en disco para no
+    # perderla en un reinicio. Un corte brusco puede perder el último segundo.
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    image: sapikuna-backend:latest
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Fotos y material subidos desde el panel (docs/archivos.md).
+    volumes:
+      - media:/app/media
+    command: python manage.py runserver 0.0.0.0:8000
+
+  worker:
+    image: sapikuna-backend:latest
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+    depends_on:
+      backend:
+        condition: service_started
+    # Backups en solo lectura: la tarea diaria core.tasks.revisar_backups
+    # avisa por email si el último es viejo o si la copia a Drive falló.
+    volumes:
+      - backups:/backups:ro
+      # La limpieza diaria borra los archivos que ya no usa nada.
+      - media:/app/media
+    command: celery -A config worker -l info
+
+  beat:
+    image: sapikuna-backend:latest
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.dev}
+    depends_on:
+      backend:
+        condition: service_started
+    command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
+
+  # Backup diario de la base (infra/backup/backup.sh, docs/backups.md). Misma
+  # imagen que `db`, sin root (uid 70 = postgres). El volumen se monta en
+  # /var/lib/postgresql porque en la imagen ese directorio ya es del usuario
+  # postgres: Docker copia ese dueño al volumen nuevo y así no hace falta root.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    user: "70:70"
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-plataforma}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      PGDATABASE: ${POSTGRES_DB:-plataforma_db}
+      BACKUP_DIAS_RETENCION: ${BACKUP_DIAS_RETENCION:-14}
+    volumes:
+      - backups:/var/lib/postgresql
+      - ./infra/backup/backup.sh:/usr/local/bin/backup.sh:ro
+      - ./infra/backup/restaurar.sh:/usr/local/bin/restaurar.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "/usr/local/bin/backup.sh"]
+
+  # Copia de los backups a Google Drive cada 6 horas, cifrada (infra/backup/copia-drive.sh,
+  # docs/backups.md). Imagen oficial de rclone, versión fija y auditada
+  # (docs/dependencias-auditadas.md), sin root.
+  # Credenciales solo en .env.backup-drive (no lo ven backend ni worker).
+  # El env_file con `required: false` necesita Docker Compose 2.24 o más nuevo.
+  backup-drive:
+    image: rclone/rclone:1.76.0
+    restart: unless-stopped
+    logging: *logging
+    user: "70:70"
+    env_file:
+      - path: .env.backup-drive
+        required: false
+    environment:
+      HOME: /tmp
+      RCLONE_CONFIG: /tmp/rclone.conf
+    volumes:
+      # Escritura solo para dejar su estado en estado/drive.txt (lo lee el
+      # worker para avisar si falla); los backups los lee y nunca los toca.
+      - backups:/var/lib/postgresql
+      # Fotos y material subidos: también se copian (cifrados) a Drive.
+      # `nocopy`: si este servicio arranca antes que el backend, Docker llenaría
+      # el volumen vacío con el /media de la imagen de rclone (cdrom, floppy,
+      # usb, dueño root) y el backend ya no podría escribir ahí. Sin copiar, el
+      # volumen queda vacío y el backend o el worker le ponen su dueño (app).
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+      - ./infra/backup/copia-drive.sh:/usr/local/bin/copia-drive.sh:ro
+    tmpfs:
+      - /tmp
+    depends_on:
+      - backup
+    entrypoint: ["sh", "/usr/local/bin/copia-drive.sh"]
+
+  # Produccion: nginx sirve el build del frontend y proxea /api, /admin y
+  # /static al backend. El nginx del servidor (TLS) apunta a 127.0.0.1:8080.
+  # En desarrollo, docker-compose.override.yml cambia esto por el dev server
+  # de Vite (ver docker-compose.override.yml.example).
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  backups:
+  media:

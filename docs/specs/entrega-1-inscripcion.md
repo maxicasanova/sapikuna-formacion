@@ -1,5 +1,7 @@
 # Spec — Entrega 1: inscripción y pago de la Diplomatura
 
+> **Nombre (31/12/2026):** Marisa eligió no usar "diplomatura". El curso se llama **Formación Integral en Telar**, el menú dice "Formación" y la cohorte es `formacion-2027`. Donde esta spec dice "diplomatura", vale "formación".
+
 **Objetivo:** que una persona pueda entrar a la página de la diplomatura, crear su cuenta, completar sus datos, elegir un plan de pago y pagar con Mercado Pago, y que la escuela vea las inscriptas en un panel. Todo antes de abrir la difusión de la cohorte de abril de 2027.
 
 **Referencia visual:** canvas "Sapikuna: inscripción a la diplomatura" (4 pantallas: página de la diplomatura, inscripción, confirmación, panel de inscriptas).
@@ -28,7 +30,7 @@
 `escuela` (FK, PROTECT), `nombre`, `slug` (único por escuela), `bajada` (texto corto), `descripcion` (texto largo), `modalidad` (`virtual` | `hibrida` | `presencial`), `publicado` (bool), timestamps.
 
 ### `cursos.Edicion`
-`curso` (FK, PROTECT), `nombre` (ej. "Cohorte abril 2027"), `slug` (único global, usado en la URL pública), `fecha_inicio`, `fecha_fin`, `cupo` (PositiveInteger, **null = sin límite**), `inscripcion_abierta` (bool), `cierre_inscripcion` (datetime, null), `lugar_presencial` (texto, blank), `minutos_reserva_pago` (default 60: cuánto tiempo retiene un lugar una inscripción con pago pendiente).
+`curso` (FK, PROTECT), `nombre` (ej. "Cohorte abril 2027"), `slug` (único global, usado en la URL pública), `fecha_inicio`, `fecha_fin`, `cupo` (PositiveInteger, **null = sin límite**), `inscripcion_abierta` (bool), `cierre_inscripcion` (datetime, null), `lugar_presencial` (texto, blank), `minutos_reserva_pago` (default 60: cuánto tiempo retiene un lugar una inscripción con pago pendiente), `horas_reserva_lugar_ofrecido` (default 48: reserva de un lugar ofrecido a la lista de espera). Ambos con mínimo 1.
 
 Propiedad/servicio `lugares_ocupados(edicion)` = inscripciones `confirmada` + inscripciones `pendiente_pago` cuya reserva no venció.
 
@@ -62,7 +64,7 @@ Copiado de TuClub (singleton con `public_key`, `access_token`, `webhook_secret`,
    - El monto aprobado por Mercado Pago se compara con `Pago.monto`; si no coincide, no se confirma y se registra el error (log + email a la escuela).
 3. **Webhook rechazado:** `Pago` → `rechazado`; la inscripción sigue `pendiente_pago` hasta que venza la reserva. La alumna puede reintentar (genera una preferencia nueva sobre el mismo `Pago`).
 4. **Expiración** (tarea Celery cada 5 minutos): inscripciones `pendiente_pago` con `reserva_vence_en` pasada → `vencida`, y su pago pendiente → `vencido`. Libera el lugar.
-5. **Lista de espera:** la escuela, desde el panel, puede "ofrecer el lugar" a una inscripción en `lista_espera` si hay lugar: pasa a `pendiente_pago` con una reserva nueva, se crea el primer pago y se envía un email con el link para pagar.
+5. **Lista de espera:** la escuela, desde el panel, puede "ofrecer el lugar" a una inscripción en `lista_espera` si hay lugar: pasa a `pendiente_pago` con una reserva nueva de `horas_reserva_lugar_ofrecido` (48 h por defecto: la persona se entera por email), se crea el primer pago y se envía un email con el link para pagar. Se puede ofrecer aunque la inscripción esté cerrada (para cubrir bajas). Decisiones de la escuela del 12/12/2026.
 6. **Cancelar** (escuela): cualquier inscripción no `cancelada` → `cancelada`; sus pagos `pendiente` → `cancelado`. Los pagos aprobados no se tocan (las devoluciones se hacen por fuera en esta entrega).
 
 ## 4. API
@@ -103,12 +105,12 @@ Textos en español rioplatense, cortos, con el nombre de la escuela y su contact
 
 Seguir el canvas de diseño (colores, tipografías Bricolage Grotesque + Inter, componentes):
 
-- `/:slugEdicion` (ej. `/diplomatura-2027`): página pública de la diplomatura. El contenido largo (programa, dirección, avales) puede vivir en el código del frontend en esta entrega; los datos que cambian (fechas, planes, montos, `hay_lugar`) vienen de la API pública.
-- `/:slugEdicion/inscripcion`: registro o login (si no hay sesión) + datos + elección de plan + resumen + aceptar términos + "Pagar con Mercado Pago" (redirige a `checkout_url`). Si queda en lista de espera, mensaje claro en vez de redirigir.
+- `/`: página pública de la cohorte destacada (`EDICION_DESTACADA` en `frontend/src/config/sitio.js`, hoy `diplomatura-2027`). El contenido largo (programa, dirección, avales) puede vivir en el código del frontend en esta entrega; los datos que cambian (fechas, planes, montos, `hay_lugar`) vienen de la API pública.
+- `/inscripcion/:slugEdicion`: registro o login (si no hay sesión) + datos + elección de plan + resumen + aceptar términos + "Pagar con Mercado Pago" (redirige a `checkout_url`). Si queda en lista de espera, mensaje claro en vez de redirigir.
 - `/inscripciones/:id/resultado`: destino de las `back_urls`. Consulta `GET inscripciones/{id}/` cada 3 s por hasta 60 s: confirmada → pantalla de confirmación; rechazado → botón reintentar; sigue pendiente → "Estamos esperando la confirmación de Mercado Pago, te avisamos por email".
-- `/mi-cuenta`: mis inscripciones con estado y pagos.
-- `/escuela/inscriptas`: panel de la escuela (resumen + tabla + filtros por estado + búsqueda + exportar + acciones), gateado por permisos.
-- Páginas legales: política de privacidad, términos de la inscripción y **botón de arrepentimiento** (link visible en el footer de todas las páginas; formulario que envía un email a la escuela y uno de constancia a la persona).
+- `/mis-inscripciones`: mis inscripciones con estado y pagos. `/ingresar`: login (el `?siguiente=` solo acepta rutas internas).
+- `/panel`: panel de la escuela (resumen + tabla + filtros por estado + búsqueda + exportar + acciones), gateado por permisos.
+- **(Bloque 8, pendiente)** Páginas legales: política de privacidad, términos de la inscripción (con link desde el checkbox de aceptación) y **botón de arrepentimiento** (link visible en el footer de todas las páginas; formulario que envía un email a la escuela y uno de constancia a la persona).
 - Responsive: todo usable en el celular.
 
 ## 7. Seed
@@ -133,3 +135,14 @@ Nombrados `test_should_<resultado>_when_<condición>`:
 - API pública no expone cupo exacto ni datos personales.
 - CSV exportado se abre bien (BOM, `;`) y respeta los filtros.
 - Frontend: la pantalla de resultado nunca muestra "confirmada" sin que el backend lo diga.
+
+
+## Adelanto de la entrega 2: cuotas (bloque 10, diciembre 2026)
+
+Antes de abrir la inscripción se adelantó lo mínimo para cobrar las cuotas (la primera vence el 10/04/2027):
+
+- `POST /api/v1/pagos/{id}/pagar/`: link de Mercado Pago para una cuota propia de una inscripción confirmada (sin vencimiento del link; si el intento anterior fue rechazado, link nuevo). La cuota se confirma solo por webhook, como el resto. Cualquier cuota impaga se puede pagar en cualquier orden.
+- "Mis inscripciones" muestra cada cuota con botón "Pagar" y marca las vencidas.
+- Tarea diaria (10 h, hora de Argentina): aviso por email 5 días antes de cada vencimiento y otro al día siguiente si sigue impaga; cada aviso sale una sola vez. Constancia por email al acreditarse una cuota.
+- El resumen del panel muestra la cantidad de cuotas vencidas sin pagar.
+- Queda para la entrega 2: política ante cuotas impagas (definición de la escuela), intereses o recargos, y el campus.

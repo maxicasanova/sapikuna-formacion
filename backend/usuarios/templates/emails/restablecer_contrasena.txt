@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Pediste restablecer tu contraseña. Para elegir una nueva, entrá a este link:
+
+{{ link }}
+
+El link sirve una sola vez y vence en {{ horas }} horas.
+
+Si no lo pediste vos, ignorá este email: tu contraseña no cambia.
+{% endautoescape %}

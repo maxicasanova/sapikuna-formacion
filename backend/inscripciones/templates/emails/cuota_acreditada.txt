@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+Recibimos el pago de la cuota {{ pago.numero_cuota }} de {{ curso.nombre }} ({{ edicion.nombre }}).
+
+Monto: {{ monto }}{% if pago.mp_payment_id %}
+N.º de operación de Mercado Pago: {{ pago.mp_payment_id }}{% endif %}
+
+¡Gracias!
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

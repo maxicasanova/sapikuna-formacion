@@ -1,0 +1,8 @@
+# Las dependencias las instala `npm ci` dentro de la imagen: un node_modules
+# local (de otro sistema operativo) no debe pisarlas con `COPY . .`.
+node_modules
+dist
+coverage
+.env
+.env.*
+npm-debug.log*

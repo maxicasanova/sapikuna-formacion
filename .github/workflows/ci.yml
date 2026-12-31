@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: plataforma_db
+          POSTGRES_USER: plataforma
+          POSTGRES_PASSWORD: changeme
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Settings de tests (Celery sincrónico, emails en memoria). Esta variable pisa
+      # al pytest.ini, así que tiene que apuntar a test y no a dev.
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+      POSTGRES_DB: plataforma_db
+      POSTGRES_USER: plataforma
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: 5432
+      REDIS_URL: redis://localhost:6379/1
+      CELERY_BROKER_URL: redis://localhost:6379/0
+      CELERY_RESULT_BACKEND: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      - name: Instalar dependencias
+        working-directory: backend
+        run: pip install -r requirements/dev.txt -r requirements/prod.txt
+
+      - name: Auditoría de dependencias (CVE conocidos)
+        working-directory: backend
+        # Excepción puntual: CVE-2026-137940 de Pillow 13.0.0 (ImageMath, que no usamos; sin
+        # versión corregida). Sacarla al actualizar Pillow. Ver docs/dependencias-auditadas.md.
+        run: pip-audit -r requirements/base.txt -r requirements/prod.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
+      - name: Verificar que no falten migraciones
+        working-directory: backend
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Migrar una base vacía
+        working-directory: backend
+        run: python manage.py migrate --noinput
+
+      - name: Backup y restauración de punta a punta
+        # Igual que en producción: imagen postgres:16-alpine, uid 70 y un
+        # volumen con nombre montado en /var/lib/postgresql (prueba que el
+        # dueño del volumen alcanza para escribir sin root). Después restaura
+        # sobre una base CON datos (el camino de emergencia) y compara una
+        # tabla de la aplicación.
+        run: |
+          set -eu
+          PG="docker run --rm --network host -e PGHOST=localhost -e PGUSER=plataforma -e PGPASSWORD=changeme"
+          SCRIPTS="-v $PWD/infra/backup:/scripts:ro -v backups-ci:/var/lib/postgresql"
+          psql_ci() { $PG postgres:16-alpine psql -v ON_ERROR_STOP=1 -tA "$@"; }
+          psql_ci -d plataforma_db -c "insert into escuelas_escuela (nombre, slug, email_contacto, whatsapp, activa, created_at) values ('Escuela CI', 'escuela-ci', 'ci@ejemplo.com', '', true, now())"
+          $PG --user 70:70 -e PGDATABASE=plataforma_db -e BACKUP_UNA_VEZ=1 $SCRIPTS postgres:16-alpine sh /scripts/backup.sh
+          archivo="$($PG --user 70:70 $SCRIPTS postgres:16-alpine sh -c 'ls /var/lib/postgresql/dumps/plataforma_db-*.dump')"
+          # La base cambia después del backup: una fila y una tabla nuevas.
+          psql_ci -d plataforma_db -c "insert into escuelas_escuela (nombre, slug, email_contacto, whatsapp, activa, created_at) values ('Posterior', 'posterior', 'p@ejemplo.com', '', true, now())"
+          psql_ci -d plataforma_db -c "create table tabla_posterior (id int)"
+          # Sin REEMPLAZAR=1 se niega a pisar una base con datos.
+          if $PG --user 70:70 -e DESTINO=plataforma_db $SCRIPTS postgres:16-alpine sh /scripts/restaurar.sh "$archivo"; then
+            echo "restaurar.sh pisó una base con datos sin REEMPLAZAR=1"; exit 1
+          fi
+          $PG --user 70:70 -e DESTINO=plataforma_db -e REEMPLAZAR=1 $SCRIPTS postgres:16-alpine sh /scripts/restaurar.sh "$archivo"
+          escuelas="$(psql_ci -d plataforma_db -c "select string_agg(slug, ',' order by slug) from escuelas_escuela")"
+          posterior="$(psql_ci -d plataforma_db -c "select count(*) from information_schema.tables where table_name = 'tabla_posterior'")"
+          echo "escuelas=$escuelas tabla_posterior=$posterior"
+          test "$escuelas" = "escuela-ci" && test "$posterior" = "0"
+          # Copia "a Drive" con la imagen y el script reales, usando un remoto
+          # local en lugar de Google Drive (sin credenciales en el CI): prueba
+          # que se sube cifrado y que se descifra idéntico al original.
+          mkdir -p /tmp/drive && chmod 777 /tmp/drive
+          RCLONE="docker run --rm --user 70:70 -e HOME=/tmp -e RCLONE_CONFIG=/tmp/rclone.conf --tmpfs /tmp:uid=70,gid=70"
+          clave="$(docker run --rm rclone/rclone:1.76.0 obscure clave-de-prueba-ci)"
+          sal="$(docker run --rm rclone/rclone:1.76.0 obscure sal-de-prueba-ci)"
+          CONFIG="-e RCLONE_CONFIG_DRIVE_TYPE=local -e RCLONE_CONFIG_CIFRADO_TYPE=crypt -e RCLONE_CONFIG_CIFRADO_REMOTE=drive:/drive/sapikuna-backups -e RCLONE_CONFIG_CIFRADO_PASSWORD=$clave -e RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"
+          # Archivos subidos de prueba (fotos/material): también tienen que viajar cifrados.
+          mkdir -p /tmp/media-ci/foto/2027/04 && echo "foto de prueba" > /tmp/media-ci/foto/2027/04/prueba.jpg
+          chmod -R a+rX /tmp/media-ci
+          $RCLONE $CONFIG -e DRIVE_UNA_VEZ=1 -v backups-ci:/var/lib/postgresql:ro -v /tmp/drive:/drive \
+            -v /tmp/media-ci:/media:ro -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh
+          echo "en el Drive simulado:"; ls -R /tmp/drive
+          if ls -R /tmp/drive | grep -q "\.dump\|prueba\.jpg"; then echo "los nombres no están cifrados"; exit 1; fi
+          mkdir -p /tmp/media-descifrada && chmod 777 /tmp/media-descifrada
+          $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/media-descifrada:/salida rclone/rclone:1.76.0 copy cifrado:archivos /salida
+          cmp /tmp/media-ci/foto/2027/04/prueba.jpg /tmp/media-descifrada/foto/2027/04/prueba.jpg || { echo "archivos subidos: no coinciden"; exit 1; }
+          echo "archivos subidos: descifrados idénticos"
+          nombre="$(basename "$archivo")"
+          mkdir -p /tmp/descifrado && chmod 777 /tmp/descifrado
+          $RCLONE $CONFIG -v /tmp/drive:/drive -v /tmp/descifrado:/salida rclone/rclone:1.76.0 copy "cifrado:$nombre" /salida
+          $PG --user 70:70 $SCRIPTS -v /tmp/descifrado:/salida:ro postgres:16-alpine \
+            sh -c "cmp /var/lib/postgresql/dumps/$nombre /salida/$nombre && echo 'descifrado idéntico al original'"
+          # Si rclone falla, el script tiene que fallar (nunca decir OK).
+          FALLA="-e RCLONE_CONFIG_DRIVE_TYPE=local -e RCLONE_CONFIG_CIFRADO_TYPE=crypt -e RCLONE_CONFIG_CIFRADO_REMOTE=drive:/sys/no-escribible -e RCLONE_CONFIG_CIFRADO_PASSWORD=$clave -e RCLONE_CONFIG_CIFRADO_PASSWORD2=$sal"
+          if $RCLONE $FALLA -e DRIVE_UNA_VEZ=1 -v backups-ci:/var/lib/postgresql:ro \
+              -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh; then
+            echo "copia-drive.sh dijo OK aunque rclone falló"; exit 1
+          fi
+          # Sin configuración, el servicio no copia nada y lo dice.
+          $RCLONE -e DRIVE_UNA_VEZ=1 -v "$PWD/infra/backup:/scripts:ro" --entrypoint sh rclone/rclone:1.76.0 /scripts/copia-drive.sh \
+            && { echo "sin configuración no debería salir OK"; exit 1; } || true
+          docker volume rm backups-ci
+
+      - name: Correr tests
+        working-directory: backend
+        run: pytest
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: frontend
+        run: npm ci
+
+      - name: Correr tests
+        working-directory: frontend
+        run: npm run test
+
+      - name: Build de producción
+        working-directory: frontend
+        run: npm run build

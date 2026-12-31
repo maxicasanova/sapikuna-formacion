@@ -1,0 +1,12 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+La cuota {{ pago.numero_cuota }} de {{ curso.nombre }} ({{ edicion.nombre }}) venció el {{ vence }} y todavía no la vemos acreditada.
+
+Monto: {{ monto }}
+
+Podés pagarla con Mercado Pago desde tus inscripciones:
+{{ url_pagar }}
+
+Si ya la pagaste, puede tardar un poco en acreditarse: no hace falta que hagas nada. Si tenés algún inconveniente, escribinos y lo vemos.
+
+{% include "emails/_firma.txt" %}{% endautoescape %}
