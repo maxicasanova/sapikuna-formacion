@@ -139,7 +139,7 @@ def test_should_return_404_for_an_inactive_school(api_client):
 
 
 @pytest.mark.django_db
-def test_should_seed_the_diploma_page_and_feature_its_cohort(api_client):
+def test_should_seed_the_formacion_page_and_feature_its_cohort(api_client):
     call_command("seed_sapikuna")
     portada = api_client.get("/api/v1/publico/escuelas/sapikuna/portada/").json()
     assert portada["edicion_destacada"] == "formacion-2027"
