@@ -91,3 +91,9 @@ Claude puede mergear un PR a `dev` **solo si se cumplen las tres condiciones**, 
 - Cambios en `config/settings/prod.py` o en la configuración de producción.
 - Cualquier cosa con credenciales reales.
 - **Todo merge a `main`**: es deploy y lo decide siempre el humano. `main` + tags para lo que va a producción.
+
+## Producción
+- **El servidor corre siempre un tag de `main`**, sea o no la versión estable: nunca `dev`, una rama de tarea ni cambios a mano en el servidor. Si se despliega algo, primero pasa a `main` (lo mergea el humano) y se taguea.
+- Tags `v0.x.y` hasta que el humano declare la versión estable (`v1.0.0`).
+- Deploy solo con `infra/deploy.sh <tag>`: se niega si el tag no está en `main` o si hay cambios sin commitear, y hace backup antes. Detalle en `docs/produccion.md`.
+- Si Claude detecta que el servidor corre algo que no es un tag de `main`, lo avisa como hallazgo bloqueante.
