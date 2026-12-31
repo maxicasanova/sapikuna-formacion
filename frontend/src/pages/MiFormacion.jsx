@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { campusApi } from "../api/campus";
+import ActividadesAlumna from "../components/actividades/ActividadesAlumna";
 import ProgramaSemanal from "../components/campus/ProgramaSemanal";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
@@ -89,6 +90,8 @@ export default function MiFormacion() {
                 <p className="text-sm text-tinta-suave mb-0">Todavía no hay clases programadas. Te avisamos por email cuando haya cambios.</p>
               )}
             </section>
+
+            <ActividadesAlumna edicionId={edicionId} />
 
             <ProgramaSemanal modulos={datos.modulos} />
 

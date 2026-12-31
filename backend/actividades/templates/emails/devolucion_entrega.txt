@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ nombre }}:
+
+{% if aprobada %}Tu entrega de «{{ actividad.titulo }}» está aprobada.{% else %}Miramos tu entrega de «{{ actividad.titulo }}» y hay algo para rehacer.{% endif %}
+{% if devolucion %}
+{{ devolucion }}
+{% endif %}
+{% if aprobada %}La podés ver en "Mi formación":{% else %}Cuando la tengas, volvé a entregarla en "Mi formación":{% endif %}
+{{ url }}
+
+{% include "emails/_firma.txt" %}{% endautoescape %}

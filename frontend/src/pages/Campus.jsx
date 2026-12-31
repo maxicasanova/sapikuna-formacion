@@ -6,32 +6,19 @@ import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import Seccion from "../components/configuracion/Seccion";
 import { CLASES_INPUT } from "../components/Campo";
+import { useCohortesCampus } from "../hooks/useCohortesCampus";
 import { CLASES_ACCION, PAGE_CONTAINER } from "../styles/layout";
 import { diaYHora, mensajeDeError } from "../utils/formato";
 
 /** Gestión de "Mi formación" (permiso puede_gestionar_campus): clases, módulos y material. */
 export default function Campus() {
-  const [ediciones, setEdiciones] = useState([]);
-  const [edicionId, setEdicionId] = useState(null);
+  const { ediciones, edicionId, setEdicionId, error: errorCohortes } = useCohortesCampus();
   const [clases, setClases] = useState([]);
   const [modulos, setModulos] = useState([]);
   const [materiales, setMateriales] = useState([]);
   const [editando, setEditando] = useState(null); // {clase} | {nueva: true}
   const [nuevoModulo, setNuevoModulo] = useState("");
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    campusEscuelaApi
-      .ediciones()
-      .then(({ data }) => {
-        setEdiciones(data);
-        // Arranca en la cohorte en curso o la próxima; si no hay, la más reciente.
-        const hoy = new Date().toISOString().slice(0, 10);
-        const vigentes = data.filter((e) => e.fecha_fin >= hoy).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio));
-        setEdicionId((vigentes[0] ?? data[0])?.id ?? null);
-      })
-      .catch((e) => setError(mensajeDeError(e, "No pudimos cargar las cohortes.")));
-  }, []);
 
   const edicion = ediciones.find((e) => e.id === edicionId) ?? null;
 
@@ -92,7 +79,7 @@ export default function Campus() {
             </select>
           </label>
         )}
-        {error && <p className="m-0 text-cochinilla" role="alert">{error}</p>}
+        {(error || errorCohortes) && <p className="m-0 text-cochinilla" role="alert">{error || errorCohortes}</p>}
 
         <Seccion
           titulo="Calendario de clases"

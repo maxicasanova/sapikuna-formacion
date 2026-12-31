@@ -93,6 +93,11 @@ export function erroresPorCampo(error) {
 
 const ZONA = "America/Argentina/Buenos_Aires";
 
+/** Hoy en Argentina como "2027-04-20" (para comparar con fechas sin hora). */
+export function hoyEnArgentina(ahora = new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" }).format(ahora);
+}
+
 /** Instante ISO → valor para <input type="datetime-local"> en hora de Argentina. */
 export function aInputLocal(instanteIso) {
   if (!instanteIso) return "";

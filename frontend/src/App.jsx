@@ -22,6 +22,8 @@ import Taller from "./pages/Taller";
 import Talleres from "./pages/Talleres";
 import NoEncontrada from "./pages/NoEncontrada";
 import Panel from "./pages/Panel";
+import PanelActividades from "./pages/PanelActividades";
+import PanelEntregas from "./pages/PanelEntregas";
 import PanelTalleres from "./pages/PanelTalleres";
 import PedidosTalleres from "./pages/PedidosTalleres";
 import PanelResidencias from "./pages/PanelResidencias";
@@ -99,6 +101,22 @@ export default function App() {
         element={
           <RutaConPermiso permiso="puede_gestionar_campus">
             <Campus />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/actividades"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_campus">
+            <PanelActividades />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/actividades/:actividadId"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_campus">
+            <PanelEntregas />
           </RutaConPermiso>
         }
       />

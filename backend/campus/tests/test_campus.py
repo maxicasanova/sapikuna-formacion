@@ -364,3 +364,18 @@ def test_should_not_reveal_the_weekly_detail_when_anonymous(api_client):
     respuesta = api_client.get(f"/api/v1/campus/ediciones/{modulo.edicion_id}/")
     assert respuesta.status_code in (401, 403)
     assert "bastidor cuadrado" not in respuesta.content.decode()
+
+
+@pytest.mark.django_db
+def test_should_also_notify_in_the_platform_when_a_class_changes():
+    from notificaciones.models import Notificacion
+
+    plan = PlanPagoFactory()
+    alumna = InscripcionFactory(plan=plan, estado=Inscripcion.Estado.CONFIRMADA).alumna
+    clase = _clase(plan.edicion)
+
+    _staff_cliente().patch(f"{ESCUELA}/clases/{clase.pk}/", {"cancelada": True}, format="json")
+
+    aviso = Notificacion.objects.get()
+    assert aviso.usuario == alumna and aviso.titulo == "Se suspendió una clase: Clase 1"
+    assert aviso.url == f"/mi-formacion/{plan.edicion_id}"

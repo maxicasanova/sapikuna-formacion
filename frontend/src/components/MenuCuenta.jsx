@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useId } from "react";
+import { Link } from "react-router-dom";
+import { useDesplegable } from "../hooks/useDesplegable";
 import { seccionesVisibles } from "../utils/seccionesAdministracion";
 import Badge from "./Badge";
 
@@ -16,39 +17,11 @@ function rol(usuario) {
 
 /** Botón con el nombre de quien está logueado; despliega sus accesos y "Salir". */
 export default function MenuCuenta({ usuario, onSalir }) {
-  const [abierto, setAbierto] = useState(false);
-  const contenedor = useRef(null);
-  const boton = useRef(null);
+  const { abierto, setAbierto, contenedor, boton, alSalirElFoco } = useDesplegable();
   const idPanel = useId();
-  const { pathname } = useLocation();
   const etiqueta = rol(usuario);
   const nombre = nombreVisible(usuario);
   const cerrar = () => setAbierto(false);
-
-  useEffect(() => setAbierto(false), [pathname]);
-
-  useEffect(() => {
-    if (!abierto) return undefined;
-    const alClickAfuera = (e) => {
-      if (contenedor.current && !contenedor.current.contains(e.target)) setAbierto(false);
-    };
-    const alEscape = (e) => {
-      if (e.key === "Escape") {
-        setAbierto(false);
-        boton.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", alClickAfuera);
-    document.addEventListener("keydown", alEscape);
-    return () => {
-      document.removeEventListener("mousedown", alClickAfuera);
-      document.removeEventListener("keydown", alEscape);
-    };
-  }, [abierto]);
-
-  const alSalirElFoco = (e) => {
-    if (!contenedor.current?.contains(e.relatedTarget)) setAbierto(false);
-  };
 
   return (
     <div ref={contenedor} className="relative" onBlur={alSalirElFoco}>
@@ -67,8 +40,8 @@ export default function MenuCuenta({ usuario, onSalir }) {
         >
           {nombre.charAt(0)}
         </span>
-        {/* En pantallas muy angostas queda la inicial: el nombre taparía la marca. */}
-        <span className="hidden min-[380px]:inline-block max-w-[4rem] truncate sm:max-w-[10rem]">{nombre}</span>
+        {/* En el celular queda la inicial: con el nombre no entran la marca y la campana. */}
+        <span className="hidden min-[460px]:inline-block max-w-[4rem] truncate sm:max-w-[10rem]">{nombre}</span>
         {etiqueta && (
           <span className="hidden sm:inline-flex">
             <Badge color={etiqueta.color} size="sm">

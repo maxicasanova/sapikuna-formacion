@@ -8,6 +8,7 @@ Las fotos de la página principal y el material de los módulos se pueden subir 
 - Nunca se sirven directo desde disco. No hay `MEDIA_URL` ni `location` de nginx: siempre pasan por una vista que decide quién los ve.
   - **Fotos:** `GET /api/v1/publico/fotos/<id>/`. Son públicas, porque son las de la página.
   - **Material:** `GET /api/v1/campus/materiales/<id>/archivo/`. Solo lo ve una inscripta confirmada de esa cohorte, y solo cuando su módulo ya está habilitado; para cualquier otra persona da 404.
+  - **Entregas de las alumnas:** `GET /api/v1/actividades/archivos/<id>/` (solo quien lo subió) y `GET /api/v1/escuela/entregas/archivos/<id>/` (panel, y solo si se entregó).
   - **Panel:** `GET /api/v1/escuela/campus/materiales/<id>/archivo/`.
 - El volumen tiene que ser del usuario `app` (uid 1000) de la imagen del backend. `backup-drive` lo monta con `nocopy` para no llenarlo con el `/media` de la imagen de rclone si arranca primero.
 - Si subir un archivo da `Permission denied: '/app/media/...'` (volumen creado antes de ese arreglo), se corrige una vez con:
@@ -17,6 +18,7 @@ Las fotos de la página principal y el material de los módulos se pueden subir 
 | | Formatos | Máximo | Qué se hace |
 |---|---|---|---|
 | Foto | JPG, PNG, WEBP | 15 MB | Se achica a 2400 px de lado y se vuelve a codificar (JPG, o PNG si tiene transparencia). Se descartan los metadatos, por ejemplo la ubicación GPS. |
+| Entrega | PDF, JPG, PNG | 15 MB | Igual que el material, a 2400 px. Hasta 10 por actividad y 500 MB por alumna. |
 | Material | PDF, JPG, PNG | 30 MB | El PDF se guarda tal cual, con la firma del archivo verificada. Las imágenes reciben el mismo tratamiento que las fotos. |
 
 Las grabaciones de las clases siguen por link: son demasiado pesadas.
@@ -31,7 +33,8 @@ client_max_body_size 35m;
 ## Limpieza
 Una tarea diaria (4:30, `archivos.tasks.limpiar_archivos_huerfanos`) borra los archivos que ya no usa nada:
 - una foto que no está en ninguna página;
-- un material que se borró o se reemplazó.
+- un material que se borró o se reemplazó;
+- lo que una alumna subió y no llegó a entregar, o reemplazó.
 
 Solo borra archivos de más de un día, para cubrir lo que se subió y todavía no se guardó en el formulario.
 

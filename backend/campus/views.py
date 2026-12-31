@@ -54,11 +54,15 @@ class _BaseEscuela(viewsets.ModelViewSet):
 
 
 class ModuloEscuelaViewSet(_BaseEscuela):
-    """Borrar un módulo borra su material; sus clases quedan sin módulo."""
+    """Borrar un módulo borra su material y sus actividades; sus clases quedan
+    sin módulo. Con entregas de alumnas no se borra."""
 
     modelo = Modulo
     serializer_class = ModuloEscuelaSerializer
     filtro = ("edicion", "edicion_id")
+
+    def perform_destroy(self, modulo):
+        services.borrar_modulo(modulo)
 
 
 class MaterialEscuelaViewSet(_BaseEscuela):
