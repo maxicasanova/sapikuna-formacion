@@ -216,3 +216,26 @@ def test_should_use_a_short_timeout_when_fetching_googles_keys():
         req.Session.request = original
 
     assert llamadas == [google.TIMEOUT_GOOGLE_SEGUNDOS]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("tipo", ["staff", "permiso", "grupo"])
+def test_should_keep_the_password_when_a_panel_account_enters_with_google_without_a_confirmed_email(monkeypatch, tipo):
+    from django.contrib.auth import authenticate
+    from django.contrib.auth.models import Group, Permission
+
+    cuenta = Usuario.objects.create_user(email="marisa@gmail.com", password="clave-Larga-4821")
+    if tipo == "staff":
+        cuenta.is_staff = True
+        cuenta.save()
+    elif tipo == "permiso":
+        cuenta.user_permissions.add(Permission.objects.get(codename="puede_ver_inscripciones"))
+    else:
+        cuenta.groups.add(Group.objects.create(name="Escuela"))
+    _token_de(monkeypatch, email="marisa@gmail.com")
+
+    respuesta = _entrar()
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["id"] == cuenta.pk
+    assert authenticate(username="marisa@gmail.com", password="clave-Larga-4821") is not None

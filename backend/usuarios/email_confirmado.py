@@ -37,6 +37,11 @@ def confirmar(usuario):
 
 
 def tiene_acceso_al_panel(usuario):
+    # Ojo: a una cuenta del panel no se le quita la contraseña (ni al dar acceso a
+    # un taller ni al entrar con Google). Por eso el acceso al panel solo se da a
+    # cuentas que creó la escuela o que ya tienen el email confirmado: si alguien
+    # se registró solo con el email de otra persona y después le dan permisos,
+    # esa contraseña quedaría vigente. Ver docs/puesta-en-marcha.md.
     return usuario.is_staff or usuario.is_superuser or usuario.user_permissions.exists() or usuario.groups.exists()
 
 
