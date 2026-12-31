@@ -33,6 +33,8 @@ INSTALLED_APPS = [
     "archivos",
     "interesadas",
     "talleres",
+    "notificaciones",
+    "actividades",
 ]
 
 MIDDLEWARE = [
@@ -173,6 +175,20 @@ CELERY_BEAT_SCHEDULE = {
     "limpiar-archivos-huerfanos": {
         "task": "archivos.tasks.limpiar_archivos_huerfanos",
         "schedule": crontab(hour=4, minute=30),
+    },
+    # Actividades de módulos que se habilitan ese día.
+    "anunciar-actividades": {
+        "task": "actividades.tasks.anunciar_actividades",
+        "schedule": crontab(hour=8, minute=0),
+    },
+    # Un solo email por día a la escuela, no uno por entrega.
+    "resumir-entregas": {
+        "task": "actividades.tasks.resumir_entregas",
+        "schedule": crontab(hour=19, minute=0),
+    },
+    "borrar-notificaciones-viejas": {
+        "task": "notificaciones.tasks.borrar_notificaciones_viejas",
+        "schedule": crontab(hour=4, minute=45),
     },
     "recordar-vencimientos-de-cuotas": {
         "task": "pagos.tasks.recordar_vencimientos_de_cuotas",

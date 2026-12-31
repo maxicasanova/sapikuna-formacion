@@ -34,6 +34,13 @@ class RegistroSerializer(serializers.Serializer):
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
+    # En un solo renglón: el nombre aparece en emails que lee la escuela.
+    def validate_first_name(self, value):
+        return " ".join(value.split())
+
+    def validate_last_name(self, value):
+        return " ".join(value.split())
+
     def validate_email(self, value):
         email = UsuarioManager.normalizar_email(value)
         if Usuario.objects.filter(email=email).exists():

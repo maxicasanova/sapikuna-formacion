@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { campusApi } from "../api/campus";
+import ActividadesAlumna from "../components/actividades/ActividadesAlumna";
 import ProgramaSemanal from "../components/campus/ProgramaSemanal";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
@@ -34,6 +35,7 @@ function Clase({ clase, pasada }) {
 
 export default function MiFormacion() {
   const { edicionId } = useParams();
+  const { key: visita } = useLocation(); // cambia también al tocar un aviso que lleva a esta misma página
   const [estado, setEstado] = useState({ datos: null, cargando: true, error: null });
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export default function MiFormacion() {
     return () => {
       activo = false;
     };
-  }, [edicionId]);
+  }, [edicionId, visita]);
 
   const { datos, cargando, error } = estado;
   const ahora = Date.now();
@@ -89,6 +91,8 @@ export default function MiFormacion() {
                 <p className="text-sm text-tinta-suave mb-0">Todavía no hay clases programadas. Te avisamos por email cuando haya cambios.</p>
               )}
             </section>
+
+            <ActividadesAlumna key={edicionId} edicionId={edicionId} />
 
             <ProgramaSemanal modulos={datos.modulos} />
 

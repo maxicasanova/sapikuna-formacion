@@ -1,13 +1,15 @@
 import logging
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from core.exceptions import ErrorDeNegocio
 from core.tasks import enviar_email
 from inscripciones.models import Inscripcion
+from notificaciones.services import notificar
 
 from .models import Clase, Material, Modulo
 
@@ -35,7 +37,7 @@ def avisar_cambio_de_clase(clase, accion, antes=None):
     destinatarias = list(
         Inscripcion.objects.filter(edicion=edicion, estado=Inscripcion.Estado.CONFIRMADA)
         .select_related("alumna")
-        .values_list("alumna__email", "alumna__first_name")
+        .values_list("alumna__email", "alumna__first_name", "alumna_id")
     )
     asuntos = {
         "nueva": f"nueva clase: {clase.titulo}",
@@ -53,7 +55,13 @@ def avisar_cambio_de_clase(clase, accion, antes=None):
         "escuela": escuela,
         "url": f"{settings.FRONTEND_URL}/mi-formacion/{edicion.pk}",
     }
-    for email, nombre in destinatarias:
+    notificar(
+        [alumna_id for _, _, alumna_id in destinatarias],
+        asuntos[accion][:1].upper() + asuntos[accion][1:],
+        f"/mi-formacion/{edicion.pk}",
+        "" if accion == "cancelada" else f"{contexto['cuando']} (hora de Argentina)",
+    )
+    for email, nombre, _ in destinatarias:
         cuerpo = render_to_string("emails/cambio_calendario.txt", {**contexto, "nombre": nombre or email})
         asunto = f"{escuela.nombre}: {asuntos[accion]}"
 
@@ -71,6 +79,23 @@ def _validar_modulo(datos, edicion):
     modulo = datos.get("modulo")
     if modulo is not None and modulo.edicion_id != edicion.pk:
         raise ErrorDeNegocio("El módulo es de otra cohorte.", code="modulo_otra_edicion", status_code=400)
+
+
+def modulo_guardado(modulo):
+    """Si al guardarlo se habilitó, se anuncian sus actividades en el momento."""
+    from actividades.services import anunciar_actividades  # import circular
+
+    anunciar_actividades(modulo=modulo)
+
+
+def borrar_modulo(modulo):
+    try:
+        with transaction.atomic():
+            modulo.delete()
+    except (ProtectedError, IntegrityError):  # IntegrityError: entregaron justo mientras se borraba
+        raise ErrorDeNegocio(
+            "Este módulo tiene actividades con entregas de alumnas: no se puede borrar.", code="modulo_con_entregas"
+        )
 
 
 def crear_clase(datos, *, avisar=False):
