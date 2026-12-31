@@ -55,6 +55,7 @@ export default function MenuCuenta({ usuario, onSalir }) {
       <button
         ref={boton}
         type="button"
+        aria-label={`Cuenta de ${nombre}`}
         aria-expanded={abierto}
         aria-controls={idPanel}
         onClick={() => setAbierto((v) => !v)}
@@ -66,7 +67,8 @@ export default function MenuCuenta({ usuario, onSalir }) {
         >
           {nombre.charAt(0)}
         </span>
-        <span className="max-w-[4rem] truncate sm:max-w-[10rem]">{nombre}</span>
+        {/* En pantallas muy angostas queda la inicial: el nombre taparía la marca. */}
+        <span className="hidden min-[380px]:inline-block max-w-[4rem] truncate sm:max-w-[10rem]">{nombre}</span>
         {etiqueta && (
           <span className="hidden sm:inline-flex">
             <Badge color={etiqueta.color} size="sm">

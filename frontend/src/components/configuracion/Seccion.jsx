@@ -1,11 +1,17 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 /** Recuadro del panel. Con `plegable`, en el celular arranca cerrado y se abre
  * al tocar el título: en los formularios largos la lista de secciones hace de
  * índice. En pantallas grandes siempre está abierto. */
-export default function Seccion({ titulo, descripcion, children, acciones, plegable = false }) {
+export default function Seccion({ titulo, descripcion, children, acciones, plegable = false, conError = false }) {
   const [abierta, setAbierta] = useState(false);
   const idContenido = useId();
+
+  // El servidor rechazó un campo de esta sección: que se vea cuál.
+  useEffect(() => {
+    if (conError) setAbierta(true);
+  }, [conError]);
+
   return (
     <section
       // Si al guardar hay un campo mal cargado adentro, se abre para mostrarlo

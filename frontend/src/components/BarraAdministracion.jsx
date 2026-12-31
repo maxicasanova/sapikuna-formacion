@@ -41,7 +41,7 @@ export default function BarraAdministracion({ permisos }) {
         </button>
         <div
           id={idLista}
-          className={`${abierta ? "flex" : "hidden"} flex-col pb-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1 sm:pb-0`}
+          className={`${abierta ? "flex" : "hidden"} flex-col pb-2 sm:contents`}
         >
           {secciones.map((s) => {
             const activa = seccionActiva(s, pathname);

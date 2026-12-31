@@ -109,7 +109,7 @@ describe("Encabezado", () => {
     const boton = barraAdmin().getByRole("button", { name: /Administración: Clases y material/ });
     const lista = document.getElementById(boton.getAttribute("aria-controls"));
     expect(boton).toHaveAttribute("aria-expanded", "false");
-    expect(lista).toHaveClass("hidden", "sm:flex"); // en pantallas grandes, siempre a la vista
+    expect(lista).toHaveClass("hidden", "sm:contents"); // en pantallas grandes, siempre a la vista
 
     fireEvent.click(boton);
     expect(boton).toHaveAttribute("aria-expanded", "true");

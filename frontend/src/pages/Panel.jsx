@@ -218,7 +218,7 @@ export default function Panel() {
                   {lista.results.map((i) => (
                     <tr key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t border-arena-borde p-4 text-sm sm:table-row sm:p-0">
                       <td className="sm:px-4 sm:py-3">
-                        <div className="flex flex-col [overflow-wrap:anywhere]">
+                        <div className="flex flex-col [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                           <strong>{i.alumna.nombre} {i.alumna.apellido}</strong>
                           <span className="text-tinta-suave">{i.alumna.email}</span>
                         </div>
