@@ -23,9 +23,9 @@ export default function Encabezado() {
   return (
     <header className="border-b border-arena-borde bg-white">
       {usuario && <BarraAdministracion permisos={usuario.permisos} />}
-      <div className={`${PAGE_CONTAINER} py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
+      <div className={`${PAGE_CONTAINER} relative py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
         <Marca />
-        <nav aria-label="Sitio" className="flex flex-wrap items-center gap-x-6 text-[15px]">
+        <nav aria-label="Sitio" className="flex w-full sm:w-auto flex-wrap items-center gap-x-6 text-[15px]">
           {secciones.map((s) => {
             const activa = s.activa(pathname);
             return (
@@ -39,13 +39,17 @@ export default function Encabezado() {
               </Link>
             );
           })}
-          {usuario ? (
-            <MenuCuenta usuario={usuario} onSalir={logout} />
-          ) : (
-            <Link to="/ingresar" className={`${CLASES_TOCABLE} text-tinta no-underline`}>
-              Iniciar sesión
-            </Link>
-          )}
+          {/* En el celular va arriba a la derecha, al lado de la marca: así el
+              encabezado ocupa dos renglones y el menú se abre dentro de la pantalla. */}
+          <div className="absolute right-6 top-3 sm:static">
+            {usuario ? (
+              <MenuCuenta usuario={usuario} onSalir={logout} />
+            ) : (
+              <Link to="/ingresar" className={`${CLASES_TOCABLE} text-tinta no-underline`}>
+                Iniciar sesión
+              </Link>
+            )}
+          </div>
         </nav>
       </div>
     </header>

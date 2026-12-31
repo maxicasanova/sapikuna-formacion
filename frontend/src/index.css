@@ -58,3 +58,14 @@
 body {
   @apply bg-white font-sans text-tinta;
 }
+
+/* El iPhone agranda la página sola al tocar un campo con letra de menos de
+ * 16 px (y después hay que achicarla a mano). !important: tiene que ganarle a
+ * los text-sm de cada formulario. */
+@media (max-width: 639px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

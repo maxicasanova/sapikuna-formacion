@@ -3,6 +3,7 @@ import { archivosApi, LIMITE_MATERIAL } from "../../api/archivos";
 import { campusEscuelaApi } from "../../api/campus";
 import { useGuardar } from "../../hooks/useGuardar";
 import { formatoFecha, tamanioLegible } from "../../utils/formato";
+import { CLASES_ACCION } from "../../styles/layout";
 import Campo, { CLASES_INPUT } from "../Campo";
 import DetalleSemanal from "./DetalleSemanal";
 
@@ -58,23 +59,23 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
   }
 
   return (
-    <div className="rounded-lg border border-arena-borde p-4 flex flex-col gap-3" data-testid={`modulo-${modulo.id}`}>
+    <div className="rounded-lg border border-arena-borde p-3 sm:p-4 flex flex-col gap-3" data-testid={`modulo-${modulo.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <strong>{modulo.titulo}</strong>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-2">
             Visible desde
-            <input type="date" className="min-h-[36px] px-2 border border-arena-linea rounded-lg" value={disponible} onChange={(e) => setDisponible(e.target.value)} />
+            <input type="date" className="min-h-11 sm:min-h-[36px] px-2 border border-arena-linea rounded-lg" value={disponible} onChange={(e) => setDisponible(e.target.value)} />
           </label>
-          <button type="button" onClick={guardarDisponible} disabled={enviando} className="underline text-cochinilla">Guardar</button>
+          <button type="button" onClick={guardarDisponible} disabled={enviando} className={`${CLASES_ACCION} underline text-cochinilla`}>Guardar</button>
           {confirmandoBorrado ? (
             <>
               <span>¿Borrar el módulo y su material?</span>
-              <button type="button" onClick={borrarModulo} className="text-red-700 underline">Sí, borrar</button>
-              <button type="button" onClick={() => setConfirmandoBorrado(false)} className="underline">No</button>
+              <button type="button" onClick={borrarModulo} className={`${CLASES_ACCION} text-red-700 underline`}>Sí, borrar</button>
+              <button type="button" onClick={() => setConfirmandoBorrado(false)} className={`${CLASES_ACCION} px-2 underline`}>No</button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirmandoBorrado(true)} className="text-red-700 underline">Borrar módulo</button>
+            <button type="button" onClick={() => setConfirmandoBorrado(true)} className={`${CLASES_ACCION} text-red-700 underline`}>Borrar módulo</button>
           )}
         </div>
       </div>
@@ -89,19 +90,19 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
                 <span className="text-xs text-tinta-suave"> · {mat.archivo_info.nombre} · {tamanioLegible(mat.archivo_info.tamanio_bytes)}</span>
               )}
             </span>
-            <button type="button" onClick={() => borrarMaterial(mat.id)} className="text-red-700 underline" aria-label={`Quitar ${mat.titulo}`}>Quitar</button>
+            <button type="button" onClick={() => borrarMaterial(mat.id)} className={`${CLASES_ACCION} text-red-700 underline`} aria-label={`Quitar ${mat.titulo}`}>Quitar</button>
           </li>
         ))}
       </ul>
-      <div role="radiogroup" aria-label={`Cómo agregar material a ${modulo.titulo}`} className="flex gap-4 text-sm">
-        <label className="flex items-center gap-2">
+      <div role="radiogroup" aria-label={`Cómo agregar material a ${modulo.titulo}`} className="flex flex-wrap gap-x-4 text-sm">
+        <label className="flex min-h-11 sm:min-h-0 items-center gap-2">
           <input type="radio" checked={origen === "archivo"} onChange={() => setOrigen("archivo")} /> Subir un archivo
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 sm:min-h-0 items-center gap-2">
           <input type="radio" checked={origen === "link"} onChange={() => setOrigen("link")} /> Pegar un link
         </label>
       </div>
-      <form onSubmit={agregar} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] items-end">
+      <form onSubmit={agregar} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto] items-end">
         <Campo etiqueta="Título del material" error={errores.titulo}>
           <input className={CLASES_INPUT} value={nuevo.titulo} onChange={(e) => setNuevo({ ...nuevo, titulo: e.target.value })} required />
         </Campo>
@@ -115,7 +116,7 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
               key={claveArchivo}
               type="file"
               accept="application/pdf,image/jpeg,image/png"
-              className="text-sm min-h-[44px] py-2"
+              className="w-full min-w-0 text-sm min-h-[44px] py-2"
               onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
             />
           </Campo>

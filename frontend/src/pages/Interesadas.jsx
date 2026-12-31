@@ -5,7 +5,7 @@ import { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_ACCION, PAGE_CONTAINER } from "../styles/layout";
 import { formatoFechaHora, mensajeDeError, mensajeDeErrorBlob } from "../utils/formato";
 
 /** Lista de interesadas ("Avisame cuando abra"). Ver: puede_ver_inscripciones;
@@ -114,7 +114,7 @@ export default function Interesadas() {
       <main className={`${PAGE_CONTAINER} py-8 flex flex-col gap-5 flex-1`}>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Link to="/panel" className="text-sm">← Inscriptas</Link>
+            <Link to="/panel" className={`${CLASES_ACCION} text-sm`}>← Inscriptas</Link>
             <h1 className="font-display font-bold text-3xl m-0">Interesadas</h1>
             <p className="m-0 mt-1 text-sm text-tinta-suave">
               {residencia
@@ -161,13 +161,13 @@ export default function Interesadas() {
             <button type="button" onClick={avisar} disabled={enviando} className="px-4 min-h-[40px] rounded-lg bg-cochinilla text-white font-semibold">
               {enviando ? "Enviando…" : "Sí, avisar"}
             </button>
-            <button type="button" onClick={() => setConfirmando(false)} className="underline text-sm">Cancelar</button>
+            <button type="button" onClick={() => setConfirmando(false)} className={`${CLASES_ACCION} px-2 underline text-sm`}>Cancelar</button>
           </div>
         )}
         {aviso && <p className="m-0 text-sm text-green-800" role="status">{aviso}</p>}
         {error && <p className="m-0 text-sm text-cochinilla" role="alert">{error}</p>}
 
-        <section className="rounded-xl border border-arena-borde bg-white p-5">
+        <section className="rounded-xl border border-arena-borde bg-white p-4 sm:p-5">
           {cargando ? (
             <p className="m-0 text-tinta-suave">Cargando…</p>
           ) : visibles.length === 0 ? (
@@ -178,7 +178,7 @@ export default function Interesadas() {
                 <li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-col">
                     <strong>{i.nombre}</strong>
-                    <span className="text-sm text-tinta-suave">
+                    <span className="text-sm text-tinta-suave [overflow-wrap:anywhere]">
                       {i.email} · se anotó el {formatoFechaHora(i.created_at)}
                       {i.motivo === "informacion" && " · pidió recibir información"}
                     </span>
@@ -190,7 +190,7 @@ export default function Interesadas() {
                       <span className="text-tinta-suave">Pendiente</span>
                     )}
                     {permisos.puede_gestionar_inscripciones && (
-                      <button type="button" onClick={() => borrar(i.id)} className="text-red-700 underline" aria-label={`Dar de baja a ${i.nombre}`}>
+                      <button type="button" onClick={() => borrar(i.id)} className={`${CLASES_ACCION} text-red-700 underline`} aria-label={`Dar de baja a ${i.nombre}`}>
                         Dar de baja
                       </button>
                     )}
