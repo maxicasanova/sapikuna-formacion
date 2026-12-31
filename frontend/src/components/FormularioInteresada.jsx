@@ -7,8 +7,14 @@ import { CLASES_CASILLA } from "../styles/layout";
 import { erroresPorCampo, mensajeDeError } from "../utils/formato";
 import Campo, { CLASES_INPUT } from "./Campo";
 
-const textosPara = (motivo, escuela) =>
-  motivo === "informacion"
+const textosPara = (motivo, escuela, residencia) =>
+  residencia
+    ? {
+        acepto: `Acepto que me escriban a este email solo para contarme las novedades de ${residencia.nombre}`,
+        boton: "Me interesa",
+        listo: `cuando haya novedades de ${residencia.nombre}`,
+      }
+    : motivo === "informacion"
     ? {
         acepto: `Acepto que ${escuela} me escriba a este email con información sobre sus formaciones (fechas, inscripción y novedades). Puedo darme de baja cuando quiera`,
         boton: "Quiero recibir información",
@@ -21,14 +27,16 @@ const textosPara = (motivo, escuela) =>
       };
 
 /** Deja nombre y email en la lista de interesadas. `motivo`: "apertura"
- * (avisame cuando abra) o "informacion" (quiero recibir información). */
+ * (avisame cuando abra) o "informacion" (quiero recibir información).
+ * Con `residencia` ({ id, nombre }) se anota en la lista de esa residencia. */
 export default function FormularioInteresada({
   titulo = "Avisame cuando abra la inscripción",
   motivo = "apertura",
   sinBorde = false,
   escuela = "la escuela",
+  residencia = null,
 }) {
-  const textos = textosPara(motivo, escuela);
+  const textos = textosPara(motivo, escuela, residencia);
   const [datos, setDatos] = useState({ nombre: "", email: "", acepta: false, sitio_web: "" });
   const [estado, setEstado] = useState({ enviando: false, listo: false, errores: {}, error: null });
 
@@ -36,7 +44,7 @@ export default function FormularioInteresada({
     e.preventDefault();
     setEstado({ enviando: true, listo: false, errores: {}, error: null });
     try {
-      await publicoApi.anotarse(ESCUELA, { ...datos, motivo });
+      await publicoApi.anotarse(ESCUELA, { ...datos, motivo, ...(residencia && { residencia: residencia.id }) });
       setEstado({ enviando: false, listo: true, errores: {}, error: null });
     } catch (err) {
       const errores = erroresPorCampo(err);
@@ -44,7 +52,7 @@ export default function FormularioInteresada({
         enviando: false,
         listo: false,
         errores,
-        error: Object.keys(errores).length ? null : mensajeDeError(err, "No pudimos anotarte. Probá de nuevo en un rato."),
+        error: errores.residencia ?? (Object.keys(errores).length ? null : mensajeDeError(err, "No pudimos anotarte. Probá de nuevo en un rato.")),
       });
     }
   }

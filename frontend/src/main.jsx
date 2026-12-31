@@ -3,8 +3,8 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import LimiteDeError from "./components/LimiteDeError";
-import TemaDelSitio from "./components/TemaDelSitio";
 import { AuthProvider } from "./context/AuthContext";
+import { SitioProvider } from "./context/SitioContext";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -12,8 +12,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <LimiteDeError>
       <BrowserRouter>
         <AuthProvider>
-          <TemaDelSitio />
-          <App />
+          <SitioProvider>
+            <App />
+          </SitioProvider>
         </AuthProvider>
       </BrowserRouter>
     </LimiteDeError>

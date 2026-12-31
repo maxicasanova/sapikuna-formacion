@@ -10,6 +10,7 @@ import logging
 from django.db import transaction
 from rest_framework import serializers
 
+from core.youtube import id_de_youtube
 from cursos.pagina import _Forma, _LinkFoto, _lista, _Modalidad, _texto
 
 from .models import Escuela
@@ -52,9 +53,34 @@ class _FotosGaleria(serializers.ListField):
         return super().to_internal_value(data)
 
 
+class _LinkYoutube(serializers.CharField):
+    """Guarda siempre https://youtu.be/<id>: ningún otro dominio llega a la página."""
+
+    def to_internal_value(self, data):
+        video = id_de_youtube(super().to_internal_value(data))
+        if video is None:
+            raise serializers.ValidationError("Pegá un link de un video de YouTube.")
+        return f"https://youtu.be/{video}"
+
+
+class _VideoGaleria(_Forma):
+    link = _LinkYoutube(max_length=300)
+    titulo = _texto(150)
+
+
+class _VideosGaleria(serializers.ListField):
+    """Descarta los renglones agregados y no completados."""
+
+    def to_internal_value(self, data):
+        if isinstance(data, list):
+            data = [v for v in data if not (isinstance(v, dict) and not str(v.get("link") or "").strip())]
+        return super().to_internal_value(data)
+
+
 class _Galeria(_Forma):
     titulo = _texto(150)
     fotos = _FotosGaleria(child=_FotoGaleria(), required=False, default=list, max_length=24)
+    videos = _VideosGaleria(child=_VideoGaleria(), required=False, default=list, max_length=12)
 
 
 class ContenidoEscuelaSerializer(_Forma):

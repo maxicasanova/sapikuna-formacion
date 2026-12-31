@@ -12,7 +12,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from core.exceptions import ErrorDeNegocio
-from escuelas.datos import link_whatsapp
+from escuelas.datos import link_instagram, link_whatsapp
 from escuelas.models import Escuela
 
 from .models import Edicion, PaginaCurso
@@ -171,6 +171,8 @@ def destacar_edicion(edicion):
 
 def portada(escuela):
     """Lo que necesita la página principal: cohorte destacada (si es pública) y textos de su curso."""
+    from interesadas.residencias import visibles
+
     edicion = None
     if escuela.edicion_destacada_id:
         edicion = (
@@ -184,7 +186,11 @@ def portada(escuela):
             "email_contacto": escuela.email_contacto,
             "whatsapp": escuela.whatsapp,
             "whatsapp_link": link_whatsapp(escuela.whatsapp),
+            "instagram_formacion": link_instagram(escuela.instagram_formacion),
+            "instagram_taller": link_instagram(escuela.instagram_taller),
             "tema": escuela.tema,
+            # El menú muestra "Residencias" solo si hay alguna publicada.
+            "hay_residencias": visibles(escuela).exists(),
         },
         "edicion_destacada": edicion.slug if edicion else None,
         "pagina": contenido_de(edicion.curso) if edicion else _vacio(),

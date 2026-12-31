@@ -24,7 +24,9 @@ import NoEncontrada from "./pages/NoEncontrada";
 import Panel from "./pages/Panel";
 import PanelTalleres from "./pages/PanelTalleres";
 import PedidosTalleres from "./pages/PedidosTalleres";
+import PanelResidencias from "./pages/PanelResidencias";
 import Privacidad from "./pages/Privacidad";
+import Residencias from "./pages/Residencias";
 import RestablecerContrasena from "./pages/RestablecerContrasena";
 import Resultado from "./pages/Resultado";
 import Terminos from "./pages/Terminos";
@@ -35,6 +37,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/inscripcion/:slug" element={<Inscripcion />} />
       <Route path="/escuela" element={<LaEscuela />} />
+      <Route path="/residencias" element={<Residencias />} />
       <Route path="/talleres" element={<Talleres />} />
       <Route path="/talleres/packs/:slug" element={<PackTalleres />} />
       <Route path="/talleres/:slug" element={<Taller />} />
@@ -64,6 +67,14 @@ export default function App() {
         element={
           <RutaConPermiso permiso="puede_editar_pagina">
             <EditarEscuela />
+          </RutaConPermiso>
+        }
+      />
+      <Route
+        path="/panel/residencias"
+        element={
+          <RutaConPermiso permiso="puede_gestionar_oferta">
+            <PanelResidencias />
           </RutaConPermiso>
         }
       />

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { publicoApi } from "../api/publico";
 import Encabezado from "../components/Encabezado";
+import LinksInstagram from "../components/LinksInstagram";
 import PiePagina from "../components/PiePagina";
+import VideoYoutube from "../components/talleres/VideoYoutube";
 import { ESCUELA } from "../config/sitio";
 import { CLASES_BOTON_PRINCIPAL, CLASES_BOTON_SECUNDARIO } from "../styles/botones";
 import { PAGE_CONTAINER } from "../styles/layout";
@@ -33,6 +35,7 @@ export default function LaEscuela() {
   const lineas = c?.lineas;
   const trayectoria = c?.trayectoria;
   const fotos = (c?.galeria.fotos ?? []).filter((f) => hay(f.foto));
+  const videos = c?.galeria.videos ?? [];
 
   return (
     <div className="font-sans text-tinta bg-white min-h-screen flex flex-col">
@@ -122,9 +125,19 @@ export default function LaEscuela() {
               </section>
             )}
 
-            {fotos.length > 0 && (
+            {(fotos.length > 0 || videos.length > 0) && (
               <section className={`${PAGE_CONTAINER} pt-16`}>
                 <h2 className="font-display font-bold text-3xl m-0">{hay(c.galeria.titulo) ? c.galeria.titulo : "Galería"}</h2>
+                {videos.length > 0 && (
+                  <ul className="list-none m-0 p-0 mt-8 grid gap-6 grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))]">
+                    {videos.map((v, i) => (
+                      <li key={i}>
+                        <VideoYoutube id={v.link.split("/").pop()} titulo={hay(v.titulo) ? v.titulo : `Video ${i + 1}`} />
+                        {hay(v.titulo) && <p className="mt-2 mb-0 text-sm text-tinta-suave">{v.titulo}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {/* Columnas tipo mosaico: cada foto se ve entera, con su proporción
                     (las obras no se recortan). */}
                 <div className="mt-8 columns-[220px] gap-4">
@@ -144,6 +157,7 @@ export default function LaEscuela() {
                 <div className="flex flex-wrap gap-3">
                   <Link to="/" className={CLASES_BOTON_PRINCIPAL}>Ver la formación</Link>
                   <Link to="/talleres" className={CLASES_BOTON_SECUNDARIO}>Talleres grabados</Link>
+                  <LinksInstagram className={CLASES_BOTON_SECUNDARIO} />
                 </div>
               </div>
             </section>

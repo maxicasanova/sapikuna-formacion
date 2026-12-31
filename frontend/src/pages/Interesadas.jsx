@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { interesadasApi } from "../api/interesadas";
+import { CLASES_INPUT } from "../components/Campo";
 import Encabezado from "../components/Encabezado";
 import PiePagina from "../components/PiePagina";
 import { useAuth } from "../context/AuthContext";
@@ -20,6 +21,7 @@ export default function Interesadas() {
   const [enviando, setEnviando] = useState(false);
   // { puede_avisar, motivo }: null mientras carga o si falló (el 409 del aviso sigue de resguardo).
   const [estadoAviso, setEstadoAviso] = useState(null);
+  const [residencia, setResidencia] = useState(null); // null: la lista de la formación
   const puedeGestionar = Boolean(permisos.puede_gestionar_inscripciones);
 
   const cargar = useCallback(async () => {
@@ -35,21 +37,39 @@ export default function Interesadas() {
   }, []);
 
   useEffect(() => {
-    if (!puedeGestionar) return;
-    interesadasApi.estadoAviso().then(({ data }) => setEstadoAviso(data)).catch(() => setEstadoAviso(null));
-  }, [puedeGestionar]);
+    if (!puedeGestionar) return undefined;
+    // Una respuesta que llega tarde (ya se eligió otra lista) se descarta.
+    let vigente = true;
+    setEstadoAviso(null);
+    interesadasApi
+      .estadoAviso(residencia)
+      .then(({ data }) => vigente && setEstadoAviso(data))
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [puedeGestionar, residencia]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
 
-  const pendientes = lista.filter((i) => !i.avisada_en);
+  const residencias = [...new Map(lista.filter((i) => i.residencia).map((i) => [i.residencia, i.residencia_nombre]))];
+  const visibles = lista.filter((i) => (i.residencia ?? null) === residencia);
+  const pendientes = visibles.filter((i) => !i.avisada_en);
+
+  function elegirLista(e) {
+    setResidencia(Number(e.target.value) || null);
+    setConfirmando(false);
+    setAviso(null);
+    setError(null);
+  }
 
   async function avisar() {
     setEnviando(true);
     setAviso(null);
     try {
-      const { data } = await interesadasApi.avisar();
+      const { data } = await interesadasApi.avisar(residencia);
       setAviso(`Listo: les escribimos a ${data.avisadas} ${data.avisadas === 1 ? "persona" : "personas"}.`);
       setConfirmando(false);
       cargar();
@@ -95,10 +115,18 @@ export default function Interesadas() {
             <Link to="/panel" className="text-sm">← Inscriptas</Link>
             <h1 className="font-display font-bold text-3xl m-0">Interesadas</h1>
             <p className="m-0 mt-1 text-sm text-tinta-suave">
-              Dejaron su email en la página ("Avisame cuando abra" o "Quiero recibir información"). Todas reciben una vez el aviso de apertura; las que pidieron información aceptaron además recibir novedades.
+              {residencia
+                ? "Les interesa esta residencia. Reciben un solo aviso, con la fecha, el lugar y la descripción que cargaste. Anotarse no reserva un lugar."
+                : 'Dejaron su email en la página ("Avisame cuando abra" o "Quiero recibir información"). Todas reciben una vez el aviso de apertura; las que pidieron información aceptaron además recibir novedades.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
+            {residencias.length > 0 && (
+              <select aria-label="Lista" className={CLASES_INPUT} value={residencia ?? ""} onChange={elegirLista} disabled={enviando}>
+                <option value="">Formación</option>
+                {residencias.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+              </select>
+            )}
             {permisos.puede_exportar_inscripciones && (
               <button type="button" onClick={exportar} className="px-4 min-h-[44px] rounded-lg border border-arena-linea font-medium">
                 Descargar planilla
@@ -114,14 +142,19 @@ export default function Interesadas() {
 
         {puedeGestionar && pendientes.length > 0 && estadoAviso?.puede_avisar === false && (
           <p className="m-0 rounded-xl bg-arena p-4 text-sm">
-            {estadoAviso.motivo} Revisá en Configuración la cohorte de la página principal; cuando esté abierta vas a poder avisarles desde acá.
+            {estadoAviso.motivo}
+            {residencia
+              ? " Se carga en Residencias."
+              : " Revisá en Configuración la cohorte de la página principal; cuando esté abierta vas a poder avisarles desde acá."}
           </p>
         )}
 
         {confirmando && (
           <div className="rounded-xl border border-arena-borde bg-white p-4 flex flex-wrap items-center gap-3" role="alertdialog" aria-label="Confirmar aviso">
             <span className="text-sm">
-              Les mandamos un email con el link para inscribirse en la cohorte de la página principal. La inscripción tiene que estar abierta.
+              {residencia
+                ? "Les mandamos un solo email con la fecha, el lugar y la descripción de la residencia. Revisá antes que estén como querés."
+                : "Les mandamos un email con el link para inscribirse en la cohorte de la página principal. La inscripción tiene que estar abierta."}
             </span>
             <button type="button" onClick={avisar} disabled={enviando} className="px-4 min-h-[40px] rounded-lg bg-cochinilla text-white font-semibold">
               {enviando ? "Enviando…" : "Sí, avisar"}
@@ -135,11 +168,11 @@ export default function Interesadas() {
         <section className="rounded-xl border border-arena-borde bg-white p-5">
           {cargando ? (
             <p className="m-0 text-tinta-suave">Cargando…</p>
-          ) : lista.length === 0 ? (
+          ) : visibles.length === 0 ? (
             <p className="m-0 text-tinta-suave">Todavía no se anotó nadie.</p>
           ) : (
             <ul className="m-0 p-0 list-none divide-y divide-arena-borde">
-              {lista.map((i) => (
+              {visibles.map((i) => (
                 <li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-col">
                     <strong>{i.nombre}</strong>

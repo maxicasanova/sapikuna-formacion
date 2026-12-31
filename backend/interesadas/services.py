@@ -22,8 +22,8 @@ logger = logging.getLogger(__name__)
 MAXIMO_POR_DIA = 200
 
 
-def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA):
-    """Anota o actualiza el nombre de quien ya estaba esperando. Nunca dice si
+def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA, residencia=None):
+    """Anota en la lista de la formación o, si viene `residencia`, en la de esa residencia. Anota o actualiza el nombre de quien ya estaba esperando. Nunca dice si
     el email ya estaba (la respuesta pública es siempre la misma).
 
     Tope global por día: muchas más anotaciones que las que tiene la escuela en
@@ -35,8 +35,9 @@ def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA
     if recientes >= MAXIMO_POR_DIA:
         logger.error("Lista de interesadas: más de %s anotaciones en 24 h (posible abuso).", MAXIMO_POR_DIA)
         return None
-    edicion = escuela.edicion_destacada
-    pendiente = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True).first()
+    edicion = None if residencia else escuela.edicion_destacada
+    pendientes = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True, residencia=residencia)
+    pendiente = pendientes.first()
     if pendiente:
         pendiente.nombre = nombre
         pendiente.edicion = edicion
@@ -48,10 +49,10 @@ def anotar(escuela, nombre, email, ahora=None, motivo=Interesada.Motivo.APERTURA
     try:
         with transaction.atomic():
             return Interesada.objects.create(
-                escuela=escuela, edicion=edicion, nombre=nombre, email=email, motivo=motivo
+                escuela=escuela, edicion=edicion, residencia=residencia, nombre=nombre, email=email, motivo=motivo
             )
     except IntegrityError:  # dos envíos a la vez del mismo email
-        existente = Interesada.objects.filter(escuela=escuela, email=email, avisada_en__isnull=True).first()
+        existente = pendientes.all().first()
         if existente and motivo == Interesada.Motivo.INFORMACION and existente.motivo != motivo:
             Interesada.objects.filter(pk=existente.pk).update(motivo=motivo)
         return existente
@@ -81,8 +82,8 @@ def avisar_apertura(escuela, ahora=None):
     edicion = escuela.edicion_destacada
     with transaction.atomic():
         ids = list(
-            Interesada.objects.select_for_update(skip_locked=True)
-            .filter(escuela=escuela, avisada_en__isnull=True)
+            Interesada.objects.select_for_update(skip_locked=True, of=("self",))
+            .filter(escuela=escuela, avisada_en__isnull=True, residencia__isnull=True)
             .values_list("pk", flat=True)
         )
         Interesada.objects.filter(pk__in=ids).update(avisada_en=ahora, avisada_para=edicion)
@@ -124,13 +125,14 @@ def exportar_csv(queryset):
     salida = io.StringIO()
     salida.write("﻿")
     escritor = csv.writer(salida, delimiter=";", lineterminator="\r\n")
-    escritor.writerow(["Nombre", "Email", "Pidió", "Se anotó", "Avisada"])
-    for i in queryset:
+    escritor.writerow(["Nombre", "Email", "Lista", "Pidió", "Se anotó", "Avisada"])
+    for i in queryset.select_related("residencia"):
         escritor.writerow(
             [
                 _celda_segura(i.nombre),
                 _celda_segura(i.email),
-                i.get_motivo_display(),
+                _celda_segura(i.residencia.nombre) if i.residencia else "Formación",
+                "Me interesa" if i.residencia else i.get_motivo_display(),
                 timezone.localtime(i.created_at).strftime("%d/%m/%Y %H:%M"),
                 timezone.localtime(i.avisada_en).strftime("%d/%m/%Y %H:%M") if i.avisada_en else "",
             ]
