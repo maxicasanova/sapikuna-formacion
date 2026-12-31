@@ -144,17 +144,40 @@ def test_should_not_lower_a_full_refund_when_an_older_partial_notice_arrives_lat
     _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="refunded")
     mail.outbox.clear()
 
-    _avisar_viejo(
+    llamadas = _avisar_viejo(
         api_client, pagado, django_capture_on_commit_callbacks,
         viejo={"status": "approved", "transaction_amount_refunded": "1"}, actual={"status": "refunded"},
     )
 
+    assert llamadas == 2
     assert pagado.monto_devuelto == pagado.monto
     assert mail.outbox == []
 
 
 @pytest.mark.django_db
-def test_should_not_reread_mercado_pago_when_the_refund_only_grows(api_client, pagado, django_capture_on_commit_callbacks):
+def test_should_not_reapply_a_chargeback_when_a_stale_in_process_notice_arrives_after_it_was_won(
+    api_client, pagado, django_capture_on_commit_callbacks
+):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail="in_process")
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="charged_back", status_detail="reimbursed")
+    mail.outbox.clear()
+
+    llamadas = _avisar_viejo(
+        api_client, pagado, django_capture_on_commit_callbacks,
+        viejo={"status": "charged_back", "status_detail": "in_process"},
+        actual={"status": "charged_back", "status_detail": "reimbursed"},
+    )
+
+    assert llamadas == 2
+    assert pagado.monto_devuelto == 0
+    assert mail.outbox == []  # sin un falso "Contracargo"
+
+
+@pytest.mark.django_db
+def test_should_not_reread_mercado_pago_when_the_notice_repeats_what_is_recorded(
+    api_client, pagado, django_capture_on_commit_callbacks
+):
+    _avisar(api_client, pagado, django_capture_on_commit_callbacks, status="refunded")
     escuela = pagado.inscripcion.edicion.curso.escuela
     with mock.patch.object(
         mercadopago_client, "obtener_pago", return_value={**_pago_mp(pagado), "status": "refunded"}

@@ -7,3 +7,7 @@ Después de cada deploy, `entrypoint` aplica las migraciones. Además:
 3. Los textos y fotos de la página se editan en **Página principal**, con el permiso `cursos.puede_editar_pagina`.
 4. La página **La escuela** (`/escuela`) la carga el seed la primera vez (solo si está vacía) y después se edita en **Página La escuela**, con el mismo permiso. Ahí se suben las fotos de la galería.
 5. Si la página principal ya existía antes de que se sumaran la cita y los reconocimientos de Dirección académica, esos campos quedan vacíos: se completan a mano en **Página principal → Dirección académica** (los textos de referencia están en `seed_sapikuna.py`, `PAGINA_FORMACION["direccion"]`).
+
+## Cuentas del panel
+
+Dar acceso al panel (grupo, permisos o `is_staff` desde Django Admin) solo a cuentas que creó la escuela o que ya tienen el email confirmado (en Admin, "Emails confirmados"). A una cuenta del panel no se le quita la contraseña al entrar con Google ni al darle un taller, para que no quede afuera de Django Admin; si la cuenta la registró otra persona con un email ajeno, esa contraseña seguiría sirviendo.

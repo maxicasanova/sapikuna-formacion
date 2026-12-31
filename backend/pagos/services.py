@@ -414,11 +414,12 @@ def registrar_devolucion(pago, pago_mp, *, mp_payment_id, releer=None):
     cuando el monto devuelto cambia. Puede bajar: un contracargo ganado
     (status_detail "reimbursed") devuelve el dinero a la escuela.
 
-    Bajar solo se acepta con el estado al día: dos avisos de la misma operación
+    Cada cambio se anota con el estado al día: dos avisos de la misma operación
     pueden leer Mercado Pago en un orden y tomar el lock en el otro, y un aviso
-    viejo ("approved" sin devoluciones, o una devolución parcial anterior) no
-    puede deshacer lo que ya se anotó. Con `releer`, si el monto bajaría se
-    vuelve a consultar Mercado Pago con el lock tomado y se usa esa respuesta."""
+    viejo (por ejemplo "approved" sin devoluciones, o un contracargo "in_process"
+    que llega después del "reimbursed") no puede deshacer lo que ya se anotó. Con
+    `releer`, si el monto cambiaría se vuelve a consultar Mercado Pago con el lock
+    tomado y se usa esa respuesta."""
     with transaction.atomic():
         pago = (
             Pago.objects.select_for_update(of=("self",))
@@ -431,7 +432,7 @@ def registrar_devolucion(pago, pago_mp, *, mp_payment_id, releer=None):
             return "devolución ignorada: no es la operación acreditada"
 
         calculado = _monto_a_registrar(pago, pago_mp)
-        if calculado is not None and calculado[0] < pago.monto_devuelto and releer is not None:
+        if calculado is not None and calculado[0] != pago.monto_devuelto and releer is not None:
             # Si Mercado Pago no responde, se levanta el error: el webhook falla y
             # Mercado Pago lo reintenta, sin anotar nada con datos viejos.
             calculado = _monto_a_registrar(pago, releer())
