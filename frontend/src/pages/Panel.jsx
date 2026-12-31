@@ -8,7 +8,7 @@ import FichaInscripcion from "../components/panel/FichaInscripcion";
 import TarjetasResumen from "../components/panel/TarjetasResumen";
 import { CLASES_INPUT } from "../components/Campo";
 import { useAuth } from "../context/AuthContext";
-import { PAGE_CONTAINER } from "../styles/layout";
+import { CLASES_ACCION, PAGE_CONTAINER } from "../styles/layout";
 import { COLOR_ESTADO } from "../utils/estados";
 import { formatoFecha, mensajeDeError, mensajeDeErrorBlob } from "../utils/formato";
 
@@ -138,7 +138,7 @@ export default function Panel() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display font-bold text-3xl m-0">Inscriptas</h1>
-            <Link to="/panel/interesadas" className="text-sm">Ver interesadas ("Avisame cuando abra")</Link>
+            <Link to="/panel/interesadas" className={`${CLASES_ACCION} text-sm`}>Ver interesadas ("Avisame cuando abra")</Link>
           </div>
           {ediciones.length > 0 && (
             <select
@@ -190,7 +190,7 @@ export default function Panel() {
                     setEstado(valor);
                     setPagina(1);
                   }}
-                  className={`px-3 min-h-[36px] rounded-full text-sm ${estado === valor ? "bg-tinta text-white" : "bg-arena text-tinta"}`}
+                  className={`px-3 min-h-11 sm:min-h-[36px] rounded-full text-sm ${estado === valor ? "bg-tinta text-white" : "bg-arena text-tinta"}`}
                 >
                   {texto}
                 </button>
@@ -201,8 +201,10 @@ export default function Panel() {
             <p className="p-6 text-cochinilla" role="alert">{error}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
+              {/* En el celular cada fila se muestra como tarjeta: así no hay que
+                  correr la tabla de costado para llegar a "Ver ficha". */}
+              <table className="block sm:table w-full border-collapse">
+                <thead className="hidden sm:table-header-group">
                   <tr className="text-left text-[13px] text-tinta-suave">
                     <th className="px-4 py-3 font-semibold">Alumna</th>
                     <th className="px-4 py-3 font-semibold">País / provincia</th>
@@ -212,21 +214,21 @@ export default function Panel() {
                     <th className="px-4 py-3" />
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="block sm:table-row-group">
                   {lista.results.map((i) => (
-                    <tr key={i.id} className="border-t border-arena-borde text-sm">
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col">
+                    <tr key={i.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t border-arena-borde p-4 text-sm sm:table-row sm:p-0">
+                      <td className="sm:px-4 sm:py-3">
+                        <div className="flex flex-col [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
                           <strong>{i.alumna.nombre} {i.alumna.apellido}</strong>
                           <span className="text-tinta-suave">{i.alumna.email}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3">{[i.pais, i.provincia_ciudad].filter(Boolean).join(" / ")}</td>
-                      <td className="px-4 py-3">{i.plan.nombre}</td>
-                      <td className="px-4 py-3"><Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge></td>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatoFecha(i.created_at)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <button type="button" onClick={() => abrirFicha(i.id)} disabled={abriendoFicha} className="text-cochinilla underline disabled:opacity-50">Ver ficha</button>
+                      <td className="order-3 col-span-2 text-tinta-suave sm:text-tinta sm:px-4 sm:py-3">{[i.pais, i.provincia_ciudad].filter(Boolean).join(" / ")}</td>
+                      <td className="order-4 col-span-2 text-tinta-suave sm:text-tinta sm:px-4 sm:py-3">{i.plan.nombre}</td>
+                      <td className="order-2 sm:px-4 sm:py-3"><Badge color={COLOR_ESTADO[i.estado]}>{i.estado_display}</Badge></td>
+                      <td className="order-5 self-center text-tinta-suave sm:text-tinta sm:px-4 sm:py-3 whitespace-nowrap">{formatoFecha(i.created_at)}</td>
+                      <td className="order-6 sm:px-4 sm:py-3 text-right">
+                        <button type="button" onClick={() => abrirFicha(i.id)} disabled={abriendoFicha} className={`${CLASES_ACCION} text-cochinilla underline disabled:opacity-50`}>Ver ficha</button>
                       </td>
                     </tr>
                   ))}
@@ -240,9 +242,9 @@ export default function Panel() {
           )}
           {lista.count > 50 && (
             <div className="p-4 flex items-center justify-between text-sm border-t border-arena-borde">
-              <button type="button" disabled={!lista.previous} onClick={() => setPagina((p) => p - 1)} className="disabled:opacity-40">← Anterior</button>
+              <button type="button" disabled={!lista.previous} onClick={() => setPagina((p) => p - 1)} className="min-h-11 disabled:opacity-40">← Anterior</button>
               <span>Página {pagina} de {totalPaginas}</span>
-              <button type="button" disabled={!lista.next} onClick={() => setPagina((p) => p + 1)} className="disabled:opacity-40">Siguiente →</button>
+              <button type="button" disabled={!lista.next} onClick={() => setPagina((p) => p + 1)} className="min-h-11 disabled:opacity-40">Siguiente →</button>
             </div>
           )}
         </div>

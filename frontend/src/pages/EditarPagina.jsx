@@ -11,7 +11,7 @@ import CampoTituloTexto from "../components/pagina/CampoTituloTexto";
 import ListaEditable from "../components/pagina/ListaEditable";
 import PiePagina from "../components/PiePagina";
 import { PAGE_CONTAINER } from "../styles/layout";
-import { errorDe, listarErrores } from "../utils/erroresPagina";
+import { errorDe, hayErrorEn, listarErrores } from "../utils/erroresPagina";
 import { mensajeDeError } from "../utils/formato";
 
 const NOMBRES = {
@@ -118,7 +118,7 @@ export default function EditarPagina() {
 
         {c && (
           <form onSubmit={enviar} className="flex flex-col gap-6">
-            <Seccion titulo="Portada" descripcion="El nombre y la bajada de la formación se cambian en Configuración.">
+            <Seccion plegable titulo="Portada" conError={hayErrorEn(errores, "etiqueta", "chips", "foto_portada", "foto_portada_alt")} descripcion="El nombre y la bajada de la formación se cambian en Configuración.">
               <div className="grid gap-4 sm:grid-cols-2">
                 <CampoTexto max={60} etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="FORMACIÓN" />
                 <CampoFoto etiqueta="Foto de portada" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
@@ -136,7 +136,7 @@ export default function EditarPagina() {
               />
             </Seccion>
 
-            <Seccion titulo="Credenciales" descripcion="La franja de avales y reconocimientos.">
+            <Seccion plegable titulo="Credenciales" conError={hayErrorEn(errores, "credenciales")} descripcion="La franja de avales y reconocimientos.">
               <ListaEditable
                 etiqueta="Credencial"
                 items={c.credenciales}
@@ -147,7 +147,7 @@ export default function EditarPagina() {
               />
             </Seccion>
 
-            <Seccion titulo="Cómo se cursa">
+            <Seccion plegable titulo="Cómo se cursa" conError={hayErrorEn(errores, "modalidad")}>
               <CampoTexto etiqueta="Título" valor={c.modalidad.titulo} onChange={(v) => cambiar(["modalidad", "titulo"], v)} />
               <CampoTexto etiqueta="Introducción" area valor={c.modalidad.intro} onChange={(v) => cambiar(["modalidad", "intro"], v)} />
               <ListaEditable
@@ -160,7 +160,7 @@ export default function EditarPagina() {
               />
             </Seccion>
 
-            <Seccion titulo="Programa">
+            <Seccion plegable titulo="Programa" conError={hayErrorEn(errores, "programa")}>
               <CampoTexto etiqueta="Título" valor={c.programa.titulo} onChange={(v) => cambiar(["programa", "titulo"], v)} />
               <CampoTexto etiqueta="Introducción" area valor={c.programa.intro} onChange={(v) => cambiar(["programa", "intro"], v)} />
               <ListaEditable
@@ -187,7 +187,7 @@ export default function EditarPagina() {
               />
             </Seccion>
 
-            <Seccion titulo="Dirección académica">
+            <Seccion plegable titulo="Dirección académica" conError={hayErrorEn(errores, "direccion")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <CampoTexto max={60} etiqueta="Etiqueta" valor={c.direccion.etiqueta} onChange={(v) => cambiar(["direccion", "etiqueta"], v)} placeholder="DIRECCIÓN ACADÉMICA" />
                 <CampoTexto max={150} etiqueta="Nombre" valor={c.direccion.nombre} onChange={(v) => cambiar(["direccion", "nombre"], v)} />
@@ -220,13 +220,13 @@ export default function EditarPagina() {
               />
             </Seccion>
 
-            <Seccion titulo="Valores e inscripción" descripcion="Los precios salen de los planes de pago (Configuración).">
+            <Seccion plegable titulo="Valores e inscripción" conError={hayErrorEn(errores, "valores")} descripcion="Los precios salen de los planes de pago (Configuración).">
               <CampoTexto etiqueta="Título" valor={c.valores.titulo} onChange={(v) => cambiar(["valores", "titulo"], v)} />
               <CampoTexto etiqueta="Introducción" area valor={c.valores.intro} onChange={(v) => cambiar(["valores", "intro"], v)} />
               <CampoTexto etiqueta="Requisitos para cursar" area valor={c.valores.requisitos} onChange={(v) => cambiar(["valores", "requisitos"], v)} />
             </Seccion>
 
-            <Seccion titulo="Cierre" descripcion="El recuadro final con el botón de inscripción.">
+            <Seccion plegable titulo="Cierre" conError={hayErrorEn(errores, "cierre")} descripcion="El recuadro final con el botón de inscripción.">
               <CampoTexto etiqueta="Título" valor={c.cierre.titulo} onChange={(v) => cambiar(["cierre", "titulo"], v)} />
               <CampoTexto etiqueta="Texto" valor={c.cierre.texto} onChange={(v) => cambiar(["cierre", "texto"], v)} />
             </Seccion>

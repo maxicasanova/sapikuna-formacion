@@ -9,6 +9,11 @@ export function errorDe(errores, ...camino) {
   return null;
 }
 
+/** Si hay algún error en alguna de esas claves del contenido (una sección del formulario). */
+export function hayErrorEn(errores, ...claves) {
+  return claves.some((clave) => listarErrores(errores?.[clave]).length > 0);
+}
+
 /** Todos los errores (anidados) como "Programa › cátedras 2 › título: mensaje", para no perder ninguno.
  * `nombres` traduce las claves del contenido a palabras. */
 export function listarErrores(errores, nombres = {}, camino = []) {
