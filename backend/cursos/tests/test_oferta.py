@@ -155,7 +155,7 @@ def test_should_create_and_update_a_cohort():
     cliente = _cliente()
     respuesta = cliente.post(
         f"{BASE}/ediciones/",
-        {"curso": curso.pk, "nombre": "Cohorte 2028", "slug": "diplomatura-2028",
+        {"curso": curso.pk, "nombre": "Cohorte 2028", "slug": "formacion-2028",
          "fecha_inicio": "2028-04-03", "fecha_fin": "2028-09-15", "cupo": None},
         format="json",
     )

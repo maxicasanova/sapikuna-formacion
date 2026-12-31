@@ -125,15 +125,15 @@ describe("Encabezado", () => {
       const { unmount } = renderizar(ruta);
       const sitio = within(screen.getByRole("navigation", { name: "Sitio" }));
       expect(sitio.getAllByRole("link").map((l) => l.textContent)).toEqual([
-        "Diplomatura", "La escuela", "Talleres", "Iniciar sesión",
+        "Formación", "La escuela", "Talleres", "Iniciar sesión",
       ]);
       unmount();
     }
   });
 
   it.each([
-    ["/", "Diplomatura"],
-    ["/inscripcion/diplomatura-2027", "Diplomatura"],
+    ["/", "Formación"],
+    ["/inscripcion/formacion-2027", "Formación"],
     ["/escuela", "La escuela"],
     ["/talleres/packs/inicial", "Talleres"],
   ])("test_should_mark_the_current_site_section_when_on_%s", (ruta, actual) => {

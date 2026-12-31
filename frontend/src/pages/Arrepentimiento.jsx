@@ -83,7 +83,7 @@ export default function Arrepentimiento() {
             className={CLASES_INPUT}
             value={datos.referencia}
             onChange={cambiar("referencia")}
-            placeholder="Ej.: Diplomatura en Telar, cohorte abril 2027"
+            placeholder="Ej.: Formación en Telar, cohorte abril 2027"
             required
           />
         </Campo>

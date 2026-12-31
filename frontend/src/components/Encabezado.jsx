@@ -7,9 +7,9 @@ import Marca from "./Marca";
 import MenuCuenta from "./MenuCuenta";
 
 // Las mismas secciones en todas las páginas. Programa, modalidad y valores
-// son partes de la página de la diplomatura, no ítems del menú.
+// son partes de la página de la formación, no ítems del menú.
 const SECCIONES = [
-  { texto: "Diplomatura", a: "/", activa: (p) => p === "/" || p.startsWith("/inscripcion/") },
+  { texto: "Formación", a: "/", activa: (p) => p === "/" || p.startsWith("/inscripcion/") },
   { texto: "La escuela", a: "/escuela", activa: (p) => p === "/escuela" },
   { texto: "Talleres", a: "/talleres", activa: (p) => p === "/talleres" || p.startsWith("/talleres/") },
 ];

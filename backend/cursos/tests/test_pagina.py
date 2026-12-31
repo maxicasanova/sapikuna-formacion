@@ -19,7 +19,7 @@ def _cliente(*codenames):
 
 
 CONTENIDO = {
-    "etiqueta": "DIPLOMATURA",
+    "etiqueta": "FORMACIÓN",
     "chips": ["Híbrida"],
     "foto_portada": "https://fotos.example.com/tapiz.jpg",
     "credenciales": [{"titulo": "Desde 2010", "texto": "Taller"}],
@@ -92,7 +92,7 @@ def test_should_drop_unknown_keys():
 @pytest.mark.django_db
 def test_should_feature_a_cohort_and_show_it_with_its_page_on_the_home(api_client):
     edicion = EdicionFactory()
-    PaginaCurso.objects.create(curso=edicion.curso, contenido={"etiqueta": "DIPLOMATURA"})
+    PaginaCurso.objects.create(curso=edicion.curso, contenido={"etiqueta": "FORMACIÓN"})
     cliente, _ = _cliente("puede_gestionar_oferta")
 
     respuesta = cliente.post(f"/api/v1/escuela/ediciones/{edicion.pk}/destacar/")
@@ -100,7 +100,7 @@ def test_should_feature_a_cohort_and_show_it_with_its_page_on_the_home(api_clien
     assert respuesta.status_code == 200 and respuesta.json()["destacada"] is True
     portada = api_client.get(f"/api/v1/publico/escuelas/{edicion.curso.escuela.slug}/portada/").json()
     assert portada["edicion_destacada"] == edicion.slug
-    assert portada["pagina"]["etiqueta"] == "DIPLOMATURA"
+    assert portada["pagina"]["etiqueta"] == "FORMACIÓN"
 
 
 @pytest.mark.django_db
@@ -139,10 +139,10 @@ def test_should_return_404_for_an_inactive_school(api_client):
 
 
 @pytest.mark.django_db
-def test_should_seed_the_diploma_page_and_feature_its_cohort(api_client):
+def test_should_seed_the_formacion_page_and_feature_its_cohort(api_client):
     call_command("seed_sapikuna")
     portada = api_client.get("/api/v1/publico/escuelas/sapikuna/portada/").json()
-    assert portada["edicion_destacada"] == "diplomatura-2027"
+    assert portada["edicion_destacada"] == "formacion-2027"
     assert len(portada["pagina"]["programa"]["bloques"]) == 3
     assert portada["pagina"]["direccion"]["nombre"] == "Prof. Marisa Taborelli"
 
