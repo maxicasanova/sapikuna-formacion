@@ -67,6 +67,7 @@ Registro de cada dependencia agregada o cambiada, según el skill `dependency-se
 - **Decisión**: instalado, con OK explícito del usuario
 - **Motivo de instalación**: validar y volver a codificar las fotos y el material subidos desde el panel. Elimina metadatos y cualquier contenido escondido.
 - **Reducción de superficie**: `Image.open(..., formats=["JPEG", "PNG", "WEBP"])`, así nunca se usan los parsers de PSD, FITS, PDF, fuentes, etc. Tiene un tope de píxeles y las advertencias de "decompression bomb" se tratan como error.
+- **Excepción en el CI (2026-12-31)**: `pip-audit` ignora solo GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 (MODERATE, publicada el 2026-12-22), con OK explícito del usuario. Es una caída del proceso al dividir con `ImageMath` sobre una imagen TIFF armada a propósito. No nos alcanza: el código no usa `ImageMath` y solo abre JPEG, PNG y WEBP. No hay versión corregida (la última es la 13.0.0). **Sacar la excepción y actualizar Pillow apenas salga**; mientras tanto, no usar `ImageMath` ni aceptar TIFF.
 
 ## google-auth 2.63.3 — 2026-12-13
 - **Tipo**: Python
