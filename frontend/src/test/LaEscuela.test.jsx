@@ -63,6 +63,32 @@ describe("La escuela", () => {
     expect(screen.queryByRole("heading", { name: "Tres líneas de acción" })).not.toBeInTheDocument();
   });
 
+  it("test_should_show_gallery_videos_without_tracking_cookies_when_there_are_no_photos", async () => {
+    const galeria = { titulo: "", fotos: [], videos: [{ link: "https://youtu.be/LXIXKJcUxtk", titulo: "Canción de Sapikuna" }] };
+    publicoApi.institucional.mockResolvedValue({ data: { escuela: { nombre: "Sapikuna" }, contenido: { ...CONTENIDO, galeria } } });
+    renderizar("/escuela");
+    expect(await screen.findByRole("heading", { name: "Galería" })).toBeInTheDocument();
+    expect(screen.getByTitle("Canción de Sapikuna").getAttribute("src")).toContain("https://www.youtube-nocookie.com/embed/LXIXKJcUxtk");
+  });
+
+  it("test_should_send_the_video_link_and_show_its_error_when_it_is_not_from_youtube", async () => {
+    const user = userEvent.setup();
+    auth.valor = { usuario: usuario({ puede_editar_pagina: true }), cargando: false, logout: vi.fn() };
+    paginaEscuelaApi.guardar.mockRejectedValue({
+      response: { status: 400, data: { errors: { galeria: { videos: { 0: { link: ["Pegá un link de un video de YouTube."] } } } } } },
+    });
+    renderizar("/panel/escuela");
+
+    await user.click(await screen.findByRole("button", { name: "+ Agregar video" }));
+    await user.click(screen.getByRole("button", { name: "+ Agregar video" }));
+    // El primer renglón queda vacío: no se manda, y el error se ve en el que sigue.
+    await user.type(screen.getByLabelText("Link de YouTube 2"), "https://vimeo.com/1");
+    await user.click(screen.getByRole("button", { name: "Guardar la página" }));
+
+    expect(paginaEscuelaApi.guardar.mock.calls[0][0].galeria.videos).toEqual([{ link: "https://vimeo.com/1", titulo: "" }]);
+    expect(await screen.findByText("Galería › videos › 1 › link: Pegá un link de un video de YouTube.")).toBeInTheDocument();
+  });
+
   it("test_should_show_an_error_when_the_page_cannot_be_loaded", async () => {
     publicoApi.institucional.mockRejectedValue(new Error("red"));
     renderizar("/escuela");

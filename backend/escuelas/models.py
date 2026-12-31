@@ -1,4 +1,7 @@
+from django.core.validators import RegexValidator
 from django.db import models
+
+USUARIO_INSTAGRAM = RegexValidator(r"^[A-Za-z0-9._]{1,30}\Z", "Escribí solo el usuario, sin @ ni link.")
 
 
 class Escuela(models.Model):
@@ -9,6 +12,13 @@ class Escuela(models.Model):
     slug = models.SlugField(unique=True)
     email_contacto = models.EmailField()
     whatsapp = models.CharField(max_length=30, blank=True)
+    # Solo el usuario (sin @): el link se arma en escuelas.datos.link_instagram.
+    instagram_formacion = models.CharField(
+        max_length=30, blank=True, default="", db_default="", validators=[USUARIO_INSTAGRAM]
+    )
+    instagram_taller = models.CharField(
+        max_length=30, blank=True, default="", db_default="", validators=[USUARIO_INSTAGRAM]
+    )
     activa = models.BooleanField(default=True)
     # Cohorte que muestra la página principal. Se elige desde el panel, así una
     # cohorte nueva se publica sin tocar código.

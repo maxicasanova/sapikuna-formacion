@@ -20,6 +20,7 @@ const SECCIONES = [
   { to: "/panel/campus", texto: "Clases y material", permiso: "puede_gestionar_campus" },
   { to: "/panel/pagina", texto: "Página principal", permiso: "puede_editar_pagina" },
   { to: "/panel/escuela", texto: "Página La escuela", permiso: "puede_editar_pagina" },
+  { to: "/panel/residencias", texto: "Residencias", permiso: "puede_gestionar_oferta" },
   { to: "/panel/configuracion", texto: "Configuración", permiso: "puede_gestionar_oferta" },
 ];
 

@@ -14,11 +14,21 @@ import { PAGE_CONTAINER } from "../styles/layout";
 import { errorDe, listarErrores } from "../utils/erroresPagina";
 import { mensajeDeError } from "../utils/formato";
 
+/** Saca los renglones de la galería que quedaron sin completar, así un error se marca en el renglón que se ve. */
+const sinVacios = (contenido) => ({
+  ...contenido,
+  galeria: {
+    ...contenido.galeria,
+    fotos: contenido.galeria.fotos.filter((f) => f.foto.trim()),
+    videos: (contenido.galeria.videos ?? []).filter((v) => v.link.trim()),
+  },
+});
+
 const NOMBRES = {
   titulo: "Título", bajada: "Bajada", foto_portada: "Foto principal", foto_portada_alt: "Descripción de la foto",
   historia: "Historia", parrafos: "párrafos", objetivos: "Objetivos", items: "elementos", lineas: "Líneas de acción",
   intro: "introducción", texto: "texto o detalle", trayectoria: "Recorrido", hitos: "hitos", anio: "año", galeria: "Galería",
-  fotos: "fotos", foto: "foto", alt: "descripción", non_field_errors: "",
+  fotos: "fotos", foto: "foto", videos: "videos", link: "link", alt: "descripción", non_field_errors: "",
 };
 
 /** Textos y fotos de la página "La escuela" (permiso puede_editar_pagina). */
@@ -60,8 +70,10 @@ export default function EditarEscuela() {
     setEnviando(true);
     setErrores({});
     setError(null);
+    const aGuardar = sinVacios(contenido);
+    setContenido(aGuardar);
     try {
-      const { data } = await paginaEscuelaApi.guardar(contenido);
+      const { data } = await paginaEscuelaApi.guardar(aGuardar);
       setContenido(data.contenido);
       setVersion((v) => v + 1);
       setGuardado(true);
@@ -167,7 +179,7 @@ export default function EditarEscuela() {
               />
             </Seccion>
 
-            <Seccion titulo="Galería" descripcion="Fotos de obras, del taller y de los encuentros. Hasta 24.">
+            <Seccion titulo="Galería" descripcion="Hasta 24 fotos y 12 videos de YouTube (públicos o “no listados”).">
               <CampoTexto max={150} etiqueta="Título" valor={c.galeria.titulo} onChange={(v) => cambiar(["galeria", "titulo"], v)} placeholder="Galería" />
               <ListaEditable
                 etiqueta="Foto"
@@ -185,6 +197,27 @@ export default function EditarEscuela() {
                       error={errorDe(errores, "galeria", "fotos", i, "foto")}
                     />
                     <CampoTexto max={200} etiqueta="Descripción (se muestra debajo)" valor={item.alt} onChange={(v) => set({ ...item, alt: v })} />
+                  </div>
+                )}
+              />
+              <ListaEditable
+                etiqueta="Video"
+                items={c.galeria.videos ?? []}
+                maximo={12}
+                textoAgregar="+ Agregar video"
+                nuevo={() => ({ link: "", titulo: "" })}
+                onChange={(v) => cambiar(["galeria", "videos"], v)}
+                renderItem={(item, set, i) => (
+                  <div className="rounded-lg border border-arena-borde p-3 grid gap-3 sm:grid-cols-2">
+                    <CampoTexto
+                      max={300}
+                      etiqueta={`Link de YouTube ${i + 1}`}
+                      valor={item.link}
+                      onChange={(v) => set({ ...item, link: v })}
+                      placeholder="https://www.youtube.com/watch?v=…"
+                      error={errorDe(errores, "galeria", "videos", i, "link")}
+                    />
+                    <CampoTexto max={150} etiqueta="Título del video" valor={item.titulo} onChange={(v) => set({ ...item, titulo: v })} />
                   </div>
                 )}
               />

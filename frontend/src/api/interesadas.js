@@ -3,8 +3,9 @@ import { client } from "./client";
 export const interesadasApi = {
   listar: () => client.get("/escuela/interesadas/"),
   exportar: () => client.get("/escuela/interesadas/exportar/", { responseType: "blob" }),
-  estadoAviso: () => client.get("/escuela/interesadas/estado_aviso/"),
-  avisar: () => client.post("/escuela/interesadas/avisar/"),
+  // Sin residencia: la lista de la formación.
+  estadoAviso: (residencia) => client.get("/escuela/interesadas/estado_aviso/", { params: residencia ? { residencia } : {} }),
+  avisar: (residencia) => client.post("/escuela/interesadas/avisar/", residencia ? { residencia } : {}),
   borrar: (id) => client.delete(`/escuela/interesadas/${id}/`),
 };
 

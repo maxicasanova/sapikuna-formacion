@@ -137,3 +137,29 @@ def test_should_seed_the_school_page_only_when_it_is_empty(api_client):
     Escuela.objects.filter(slug="sapikuna").update(pagina_institucional={"titulo": "Editada"})
     call_command("seed_sapikuna")
     assert Escuela.objects.get(slug="sapikuna").pagina_institucional == {"titulo": "Editada"}
+
+
+@pytest.mark.django_db
+def test_should_store_gallery_videos_as_a_canonical_youtube_link_and_drop_empty_rows():
+    EscuelaFactory()
+    videos = [{"link": "https://www.youtube.com/watch?v=LXIXKJcUxtk&t=5s", "titulo": "Canción"}, {"link": " ", "titulo": "vacío"}]
+    datos = _cliente("puede_editar_pagina").put(URL, {"contenido": {"galeria": {"videos": videos}}}, format="json").json()
+    assert datos["contenido"]["galeria"]["videos"] == [{"link": "https://youtu.be/LXIXKJcUxtk", "titulo": "Canción"}]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "videos",
+    [[{"link": "https://vimeo.com/123456"}], [{"link": "https://evil.com/watch?v=LXIXKJcUxtk"}], [{"link": "https://youtu.be/LXIXKJcUxtk"}] * 13],
+)
+def test_should_reject_gallery_videos_when_they_are_not_from_youtube_or_too_many(videos):
+    EscuelaFactory()
+    respuesta = _cliente("puede_editar_pagina").put(URL, {"contenido": {"galeria": {"videos": videos}}}, format="json")
+    assert respuesta.status_code == 400 and "galeria" in respuesta.json()["errors"]
+
+
+@pytest.mark.django_db
+def test_should_read_a_page_saved_before_videos_existed(api_client):
+    escuela = EscuelaFactory(pagina_institucional={"galeria": {"titulo": "", "fotos": []}})
+    datos = api_client.get(f"/api/v1/publico/escuelas/{escuela.slug}/institucional/").json()["contenido"]
+    assert datos["galeria"]["videos"] == []

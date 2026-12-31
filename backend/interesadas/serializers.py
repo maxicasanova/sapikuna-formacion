@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Interesada
+from .models import Interesada, Residencia
 
 
 class AnotarseSerializer(serializers.Serializer):
@@ -8,6 +8,8 @@ class AnotarseSerializer(serializers.Serializer):
     email = serializers.EmailField()
     acepta = serializers.BooleanField()
     motivo = serializers.ChoiceField(choices=Interesada.Motivo.choices, default=Interesada.Motivo.APERTURA)
+    # Sin residencia, se anota en la lista de la formación.
+    residencia = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     # Campo trampa: invisible para una persona; si viene con algo, es un bot.
     sitio_web = serializers.CharField(required=False, allow_blank=True, max_length=200)
 
@@ -23,7 +25,21 @@ class AnotarseSerializer(serializers.Serializer):
         return valor
 
 
+class ResidenciaPublicaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Residencia
+        fields = ["id", "nombre", "descripcion", "lugar", "fecha"]
+
+
+class ResidenciaPanelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Residencia
+        fields = ["id", "nombre", "descripcion", "lugar", "fecha", "visible", "orden"]
+
+
 class InteresadaPanelSerializer(serializers.ModelSerializer):
+    residencia_nombre = serializers.CharField(source="residencia.nombre", default=None, read_only=True)
+
     class Meta:
         model = Interesada
-        fields = ["id", "nombre", "email", "motivo", "created_at", "avisada_en"]
+        fields = ["id", "nombre", "email", "motivo", "residencia", "residencia_nombre", "created_at", "avisada_en"]

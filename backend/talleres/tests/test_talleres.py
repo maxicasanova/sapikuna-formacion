@@ -11,7 +11,8 @@ from rest_framework.test import APIClient
 from archivos.models import Archivo
 from archivos.services import limpiar_huerfanos
 from talleres.models import Acceso, MaterialTaller, Solicitud
-from talleres.services import dar_acceso, id_de_youtube
+from core.youtube import id_de_youtube
+from talleres.services import dar_acceso
 from usuarios.models import Usuario
 from usuarios.email_confirmado import confirmar
 from usuarios.tests.factories import UsuarioFactory

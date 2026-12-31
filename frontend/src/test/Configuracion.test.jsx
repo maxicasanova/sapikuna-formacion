@@ -212,10 +212,13 @@ describe("Configuración", () => {
 
     const campo = await screen.findByLabelText("WhatsApp (con código de país)");
     await user.type(campo, "+54 9 381 555-1234");
+    await user.type(screen.getByLabelText("Instagram del taller"), "@sapikuna");
     const seccion = campo.closest("section");
     await user.click(within(seccion).getByRole("button", { name: "Guardar cambios" }));
 
-    expect(escuelaApi.actualizarDatos).toHaveBeenCalledWith({ email_contacto: "hola@sapikuna.com", whatsapp: "+54 9 381 555-1234" });
+    expect(escuelaApi.actualizarDatos).toHaveBeenCalledWith({
+      email_contacto: "hola@sapikuna.com", whatsapp: "+54 9 381 555-1234", instagram_formacion: "", instagram_taller: "@sapikuna",
+    });
   });
 
   it("test_should_preview_a_theme_and_save_it_for_the_whole_site", async () => {

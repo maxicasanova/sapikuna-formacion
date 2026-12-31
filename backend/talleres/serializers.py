@@ -3,7 +3,7 @@ from rest_framework import serializers
 from archivos.models import Archivo
 
 from .models import Acceso, Leccion, MaterialTaller, Pack, Solicitud, Taller
-from .services import id_de_youtube
+from core.youtube import id_de_youtube
 
 MENSAJE_VIDEO = "Pegá el link de un video de YouTube (por ejemplo https://youtu.be/…)."
 
