@@ -26,7 +26,7 @@ export default function Encabezado() {
       {usuario && <BarraAdministracion permisos={usuario.permisos} />}
       <div className={`${PAGE_CONTAINER} relative py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
         <Marca />
-        <nav aria-label="Sitio" className="flex w-full sm:w-auto flex-wrap items-center gap-x-6 text-[15px]">
+        <nav aria-label="Sitio" className="flex w-full sm:ml-auto sm:w-auto flex-wrap items-center gap-x-6 text-[15px]">
           {secciones.map((s) => {
             const activa = s.activa(pathname);
             return (

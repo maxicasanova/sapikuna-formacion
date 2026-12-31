@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { actividadesApi, LIMITE_ENTREGA, MAXIMO_ARCHIVOS } from "../../api/actividades";
 import { useGuardar } from "../../hooks/useGuardar";
 import { mensajeDeError } from "../../utils/formato";
@@ -14,8 +14,16 @@ export default function FormEntrega({ actividad, onEntregada, onCancelar }) {
   const [subiendo, setSubiendo] = useState(0);
   const [erroresSubida, setErroresSubida] = useState([]);
   const entrada = useRef(null);
+  const montado = useRef(true);
   const { enviando, errores, error, guardar } = useGuardar();
   const lugares = MAXIMO_ARCHIVOS - archivos.length;
+
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
 
   async function alElegir(e) {
     const elegidos = [...(e.target.files ?? [])];
@@ -27,6 +35,7 @@ export default function FormEntrega({ actividad, onEntregada, onCancelar }) {
     setSubiendo(cola.length);
     // De a uno: con datos del celular, diez fotos a la vez suelen cortarse.
     for (const archivo of cola) {
+      if (!montado.current) return; // canceló: no se suben los que faltan
       try {
         if (archivo.size > LIMITE_ENTREGA) throw Object.assign(new Error(), { response: { data: { detail: "pesa más de 15 MB." } } });
         const { data } = await actividadesApi.subirArchivo(archivo);

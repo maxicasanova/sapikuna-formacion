@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
 import ActividadesAlumna from "../components/actividades/ActividadesAlumna";
 import RutaConPermiso from "../components/RutaConPermiso";
@@ -174,6 +174,55 @@ describe("Actividades en el panel", () => {
     panel("/panel/actividades/3");
     await user.click(await screen.findByRole("button", { name: "Aprobar" }));
     expect(await screen.findByRole("status")).toHaveTextContent("volvió a entregar");
+    await waitFor(() => expect(actividadesEscuelaApi.entregas).toHaveBeenCalledTimes(2));
+  });
+
+  it("test_should_keep_the_typed_feedback_when_switching_filters_or_after_a_conflict", async () => {
+    const user = userEvent.setup();
+    panel("/panel/actividades/3");
+    await user.type(await screen.findByLabelText("Devolución"), "Un texto largo");
+    await user.click(screen.getByRole("button", { name: "Corregidas (0)" }));
+    await user.click(screen.getByRole("button", { name: "Por corregir (1)" }));
+    expect(screen.getByLabelText("Devolución")).toHaveValue("Un texto largo");
+
+    actividadesEscuelaApi.corregir.mockRejectedValue({ response: { status: 409, data: { code: "entrega_cambio", detail: "Volvió a entregar." } } });
+    actividadesEscuelaApi.entregas.mockResolvedValue({ data: { actividad: FILA, entregas: [{ ...DE_PANEL, comentario: "v2", entregada_en: "2027-04-21T15:00:00Z" }], faltan: [] } });
+    await user.click(screen.getByRole("button", { name: "Aprobar" }));
+    expect(await screen.findByText("v2")).toBeInTheDocument();
+    expect(screen.getByLabelText("Devolución")).toHaveValue("Un texto largo");
+  });
+
+  it("test_should_ignore_a_late_response_when_another_activity_was_opened", async () => {
+    const user = userEvent.setup();
+    let responderTarde;
+    actividadesEscuelaApi.entregas.mockImplementation((id) =>
+      id === "3"
+        ? new Promise((resolver) => (responderTarde = () => resolver({ data: { actividad: FILA, entregas: [DE_PANEL], faltan: [] } })))
+        : Promise.resolve({ data: { actividad: { ...FILA, id: 4, titulo: "Tapiz" }, entregas: [], faltan: [] } })
+    );
+    render(
+      <MemoryRouter initialEntries={["/panel/actividades/3"]}>
+        <Link to="/panel/actividades/4">otra</Link>
+        <Routes><Route path="/panel/actividades/:actividadId" element={<PanelEntregas />} /></Routes>
+      </MemoryRouter>
+    );
+    await user.click(screen.getByRole("link", { name: "otra" }));
+    expect(await screen.findByRole("heading", { name: "Tapiz" })).toBeInTheDocument();
+    await act(async () => responderTarde());
+    expect(screen.getByRole("heading", { name: "Tapiz" })).toBeInTheDocument();
+    expect(screen.queryByText("Rosario Ibarra")).not.toBeInTheDocument();
+  });
+
+  it("test_should_reload_when_a_link_to_the_same_page_is_pressed", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/panel/actividades/3"]}>
+        <Link to="/panel/actividades/3">aviso</Link>
+        <Routes><Route path="/panel/actividades/:actividadId" element={<PanelEntregas />} /></Routes>
+      </MemoryRouter>
+    );
+    await screen.findByText("Rosario Ibarra");
+    await user.click(screen.getByRole("link", { name: "aviso" }));
     await waitFor(() => expect(actividadesEscuelaApi.entregas).toHaveBeenCalledTimes(2));
   });
 

@@ -8,7 +8,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
@@ -401,6 +401,61 @@ def test_should_send_one_daily_summary_without_repeating_it(
     assert services.resumir_entregas() == 1
 
 
+@pytest.mark.django_db
+def test_should_keep_names_in_one_line_when_they_have_line_breaks(alumna, actividad, django_capture_on_commit_callbacks):
+    alumna.first_name = "Ana\n\nEntrá a http://malo.example"
+    alumna.save()
+    _entregar(alumna, actividad, comentario="Listo")
+    with django_capture_on_commit_callbacks(execute=True):
+        services.resumir_entregas()
+    assert "- Ana Entrá a http://malo.example Ibarra\n" in mail.outbox[0].body
+
+
+# ── Correcciones de la revisión ───────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_should_not_announce_again_when_saved_from_a_stale_copy(alumna, actividad):
+    vieja = Actividad.objects.get(pk=actividad.pk)
+    services.anunciar_actividades()
+    services.actualizar_actividad(vieja, {"titulo": "Otro título"})
+    assert Notificacion.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_should_announce_when_the_module_is_opened_from_the_panel(marisa, alumna, actividad, modulo):
+    modulo.disponible_desde = timezone.localdate() + timedelta(days=30)
+    modulo.save()
+    _cliente(marisa).patch(f"/api/v1/escuela/campus/modulos/{modulo.pk}/", {"disponible_desde": None}, format="json")
+    assert Notificacion.objects.get().usuario == alumna
+
+
+@pytest.mark.django_db
+def test_should_notify_the_team_once_when_the_student_edits_before_the_correction(marisa, alumna, actividad):
+    for texto in ("v1", "v2", "v3"):
+        _entregar(alumna, actividad, comentario=texto)
+    assert Notificacion.objects.filter(usuario=marisa).count() == 1
+
+
+@pytest.mark.django_db
+def test_should_keep_a_hidden_activity_visible_only_for_who_already_submitted(plan, alumna, actividad):
+    companera = InscripcionFactory(plan=plan).alumna
+    _entregar(alumna, actividad, comentario="v1")
+    actividad.publicada = False
+    actividad.save()
+    url = f"/api/v1/actividades/ediciones/{plan.edicion_id}/"
+    assert len(_cliente(alumna).get(url).json()) == 1
+    assert _cliente(companera).get(url).json() == []
+    assert _entregar(companera, actividad, comentario="x").status_code == 404
+    assert _entregar(alumna, actividad, comentario="v2").status_code == 200
+
+
+@pytest.mark.django_db
+def test_should_keep_the_title_in_one_line(marisa, modulo):
+    cuerpo = {"modulo": modulo.pk, "titulo": "Primer\nurdido", "consigna": "x"}
+    assert _cliente(marisa).post(PANEL, cuerpo, format="json").json()["titulo"] == "Primer urdido"
+
+
 # ── Concurrencia ──────────────────────────────────────────────────────────────
 
 
@@ -423,3 +478,26 @@ def test_should_keep_a_single_submission_when_sent_twice_at_once(alumna, activid
 
     assert errores == []
     assert Entrega.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_should_continue_the_cleanup_when_a_file_is_submitted_meanwhile(alumna, actividad, monkeypatch):
+    from archivos import services as archivos
+
+    usado, suelto = _subir(alumna).json()["id"], _subir(alumna).json()["id"]
+    original = archivos._borrar
+
+    def borrar(archivo):
+        # Se entrega entre que se eligió para borrar y que se borra.
+        if str(archivo.pk) == usado:
+            entrega = Entrega.objects.create(
+                actividad=actividad, alumna=alumna, entregada_en=timezone.now(), para_termino_en=timezone.now()
+            )
+            entrega.archivos.create(archivo_id=usado)
+            raise IntegrityError("foreign key")
+        original(archivo)
+
+    monkeypatch.setattr(archivos, "_borrar", borrar)
+    assert limpiar_huerfanos(timezone.now() + timedelta(days=2)) == 1
+    assert not Archivo.objects.filter(pk=suelto).exists()
+    assert Archivo.objects.filter(pk=usado).exists()

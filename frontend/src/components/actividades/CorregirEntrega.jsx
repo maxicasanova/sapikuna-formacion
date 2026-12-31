@@ -6,12 +6,13 @@ import { CLASES_INPUT } from "../Campo";
 import ArchivosEntrega from "./ArchivosEntrega";
 import EstadoEntrega from "./EstadoEntrega";
 
-/** Una entrega con su devolución. `onCorregida(entrega)` al guardar;
+/** Una entrega con su devolución. El texto sin enviar (`borrador`) lo guarda la
+ * página, para no perderlo al cambiar de filtro o si la lista se recarga. `onCorregida(entrega)` al guardar;
  * `onCambio()` si la alumna volvió a entregar mientras tanto. */
-export default function CorregirEntrega({ entrega, onCorregida, onCambio }) {
+export default function CorregirEntrega({ entrega, borrador, onBorrador, onCorregida, onCambio }) {
   const pendiente = entrega.estado === "entregada";
-  const [abierta, setAbierta] = useState(pendiente);
-  const [devolucion, setDevolucion] = useState(pendiente ? "" : entrega.devolucion);
+  const [abierta, setAbierta] = useState(pendiente || borrador !== undefined);
+  const devolucion = borrador ?? (pendiente ? "" : entrega.devolucion);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -57,7 +58,7 @@ export default function CorregirEntrega({ entrega, onCorregida, onCambio }) {
               className={`${CLASES_INPUT} min-h-[96px]`}
               maxLength={3000}
               value={devolucion}
-              onChange={(e) => setDevolucion(e.target.value)}
+              onChange={(e) => onBorrador(e.target.value)}
               placeholder="Obligatoria si le pedís que la rehaga."
             />
           </label>

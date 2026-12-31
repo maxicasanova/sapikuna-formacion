@@ -3,7 +3,7 @@ import logging
 from collections import defaultdict
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, ProtectedError, Q, Sum
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -23,6 +23,12 @@ logger = logging.getLogger(__name__)
 PERMISO = "campus.puede_gestionar_campus"
 MAXIMO_ARCHIVOS = 10
 MAXIMO_BYTES_POR_ALUMNA = 500 * 1024 * 1024
+
+
+def nombre_de(usuario):
+    """Nombre para mostrar en avisos y emails que lee otra persona, en un solo
+    renglón: con saltos de línea se podría armar un párrafo falso en el email."""
+    return " ".join(usuario.get_full_name().split()) or usuario.email
 
 
 def _no_encontrada():
@@ -58,15 +64,30 @@ def actividades_de_la_escuela():
     )
 
 
-def anunciar_actividades(solo=None, hoy=None):
+def actualizar_actividad(actividad, datos):
+    """Con la fila bloqueada y guardando solo lo que cambió: dos ediciones a la
+    vez (o una edición y la tarea diaria) no anuncian dos veces."""
+    with transaction.atomic():
+        actividad = Actividad.objects.select_for_update().get(pk=actividad.pk)
+        for campo, valor in datos.items():
+            setattr(actividad, campo, valor)
+        if datos:
+            actividad.save(update_fields=list(datos))
+        anunciar_actividades(solo=actividad)
+    return actividad
+
+
+def anunciar_actividades(solo=None, modulo=None, hoy=None):
     """Avisa en la campanita las actividades que las alumnas ya pueden ver y
-    todavía no se anunciaron. Corre al guardar una y una vez por día (las de
-    módulos que se habilitan ese día). Cada una se anuncia una sola vez."""
+    todavía no se anunciaron. Corre al guardar una, al
+    guardar su módulo y una vez por día (las de módulos que se habilitan ese día). Cada una se anuncia una sola vez."""
     hoy = hoy or timezone.localdate()
     with transaction.atomic():
         pendientes = _visibles(hoy).filter(anunciada_en__isnull=True)
         if solo is not None:
             pendientes = pendientes.filter(pk=solo.pk)
+        if modulo is not None:
+            pendientes = pendientes.filter(modulo=modulo)
         pendientes = list(
             pendientes.select_related("modulo__edicion").order_by("id").select_for_update(of=("self",), skip_locked=True)
         )
@@ -85,8 +106,9 @@ def anunciar_actividades(solo=None, hoy=None):
 
 def borrar_actividad(actividad):
     try:
-        actividad.delete()
-    except ProtectedError:
+        with transaction.atomic():
+            actividad.delete()
+    except (ProtectedError, IntegrityError):  # IntegrityError: entregaron justo mientras se borraba
         raise ErrorDeNegocio(
             "Esta actividad ya tiene entregas. Ocultala en vez de borrarla.", code="actividad_con_entregas"
         )
@@ -112,12 +134,19 @@ def entregas_de(actividad):
 # ── Alumna ────────────────────────────────────────────────────────────────────
 
 
+def _para(alumna, hoy):
+    return Actividad.objects.filter(
+        Q(pk__in=_visibles(hoy).values("pk")) | Q(pk__in=Entrega.objects.filter(alumna=alumna).values("actividad_id"))
+    )
+
+
 def actividades_para_alumna(alumna, edicion_id, hoy=None):
     """[(actividad, su entrega o None)] de una cohorte donde está confirmada."""
     if not inscripta_confirmada(alumna, edicion_id):
         raise _no_encontrada()
+    # Lo que ya entregó lo sigue viendo aunque después se oculte: ahí está su devolución.
     actividades = list(
-        _visibles(hoy or timezone.localdate()).filter(modulo__edicion_id=edicion_id).select_related("modulo")
+        _para(alumna, hoy or timezone.localdate()).filter(modulo__edicion_id=edicion_id).select_related("modulo")
     )
     propias = {
         e.actividad_id: e
@@ -157,8 +186,10 @@ def entregar(alumna, actividad_id, *, comentario="", archivos=(), ahora=None):
 
     with transaction.atomic():
         actividad = (
-            _visibles(timezone.localdate(ahora))
+            _para(alumna, timezone.localdate(ahora))
             .select_related("modulo__edicion")
+            # Que no la borren mientras se entrega.
+            .select_for_update(of=("self",), no_key=True)
             .filter(pk=actividad_id)
             .first()
         )
@@ -171,6 +202,8 @@ def entregar(alumna, actividad_id, *, comentario="", archivos=(), ahora=None):
         entrega = Entrega.objects.select_for_update().get(pk=entrega.pk)
         if entrega.estado == Entrega.Estado.APROBADA:
             raise ErrorDeNegocio("Esta actividad ya está aprobada.", code="entrega_aprobada")
+
+        avisar = nueva or entrega.estado == Entrega.Estado.REHACER
 
         # Solo archivos que subió ella y que no son parte de otra entrega.
         validos = {
@@ -195,13 +228,14 @@ def entregar(alumna, actividad_id, *, comentario="", archivos=(), ahora=None):
         entrega.resumida_en = None
         entrega.save()
 
-        nombre = alumna.get_full_name() or alumna.email
-        notificar(
-            equipo_con_permiso(PERMISO),
-            f"{nombre} {'entregó' if nueva else 'volvió a entregar'}: {actividad.titulo}",
-            f"/panel/actividades/{actividad.pk}",
-            str(actividad.modulo),
-        )
+        # Un retoque antes de la corrección no vuelve a avisar.
+        if avisar:
+            notificar(
+                equipo_con_permiso(PERMISO),
+                f"{nombre_de(alumna)} {'entregó' if nueva else 'volvió a entregar'}: {actividad.titulo}",
+                f"/panel/actividades/{actividad.pk}",
+                str(actividad.modulo),
+            )
     return entrega
 
 
@@ -279,7 +313,13 @@ def resumir_entregas():
                 f"{escuela.nombre}: {total} {'entrega nueva' if total == 1 else 'entregas nuevas'} para corregir",
                 "resumen_entregas",
                 {
-                    "actividades": [{"actividad": a, "entregas": es} for a, es in por_actividad.items()],
+                    "actividades": [
+                        {
+                            "actividad": a,
+                            "entregas": [{"nombre": nombre_de(e.alumna), "tarde": e.fuera_de_termino} for e in es],
+                        }
+                        for a, es in por_actividad.items()
+                    ],
                     "url": f"{settings.FRONTEND_URL}/panel/actividades",
                     "escuela": escuela,
                 },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { actividadesEscuelaApi } from "../api/actividades";
 import { campusEscuelaApi } from "../api/campus";
@@ -20,13 +20,18 @@ export default function PanelActividades() {
   const [error, setError] = useState(null);
   const [editando, setEditando] = useState(null); // {actividad} | {}
 
+  const pedido = useRef(0);
+
   const cargar = useCallback(async () => {
     if (!edicionId) return;
+    const este = ++pedido.current;
     try {
       const [m, a] = await Promise.all([campusEscuelaApi.modulos(edicionId), actividadesEscuelaApi.listar(edicionId)]);
+      if (este !== pedido.current) return; // llegó tarde: ya se eligió otra cohorte
       setDatos({ edicion: edicionId, modulos: m.data, actividades: a.data });
       setError(null);
     } catch (e) {
+      if (este !== pedido.current) return;
       setError(mensajeDeError(e, "No pudimos cargar las actividades."));
     }
   }, [edicionId]);

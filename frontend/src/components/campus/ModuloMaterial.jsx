@@ -70,7 +70,7 @@ export default function ModuloMaterial({ modulo, materiales, onCambio }) {
           <button type="button" onClick={guardarDisponible} disabled={enviando} className={`${CLASES_ACCION} underline text-cochinilla`}>Guardar</button>
           {confirmandoBorrado ? (
             <>
-              <span>¿Borrar el módulo y su material?</span>
+              <span>¿Borrar el módulo, su material y sus actividades?</span>
               <button type="button" onClick={borrarModulo} className={`${CLASES_ACCION} text-red-700 underline`}>Sí, borrar</button>
               <button type="button" onClick={() => setConfirmandoBorrado(false)} className={`${CLASES_ACCION} px-2 underline`}>No</button>
             </>

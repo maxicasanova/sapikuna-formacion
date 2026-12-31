@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .models import Actividad, Entrega
-from .services import MAXIMO_ARCHIVOS
+from .services import MAXIMO_ARCHIVOS, nombre_de
 
 
 def _archivos(entrega, base):
@@ -28,6 +28,9 @@ class ActividadEscuelaSerializer(serializers.ModelSerializer):
             "id", "modulo", "modulo_titulo", "titulo", "consigna", "fecha_limite", "publicada", "orden",
             "total_entregas", "por_corregir",
         ]
+
+    def validate_titulo(self, valor):
+        return " ".join(valor.split())  # va en el asunto de un email: un solo renglón
 
     def validate_modulo(self, valor):
         if self.instance is not None and valor.edicion_id != self.instance.modulo.edicion_id:
@@ -56,7 +59,7 @@ class EntregaEscuelaSerializer(serializers.ModelSerializer):
 
 
 def persona(usuario):
-    return {"id": usuario.pk, "nombre": usuario.get_full_name() or usuario.email, "email": usuario.email}
+    return {"id": usuario.pk, "nombre": nombre_de(usuario), "email": usuario.email}
 
 
 class CorregirSerializer(serializers.Serializer):

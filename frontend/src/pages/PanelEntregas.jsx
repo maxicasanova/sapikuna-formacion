@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { actividadesEscuelaApi } from "../api/actividades";
 import CorregirEntrega from "../components/actividades/CorregirEntrega";
 import Encabezado from "../components/Encabezado";
@@ -10,17 +10,23 @@ import { formatoFecha, mensajeDeError } from "../utils/formato";
 /** Entregas de una actividad: corregir, revisar lo corregido y ver quién falta. */
 export default function PanelEntregas() {
   const { actividadId } = useParams();
+  const { key: visita } = useLocation(); // cambia también al tocar un aviso que lleva a esta misma página
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [filtro, setFiltro] = useState("pendientes");
+  const [borradores, setBorradores] = useState({}); // devoluciones sin enviar: sobreviven al filtro y a la recarga
+  const pedido = useRef(0);
 
   const cargar = useCallback(async () => {
+    const este = ++pedido.current;
     try {
       const { data } = await actividadesEscuelaApi.entregas(actividadId);
+      if (este !== pedido.current) return; // llegó tarde: ya se pidió otra actividad
       setDatos(data);
       setError(null);
     } catch (e) {
+      if (este !== pedido.current) return;
       setError(e?.response?.status === 404 ? "Esa actividad ya no existe." : mensajeDeError(e, "No pudimos cargar las entregas."));
     }
   }, [actividadId]);
@@ -29,8 +35,12 @@ export default function PanelEntregas() {
     setDatos(null);
     setAviso(null);
     setFiltro("pendientes");
+    setBorradores({});
+  }, [actividadId]);
+
+  useEffect(() => {
     cargar();
-  }, [cargar]);
+  }, [cargar, visita]);
 
   const pendientes = datos?.entregas.filter((e) => e.estado === "entregada") ?? [];
   const corregidas = datos?.entregas.filter((e) => e.estado !== "entregada") ?? [];
@@ -42,6 +52,7 @@ export default function PanelEntregas() {
   const visibles = filtro === "pendientes" ? pendientes : corregidas;
 
   function alCorregir(entrega) {
+    setBorradores(({ [entrega.id]: _, ...resto }) => resto);
     setDatos((d) => ({ ...d, entregas: d.entregas.map((e) => (e.id === entrega.id ? entrega : e)) }));
     setAviso(`Listo: le avisamos a ${entrega.alumna.nombre}.`);
   }
@@ -109,6 +120,8 @@ export default function PanelEntregas() {
                   <CorregirEntrega
                     key={`${e.id}-${e.entregada_en}-${e.corregida_en}`}
                     entrega={e}
+                    borrador={borradores[e.id]}
+                    onBorrador={(texto) => setBorradores((b) => ({ ...b, [e.id]: texto }))}
                     onCorregida={alCorregir}
                     onCambio={(mensaje) => {
                       setAviso(mensaje);

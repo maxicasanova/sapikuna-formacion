@@ -61,6 +61,9 @@ class ModuloEscuelaViewSet(_BaseEscuela):
     serializer_class = ModuloEscuelaSerializer
     filtro = ("edicion", "edicion_id")
 
+    def perform_update(self, serializer):
+        services.modulo_guardado(serializer.save())
+
     def perform_destroy(self, modulo):
         services.borrar_modulo(modulo)
 

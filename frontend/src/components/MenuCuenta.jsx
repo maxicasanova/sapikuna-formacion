@@ -24,7 +24,7 @@ export default function MenuCuenta({ usuario, onSalir }) {
   const cerrar = () => setAbierto(false);
 
   return (
-    <div ref={contenedor} className="relative" onBlur={alSalirElFoco}>
+    <div ref={contenedor} onBlur={alSalirElFoco}>
       <button
         ref={boton}
         type="button"
@@ -56,7 +56,8 @@ export default function MenuCuenta({ usuario, onSalir }) {
       <div
         id={idPanel}
         hidden={!abierto}
-        className="absolute right-0 z-20 mt-2 w-64 rounded-lg border border-arena-borde bg-white py-2 shadow-lg"
+        tabIndex={-1} // tocar adentro no cuenta como salir (Safari no enfoca los links)
+        className="absolute right-0 sm:right-6 focus:outline-none z-20 mt-2 w-64 rounded-lg border border-arena-borde bg-white py-2 shadow-lg"
       >
         <div className="px-4 pb-2 mb-2 border-b border-arena-borde">
           <p className="m-0 text-xs text-tinta-suave">Sesión iniciada como</p>

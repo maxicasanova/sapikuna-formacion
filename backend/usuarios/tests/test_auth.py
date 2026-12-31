@@ -1,4 +1,5 @@
 import pytest
+from rest_framework.test import APIClient
 
 from usuarios.models import Usuario
 from usuarios.tests.factories import UsuarioFactory
@@ -129,3 +130,11 @@ def test_should_return_409_when_email_is_taken_between_validation_and_insert():
     with pytest.raises(ErrorDeNegocio) as error:
         serializer.save()
     assert error.value.get_codes() == "email_existente"
+
+
+@pytest.mark.django_db
+def test_should_keep_the_name_in_one_line_when_it_has_line_breaks():
+    datos = {"first_name": "Ana\n\nMaría", "last_name": "Paz\t", "email": "ana@example.com", "password": "clave-Larga-4821"}
+    assert APIClient().post("/api/v1/auth/registro/", datos, format="json").status_code == 201
+    usuario = Usuario.objects.get(email="ana@example.com")
+    assert (usuario.first_name, usuario.last_name) == ("Ana María", "Paz")

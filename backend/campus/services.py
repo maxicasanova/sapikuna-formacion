@@ -1,7 +1,7 @@
 import logging
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -81,10 +81,18 @@ def _validar_modulo(datos, edicion):
         raise ErrorDeNegocio("El módulo es de otra cohorte.", code="modulo_otra_edicion", status_code=400)
 
 
+def modulo_guardado(modulo):
+    """Si al guardarlo se habilitó, se anuncian sus actividades en el momento."""
+    from actividades.services import anunciar_actividades  # import circular
+
+    anunciar_actividades(modulo=modulo)
+
+
 def borrar_modulo(modulo):
     try:
-        modulo.delete()
-    except ProtectedError:
+        with transaction.atomic():
+            modulo.delete()
+    except (ProtectedError, IntegrityError):  # IntegrityError: entregaron justo mientras se borraba
         raise ErrorDeNegocio(
             "Este módulo tiene actividades con entregas de alumnas: no se puede borrar.", code="modulo_con_entregas"
         )

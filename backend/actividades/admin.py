@@ -22,7 +22,9 @@ class ArchivoEntregaInline(admin.TabularInline):
 
 @admin.register(Entrega)
 class EntregaAdmin(admin.ModelAdmin):
-    """Solo lectura: se corrige desde el panel, que avisa a la alumna."""
+    """No se edita: se corrige desde el panel, que avisa a la alumna. Se puede
+    borrar si una alumna pide eliminar sus datos (sus archivos los borra la
+    limpieza diaria)."""
 
     list_display = ("actividad", "alumna", "estado", "entregada_en")
     list_filter = ("estado",)
@@ -32,7 +34,4 @@ class EntregaAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
         return False

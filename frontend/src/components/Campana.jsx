@@ -60,8 +60,9 @@ export default function Campana() {
 
   const { sin_leer: sinLeer, resultados } = datos;
   return (
-    // En el celular el panel se alinea con el borde del encabezado, no con la campana.
-    <div ref={contenedor} className="sm:relative" onBlur={alSalirElFoco}>
+    // Sin `relative`: el panel se alinea con el borde derecho del encabezado, no
+    // con la campana, y así nunca se sale de la pantalla.
+    <div ref={contenedor} onBlur={alSalirElFoco}>
       <button
         ref={boton}
         type="button"
@@ -84,7 +85,8 @@ export default function Campana() {
       <div
         id={idPanel}
         hidden={!abierto}
-        className="absolute right-0 z-20 mt-2 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-lg border border-arena-borde bg-white shadow-lg"
+        tabIndex={-1} // tocar adentro no cuenta como salir (Safari no enfoca los links)
+        className="absolute right-0 sm:right-6 focus:outline-none z-20 mt-2 max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-lg border border-arena-borde bg-white shadow-lg"
       >
         <p className="m-0 border-b border-arena-borde px-4 py-3 font-semibold">Avisos</p>
         {error && <p className="m-0 px-4 py-4 text-sm text-cochinilla" role="alert">No pudimos cargar los avisos.</p>}

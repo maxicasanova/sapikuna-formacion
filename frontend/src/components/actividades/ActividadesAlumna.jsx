@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { actividadesApi } from "../../api/actividades";
 import { formatoFecha, formatoFechaHora, hoyEnArgentina } from "../../utils/formato";
 import ArchivosEntrega from "./ArchivosEntrega";
@@ -75,19 +76,19 @@ function Actividad({ actividad, onEntregada }) {
 
 /** Sección "Actividades" de Mi formación. Sin actividades, no aparece. */
 export default function ActividadesAlumna({ edicionId }) {
+  const { key: visita } = useLocation(); // cambia también al tocar un aviso que lleva a esta misma página
   const [estado, setEstado] = useState({ actividades: [], cargando: true, error: false });
 
   useEffect(() => {
     let activo = true;
-    setEstado({ actividades: [], cargando: true, error: false });
     actividadesApi
       .deCohorte(edicionId)
       .then(({ data }) => activo && setEstado({ actividades: data, cargando: false, error: false }))
-      .catch(() => activo && setEstado({ actividades: [], cargando: false, error: true }));
+      .catch(() => activo && setEstado((e) => ({ ...e, cargando: false, error: true })));
     return () => {
       activo = false;
     };
-  }, [edicionId]);
+  }, [edicionId, visita]);
 
   const { actividades, cargando, error } = estado;
   if (!cargando && !error && !actividades.length) return null;

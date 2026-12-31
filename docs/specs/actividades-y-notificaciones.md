@@ -11,7 +11,8 @@ Pedido del 2026-12-31 (y de Marisa, audio 12.54: que las alumnas suban su proces
 - Cada actividad cuelga de un módulo: título, consigna y fecha límite opcional (vale hasta el final de ese día, hora de Argentina). Permiso: `campus.puede_gestionar_campus`, el mismo de clases y material.
 - La alumna la ve si está publicada y su módulo ya se habilitó (`disponible_desde`), igual que el material.
 - Una actividad con entregas no se borra (409): se oculta. Tampoco se borra un módulo que tenga entregas.
-- Se anuncia una sola vez, en la campanita, cuando la alumna la puede ver: al publicarla o, si el módulo todavía no abrió, el día que abre (tarea diaria).
+- Se anuncia una sola vez, en la campanita, cuando la alumna la puede ver: al publicarla, al habilitar el módulo o el día que abre (tarea diaria). Quien se confirma después no recibe ese aviso, pero la ve en Mi formación.
+- Ocultar una actividad la saca para quienes no entregaron. Quien ya entregó la sigue viendo, con su devolución.
 
 ## 2. Entregas (alumna)
 - Solo inscriptas confirmadas de la cohorte; para cualquier otra persona, 404.
@@ -20,6 +21,8 @@ Pedido del 2026-12-31 (y de Marisa, audio 12.54: que las alumnas suban su proces
 - Puede cambiarla mientras no esté aprobada. Si estaba "para rehacer", vuelve a "entregada" y la devolución anterior queda a la vista.
 - "Fuera de término" compara la fecha límite con la última versión **anterior a la primera corrección**: rehacer algo que se entregó a tiempo no la marca tarde. Si la escuela corre la fecha, se recalcula solo.
 - Tope de 500 MB de archivos por alumna y 100 subidas por hora.
+
+- Si una alumna pide que se borren sus datos, sus entregas se borran desde Django Admin y los archivos, con la limpieza diaria.
 
 ## 3. Corrección (escuela)
 - Por actividad: quién entregó, qué falta corregir y quién no entregó.
@@ -30,7 +33,7 @@ Pedido del 2026-12-31 (y de Marisa, audio 12.54: que las alumnas suban su proces
 | Qué pasa | Campanita | Email |
 |---|---|---|
 | Actividad nueva | alumnas | no |
-| Entrega | equipo de la escuela | un resumen por día (19 h) al email de contacto |
+| Entrega (la primera y cada vez que rehace) | equipo de la escuela | un resumen por día (19 h) al email de contacto |
 | Devolución | alumna | alumna |
 | Cambio en una clase | alumnas | alumnas (ya existía) |
 

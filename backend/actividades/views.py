@@ -51,7 +51,8 @@ class ActividadEscuelaViewSet(viewsets.ModelViewSet):
         services.anunciar_actividades(solo=serializer.save())
 
     def perform_update(self, serializer):
-        services.anunciar_actividades(solo=serializer.save())
+        actividad = services.actualizar_actividad(serializer.instance, serializer.validated_data)
+        serializer.instance = self.get_queryset().get(pk=actividad.pk)
 
     def perform_destroy(self, actividad):
         services.borrar_actividad(actividad)
@@ -109,6 +110,11 @@ class LimiteSubidas(UserRateThrottle):
     rate = "100/hour"
 
 
+class LimiteEntregas(UserRateThrottle):
+    scope = "entregas"
+    rate = "60/hour"
+
+
 class SubirArchivoEntregaView(APIView):
     """POST /actividades/archivos/ (multipart, campo `archivo`)."""
 
@@ -139,6 +145,8 @@ class ArchivoEntregaAlumnaView(APIView):
 
 class EntregarView(APIView):
     """POST /actividades/{id}/entregar/ {comentario, archivos: [ids]}."""
+
+    throttle_classes = [LimiteEntregas]
 
     def post(self, request, actividad_id):
         entrada = EntregarSerializer(data=request.data)
