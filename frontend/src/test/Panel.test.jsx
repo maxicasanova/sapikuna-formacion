@@ -19,7 +19,7 @@ const FILA = {
   estado: "lista_espera",
   estado_display: "Lista de espera",
   alumna: { id: 3, nombre: "Rosario", apellido: "Ibarra", email: "rosario@ejemplo.com" },
-  edicion: { id: 7, nombre: "Cohorte abril 2027", curso: "Diplomatura" },
+  edicion: { id: 7, nombre: "Cohorte abril 2027", curso: "Formación" },
   plan: { id: 1, nombre: "Pago único", moneda: "ARS" },
   documento: "27999888",
   telefono: "+54 9 381",

@@ -21,7 +21,7 @@ const VACIA = {
 
 const PAGINA = {
   ...VACIA,
-  etiqueta: "DIPLOMATURA",
+  etiqueta: "FORMACIÓN",
   foto_portada: "https://fotos.example.com/tapiz.jpg",
   foto_portada_alt: "Tapiz en el telar",
   credenciales: [{ titulo: "Desde 2010", texto: "Taller de telar" }],
@@ -53,10 +53,10 @@ describe("Landing", () => {
     renderizar();
 
     expect(await screen.findByText("ARS 670.000")).toBeInTheDocument();
-    expect(publicoApi.edicion).toHaveBeenCalledWith("diplomatura-2027");
+    expect(publicoApi.edicion).toHaveBeenCalledWith("formacion-2027");
     expect(screen.getByText("6 × ARS 100.000")).toBeInTheDocument();
     const botones = screen.getAllByRole("link", { name: "Inscribirme" });
-    expect(botones[0]).toHaveAttribute("href", "/inscripcion/diplomatura-2027");
+    expect(botones[0]).toHaveAttribute("href", "/inscripcion/formacion-2027");
     expect(screen.getByText("Taller proyectual")).toBeInTheDocument();
     expect(screen.getByText("Prof. Marisa Taborelli")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Tapiz en el telar" })).toHaveAttribute("src", "https://fotos.example.com/tapiz.jpg");

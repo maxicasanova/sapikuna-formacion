@@ -15,7 +15,7 @@ import { archivosApi } from "../api/archivos";
 import { paginaApi } from "../api/oferta";
 
 const CONTENIDO = {
-  etiqueta: "DIPLOMATURA", chips: ["Híbrida"], foto_portada: "", foto_portada_alt: "",
+  etiqueta: "FORMACIÓN", chips: ["Híbrida"], foto_portada: "", foto_portada_alt: "",
   credenciales: [{ titulo: "Desde 2010", texto: "Taller" }, { titulo: "Sello", texto: "IDEP" }],
   modalidad: { titulo: "", intro: "", items: [] },
   programa: { titulo: "Programa", intro: "", bloques: [{ etiqueta: "CÁTEDRA A", titulo: "Taller", temas: ["Urdido", "Montaje"] }] },
@@ -39,7 +39,7 @@ describe("Editar página principal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.valor = { usuario: usuario({ puede_editar_pagina: true }), cargando: false, logout: vi.fn() };
-    paginaApi.cursos.mockResolvedValue({ data: [{ id: 1, nombre: "Diplomatura", publicado: true, destacado: true }] });
+    paginaApi.cursos.mockResolvedValue({ data: [{ id: 1, nombre: "Formación", publicado: true, destacado: true }] });
     paginaApi.obtener.mockResolvedValue({ data: { curso: 1, contenido: CONTENIDO } });
     paginaApi.guardar.mockImplementation((_, contenido) => Promise.resolve({ data: { curso: 1, contenido } }));
   });

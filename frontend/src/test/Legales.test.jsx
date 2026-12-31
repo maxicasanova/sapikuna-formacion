@@ -37,7 +37,7 @@ describe("Páginas legales", () => {
     await user.type(screen.getByLabelText("Nombre y apellido"), "Rosa Paz");
     await user.type(screen.getByLabelText("Email"), "rosa@ejemplo.com");
     await user.type(screen.getByLabelText("DNI o pasaporte"), "30111222");
-    await user.type(screen.getByLabelText("¿Qué contrataste?"), "Diplomatura 2027");
+    await user.type(screen.getByLabelText("¿Qué contrataste?"), "Formación 2027");
     await user.click(screen.getByRole("button", { name: "Enviar pedido de arrepentimiento" }));
 
     expect(arrepentimientoApi.enviar).toHaveBeenCalledWith(

@@ -43,8 +43,8 @@ describe("Campus (panel)", () => {
     auth.valor = { usuario: usuario({ puede_gestionar_campus: true }), cargando: false, logout: vi.fn() };
     campusEscuelaApi.ediciones.mockResolvedValue({
       data: [
-        { id: 9, nombre: "Cohorte 2026", curso: "Diplomatura", fecha_inicio: "2026-03-01", fecha_fin: "2026-03-31" },
-        { id: 7, nombre: "Cohorte abril 2027", curso: "Diplomatura", fecha_inicio: "2027-04-05", fecha_fin: "2099-12-01" },
+        { id: 9, nombre: "Cohorte 2026", curso: "Formación", fecha_inicio: "2026-03-01", fecha_fin: "2026-03-31" },
+        { id: 7, nombre: "Cohorte abril 2027", curso: "Formación", fecha_inicio: "2027-04-05", fecha_fin: "2099-12-01" },
       ],
     });
     campusEscuelaApi.clases.mockResolvedValue({ data: [CLASE] });

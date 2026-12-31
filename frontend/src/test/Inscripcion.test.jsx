@@ -17,7 +17,7 @@ import { publicoApi } from "../api/publico";
 
 function renderizar() {
   return render(
-    <MemoryRouter initialEntries={["/inscripcion/diplomatura-2027"]}>
+    <MemoryRouter initialEntries={["/inscripcion/formacion-2027"]}>
       <Routes>
         <Route path="/inscripcion/:slug" element={<Inscripcion />} />
         <Route path="/inscripciones/:id/resultado" element={<p>pantalla de resultado</p>} />

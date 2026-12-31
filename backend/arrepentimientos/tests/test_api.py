@@ -25,7 +25,7 @@ def _datos(escuela, **extra):
         "nombre": "Rosa Paz",
         "email": "rosa@ejemplo.com",
         "documento": "30111222",
-        "referencia": "Diplomatura 2027, inscripción #33",
+        "referencia": "Formación 2027, inscripción #33",
         "motivo": "Cambié de planes",
     }
     datos.update(extra)

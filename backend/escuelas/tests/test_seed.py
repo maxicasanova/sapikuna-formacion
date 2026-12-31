@@ -11,7 +11,7 @@ from usuarios.tests.factories import UsuarioFactory
 @pytest.mark.django_db
 def test_should_create_school_edition_and_example_plans_when_seeding():
     call_command("seed_sapikuna")
-    edicion = Edicion.objects.get(slug="diplomatura-2027")
+    edicion = Edicion.objects.get(slug="formacion-2027")
     assert edicion.curso.escuela.slug == "sapikuna"
     assert edicion.inscripcion_abierta is False
     assert edicion.planes.count() == 3

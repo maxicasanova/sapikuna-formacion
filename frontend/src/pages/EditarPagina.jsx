@@ -120,7 +120,7 @@ export default function EditarPagina() {
           <form onSubmit={enviar} className="flex flex-col gap-6">
             <Seccion titulo="Portada" descripcion="El nombre y la bajada de la formación se cambian en Configuración.">
               <div className="grid gap-4 sm:grid-cols-2">
-                <CampoTexto max={60} etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="DIPLOMATURA" />
+                <CampoTexto max={60} etiqueta="Etiqueta (arriba del título)" valor={c.etiqueta} onChange={(v) => cambiar(["etiqueta"], v)} error={errorDe(errores, "etiqueta")} placeholder="FORMACIÓN" />
                 <CampoFoto etiqueta="Foto de portada" valor={c.foto_portada} onChange={(v) => cambiar(["foto_portada"], v)} error={errorDe(errores, "foto_portada")} />
                 <CampoTexto max={200} etiqueta="Descripción de la foto (para lectores de pantalla)" valor={c.foto_portada_alt} onChange={(v) => cambiar(["foto_portada_alt"], v)} />
               </div>

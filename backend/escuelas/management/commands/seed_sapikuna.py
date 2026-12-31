@@ -1,4 +1,4 @@
-"""Carga inicial idempotente: escuela Sapikuna, la diplomatura y su cohorte 2027.
+"""Carga inicial idempotente: escuela Sapikuna, la formación y su cohorte 2027.
 
 Los montos son de ejemplo (1.00) a propósito, para que nadie los confunda con
 precios reales: los valores definitivos se cargan por Django Admin.
@@ -27,10 +27,10 @@ PERMISOS_ADMINISTRACION = [
 ]
 MONTO_EJEMPLO = Decimal("1.00")
 
-# Textos iniciales de la página de la diplomatura (salen del material
+# Textos iniciales de la página de la formación (salen del material
 # institucional de Sapikuna). Después se editan desde el panel.
-PAGINA_DIPLOMATURA = {
-    "etiqueta": "DIPLOMATURA",
+PAGINA_FORMACION = {
+    "etiqueta": "FORMACIÓN",
     "chips": ["Híbrida: presencial + virtual", "Sin conocimientos previos"],
     "credenciales": [
         {"titulo": "Interés Cultural", "texto": "Declarado por el Ente Cultural de Tucumán (Res. N.º 1739/01 ECT)"},
@@ -149,7 +149,7 @@ PAGINA_ESCUELA = {
 
 
 class Command(BaseCommand):
-    help = "Crea (si no existen) la escuela Sapikuna, la diplomatura, la cohorte 2027 y planes de ejemplo."
+    help = "Crea (si no existen) la escuela Sapikuna, la formación, la cohorte 2027 y planes de ejemplo."
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -159,16 +159,16 @@ class Command(BaseCommand):
         )
         curso, _ = Curso.objects.get_or_create(
             escuela=escuela,
-            slug="diplomatura-formacion-integral-telar",
+            slug="formacion-integral-telar",
             defaults={
-                "nombre": "Diplomatura en Formación Integral en Telar",
+                "nombre": "Formación Integral en Telar",
                 "bajada": "Un año para aprender el oficio del telar desde la técnica, la historia y el vínculo.",
                 "modalidad": Curso.Modalidad.HIBRIDA,
                 "publicado": True,
             },
         )
         edicion, edicion_creada = Edicion.objects.get_or_create(
-            slug="diplomatura-2027",
+            slug="formacion-2027",
             defaults={
                 "curso": curso,
                 "nombre": "Cohorte abril 2027",
@@ -197,7 +197,7 @@ class Command(BaseCommand):
             )
 
         if not PaginaCurso.objects.filter(curso=curso).exists():
-            entrada = ContenidoPaginaSerializer(data=PAGINA_DIPLOMATURA)
+            entrada = ContenidoPaginaSerializer(data=PAGINA_FORMACION)
             entrada.is_valid(raise_exception=True)
             PaginaCurso.objects.create(curso=curso, contenido=entrada.validated_data)
         if not escuela.pagina_institucional:

@@ -14,7 +14,7 @@ const FUTURO = new Date(Date.now() + 7 * 86400000).toISOString();
 const PASADO = new Date(Date.now() - 7 * 86400000).toISOString();
 
 const DATOS = {
-  edicion: { id: 7, nombre: "Cohorte abril 2027", curso: "Diplomatura en Telar", link_whatsapp: "https://chat.whatsapp.com/grupo" },
+  edicion: { id: 7, nombre: "Cohorte abril 2027", curso: "Formación en Telar", link_whatsapp: "https://chat.whatsapp.com/grupo" },
   clases: [
     { id: 1, tipo: "virtual", tipo_display: "Clase virtual", titulo: "Urdido", inicio: PASADO, duracion_minutos: 120, lugar: "", link_reunion: "https://meet.google.com/a", link_grabacion: "https://drive.google.com/grabacion", cancelada: false, modulo: null },
     { id: 2, tipo: "virtual", tipo_display: "Clase virtual", titulo: "Tejido", inicio: FUTURO, duracion_minutos: 120, lugar: "", link_reunion: "https://meet.google.com/b", link_grabacion: "", cancelada: false, modulo: "Cátedra A" },
@@ -46,7 +46,7 @@ describe("Mi formación", () => {
     campusApi.miFormacion.mockResolvedValue({ data: DATOS });
     renderizar();
 
-    expect(await screen.findByRole("heading", { name: "Diplomatura en Telar" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Formación en Telar" })).toBeInTheDocument();
     expect(campusApi.miFormacion).toHaveBeenCalledWith("7");
     expect(screen.getByRole("link", { name: "Grupo de WhatsApp para dudas" })).toHaveAttribute("href", "https://chat.whatsapp.com/grupo");
     expect(screen.getByRole("link", { name: "Entrar a la clase" })).toHaveAttribute("href", "https://meet.google.com/b");
@@ -82,7 +82,7 @@ describe("Mi formación", () => {
   it("test_should_not_show_the_weekly_program_when_no_module_has_weeks", async () => {
     campusApi.miFormacion.mockResolvedValue({ data: DATOS });
     renderizar();
-    await screen.findByRole("heading", { name: "Diplomatura en Telar" });
+    await screen.findByRole("heading", { name: "Formación en Telar" });
     expect(screen.queryByRole("heading", { name: "Programa semana a semana" })).not.toBeInTheDocument();
   });
 

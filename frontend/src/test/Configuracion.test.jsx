@@ -23,9 +23,9 @@ vi.mock("../context/AuthContext", () => ({ useAuth: () => auth.valor }));
 
 import { ofertaApi } from "../api/oferta";
 
-const CURSO = { id: 1, nombre: "Diplomatura en Telar", slug: "diplomatura", bajada: "", descripcion: "", modalidad: "hibrida", publicado: true };
+const CURSO = { id: 1, nombre: "Formación en Telar", slug: "formacion", bajada: "", descripcion: "", modalidad: "hibrida", publicado: true };
 const EDICION = {
-  id: 7, curso: 1, nombre: "Cohorte abril 2027", slug: "diplomatura-2027", fecha_inicio: "2027-04-05", fecha_fin: "2027-09-17",
+  id: 7, curso: 1, nombre: "Cohorte abril 2027", slug: "formacion-2027", fecha_inicio: "2027-04-05", fecha_fin: "2027-09-17",
   cupo: null, inscripcion_abierta: false, cierre_inscripcion: null, lugar_presencial: "", minutos_reserva_pago: 60,
   horas_reserva_lugar_ofrecido: 48, lugares_ocupados: 3, tiene_inscripciones: true,
 };

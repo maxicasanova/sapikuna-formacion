@@ -1,5 +1,7 @@
 # Spec — Entrega 1: inscripción y pago de la Diplomatura
 
+> **Nombre (31/12/2026):** Marisa eligió no usar "diplomatura". El curso se llama **Formación Integral en Telar**, el menú dice "Formación" y la cohorte es `formacion-2027`. Donde esta spec dice "diplomatura", vale "formación".
+
 **Objetivo:** que una persona pueda entrar a la página de la diplomatura, crear su cuenta, completar sus datos, elegir un plan de pago y pagar con Mercado Pago, y que la escuela vea las inscriptas en un panel. Todo antes de abrir la difusión de la cohorte de abril de 2027.
 
 **Referencia visual:** canvas "Sapikuna: inscripción a la diplomatura" (4 pantallas: página de la diplomatura, inscripción, confirmación, panel de inscriptas).
