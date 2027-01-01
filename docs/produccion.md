@@ -8,8 +8,9 @@ repetir y volver atrás.
 ## Cómo llega algo a producción
 
 1. Todo se integra primero en `dev` por PR (ver CLAUDE.md, "Flujo de trabajo").
-2. **El humano decide el deploy**: abre (o pide abrir) un PR de `dev` a `main` y lo mergea él.
-   Claude nunca mergea a `main`.
+2. **El humano decide el deploy.** El PR de `dev` a `main` lo mergea él, o Claude si el humano
+   se lo pide en el momento y para ese pase (un OK anterior no vale para el siguiente), con el
+   CI en verde y dejando constancia en el PR.
 3. Se marca la versión en `main` con un tag:
    - **`v0.x.y` mientras no hay versión estable** (antes de abrir la inscripción real):
      `main` es "lo que está publicado", no "lo que está terminado".
@@ -20,13 +21,23 @@ repetir y volver atrás.
    git tag -a v0.1.0 -m "Qué incluye, en una línea"
    git push origin v0.1.0
    ```
-4. En el servidor, desde la carpeta del repo:
+4. Llevar la versión al servidor. **El servidor no tiene acceso a GitHub**: su `origin` es el
+   archivo `/root/sapikuna.bundle`, que se reemplaza en cada deploy. Desde la computadora, con
+   `main` al día y el tag ya creado (paso 3):
+   ```bash
+   git bundle create sapikuna.bundle main --tags
+   git bundle verify sapikuna.bundle
+   scp sapikuna.bundle root@<servidor>:/root/sapikuna.bundle
+   ```
+   Si se saltea este paso, `deploy.sh` responde "no existe el tag".
+5. En el servidor, desde la carpeta del repo, sin hacer `git checkout` a mano (lo hace el script,
+   y así registra bien desde qué versión se pasó):
    ```bash
    infra/deploy.sh v0.1.0
    ```
    El script se niega si el tag no está en `main` o si hay cambios sin commitear en el servidor.
    Hace un backup de la base, deja el repo en ese tag y reconstruye los contenedores.
-5. Revisar `docker compose logs --tail=50 backend`: las migraciones quedaron aplicadas y el servidor arrancó.
+6. Revisar `docker compose logs --tail=50 backend`: las migraciones quedaron aplicadas y el servidor arrancó.
 
 ## Arreglos urgentes
 
@@ -34,6 +45,8 @@ Igual que lo demás, pero corto: rama `fix/...` desde `dev`, PR a `dev`, PR de `
 Nunca un cambio a mano en el servidor: el próximo deploy lo borraría y nadie sabría que existió.
 
 ## Volver atrás
+
+La primera versión con tag es `v0.2.0` (01/01/2027): no se puede volver más atrás con el script.
 
 Sin migraciones nuevas en la versión que se saca: `infra/deploy.sh <tag anterior>`.
 
