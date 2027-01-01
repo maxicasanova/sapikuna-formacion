@@ -43,7 +43,10 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   exit 1
 fi
 
-git fetch --quiet --tags origin main
+if ! git fetch --quiet --tags origin main; then
+  echo "[deploy] ERROR: no se pudo leer el origen. ¿Está subido el .bundle? ¿Se movió un tag que ya existía? Ver docs/produccion.md." >&2
+  exit 1
+fi
 if ! git show-ref --quiet --verify "refs/tags/$tag"; then
   echo "[deploy] ERROR: no existe el tag $tag." >&2
   exit 1
