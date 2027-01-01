@@ -15,11 +15,13 @@ class Archivo(models.Model):
 
     Nunca se sirve directo desde disco: siempre pasa por una vista que decide
     quién lo puede ver. Las fotos de la página son públicas; el material, solo
-    para inscriptas confirmadas de la cohorte."""
+    para inscriptas confirmadas de la cohorte; lo que entrega una alumna, solo
+    ella y la escuela."""
 
     class Tipo(models.TextChoices):
         FOTO = "foto", "Foto de la página"
         MATERIAL = "material", "Material de un módulo"
+        ENTREGA = "entrega", "Entrega de una alumna"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tipo = models.CharField(max_length=10, choices=Tipo.choices)

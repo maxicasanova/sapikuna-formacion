@@ -6,6 +6,7 @@ import MiFormacion from "../pages/MiFormacion";
 import { usuario } from "./datos";
 
 vi.mock("../api/campus", () => ({ campusApi: { miFormacion: vi.fn() } }));
+vi.mock("../api/actividades", () => ({ actividadesApi: { deCohorte: vi.fn(() => Promise.resolve({ data: [] })) } }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ usuario: usuario({}), cargando: false, logout: vi.fn() }) }));
 
 import { campusApi } from "../api/campus";

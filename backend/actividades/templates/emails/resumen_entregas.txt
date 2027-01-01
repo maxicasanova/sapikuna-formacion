@@ -1,0 +1,8 @@
+{% autoescape off %}Entregas nuevas para corregir:
+{% for a in actividades %}
+{{ a.actividad.titulo }} ({{ a.actividad.modulo.titulo }})
+{% for e in a.entregas %}- {{ e.nombre }}{% if e.tarde %} (fuera de término){% endif %}
+{% endfor %}{% endfor %}
+Para verlas y corregirlas:
+{{ url }}
+{% endautoescape %}

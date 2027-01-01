@@ -243,3 +243,11 @@ def test_should_keep_a_photo_when_it_is_used_only_in_the_school_page():
 
     assert services.limpiar_huerfanos() == 0
     assert Archivo.objects.filter(pk=usada.pk).exists()
+
+
+@pytest.mark.django_db
+def test_should_accept_a_48_megapixel_phone_photo_but_not_a_png_that_size():
+    cliente = _cliente("puede_editar_pagina")
+    assert _subir(cliente, FOTOS, _imagen(tamanio=(8064, 6048)), "celular.jpg").status_code == 201
+    respuesta = _subir(cliente, FOTOS, _imagen("PNG", tamanio=(8064, 6048)), "celular.png")
+    assert respuesta.json()["code"] == "imagen_muy_grande"

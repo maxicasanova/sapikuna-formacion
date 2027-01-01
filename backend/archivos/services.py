@@ -18,7 +18,7 @@ import warnings
 from datetime import timedelta
 
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
 from PIL import Image, ImageOps
@@ -30,9 +30,12 @@ from .models import Archivo
 logger = logging.getLogger(__name__)
 
 MB = 1024 * 1024
-TAMANIO_MAXIMO = {Archivo.Tipo.FOTO: 15 * MB, Archivo.Tipo.MATERIAL: 30 * MB}
-LADO_MAXIMO = {Archivo.Tipo.FOTO: 2400, Archivo.Tipo.MATERIAL: 3000}
-PIXELES_MAXIMOS = 40_000_000  # más que cualquier foto de celular; corta "bombas" de descompresión
+TAMANIO_MAXIMO = {Archivo.Tipo.FOTO: 15 * MB, Archivo.Tipo.MATERIAL: 30 * MB, Archivo.Tipo.ENTREGA: 15 * MB}
+LADO_MAXIMO = {Archivo.Tipo.FOTO: 2400, Archivo.Tipo.MATERIAL: 3000, Archivo.Tipo.ENTREGA: 2400}
+# Corta "bombas" de descompresión. Un JPEG se decodifica directamente achicado
+# (draft), así que admite las fotos de 48, 50 y 64 MP de los celulares.
+PIXELES_MAXIMOS = {"JPEG": 65_000_000}
+PIXELES_MAXIMOS_OTROS = 40_000_000
 FORMATOS_IMAGEN = ["JPEG", "PNG", "WEBP"]
 HORAS_DE_GRACIA = 24
 
@@ -69,7 +72,7 @@ def _procesar_imagen(datos, lado_maximo):
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             imagen = Image.open(io.BytesIO(datos), formats=FORMATOS_IMAGEN)
-            if imagen.width * imagen.height > PIXELES_MAXIMOS:
+            if imagen.width * imagen.height > PIXELES_MAXIMOS.get(imagen.format, PIXELES_MAXIMOS_OTROS):
                 raise _error("La imagen es demasiado grande.", "imagen_muy_grande")
             # En JPEG decodifica directamente a una escala menor (menos memoria).
             imagen.draft("RGB", (lado_maximo, lado_maximo))
@@ -121,20 +124,29 @@ def subir_foto(subido, usuario):
     return _guardar(Archivo.Tipo.FOTO, contenido, content_type, _con_extension(subido.name, content_type), usuario)
 
 
-def subir_material(subido, usuario):
-    datos = _leer(subido, Archivo.Tipo.MATERIAL)
+def _subir_documento(subido, usuario, tipo):
+    """PDF (tal cual, con la firma verificada) o imagen (recodificada)."""
+    datos = _leer(subido, tipo)
     if datos.startswith(b"%PDF-"):
         nombre = _nombre_limpio(subido.name)
         if not nombre.lower().endswith(".pdf"):
             nombre = f"{nombre}.pdf"[:200]
-        return _guardar(Archivo.Tipo.MATERIAL, datos, "application/pdf", nombre, usuario)
+        return _guardar(tipo, datos, "application/pdf", nombre, usuario)
     try:
-        contenido, content_type = _procesar_imagen(datos, LADO_MAXIMO[Archivo.Tipo.MATERIAL])
+        contenido, content_type = _procesar_imagen(datos, LADO_MAXIMO[tipo])
     except ErrorDeNegocio as error:
         if error.get_codes() == "imagen_invalida":
             raise _error("Formato no permitido: subí un PDF, JPG o PNG.", "formato_no_permitido")
         raise
-    return _guardar(Archivo.Tipo.MATERIAL, contenido, content_type, _con_extension(subido.name, content_type), usuario)
+    return _guardar(tipo, contenido, content_type, _con_extension(subido.name, content_type), usuario)
+
+
+def subir_material(subido, usuario):
+    return _subir_documento(subido, usuario, Archivo.Tipo.MATERIAL)
+
+
+def subir_archivo_de_entrega(subido, usuario):
+    return _subir_documento(subido, usuario, Archivo.Tipo.ENTREGA)
 
 
 def _borrar(archivo):
@@ -166,6 +178,9 @@ def limpiar_huerfanos(ahora=None):
     candidatos = list(viejos.filter(tipo=Archivo.Tipo.FOTO)) + list(
         # Material sin ficha ni en "Mi formación" ni en un taller.
         viejos.filter(tipo=Archivo.Tipo.MATERIAL, material__isnull=True, material_taller__isnull=True)
+    ) + list(
+        # Lo que una alumna subió y no llegó a entregar, o reemplazó.
+        viejos.filter(tipo=Archivo.Tipo.ENTREGA, de_entrega__isnull=True)
     )
     for archivo in candidatos:
         if archivo.tipo == Archivo.Tipo.FOTO and en_alguna_pagina(archivo):
@@ -174,8 +189,8 @@ def limpiar_huerfanos(ahora=None):
             with transaction.atomic():
                 _borrar(archivo)
             borrados += 1
-        except ProtectedError:
-            pass  # lo acaban de usar en un material: queda
+        except (ProtectedError, IntegrityError):
+            pass  # lo acaban de usar (en un material o una entrega): queda
     if borrados:
         logger.info("Se borraron %s archivos sin uso.", borrados)
     return borrados

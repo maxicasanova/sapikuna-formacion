@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import { useSitio } from "../context/SitioContext";
 import { CLASES_TOCABLE, PAGE_CONTAINER } from "../styles/layout";
 import BarraAdministracion from "./BarraAdministracion";
+import Campana from "./Campana";
 import Marca from "./Marca";
 import MenuCuenta from "./MenuCuenta";
 
@@ -25,7 +26,7 @@ export default function Encabezado() {
       {usuario && <BarraAdministracion permisos={usuario.permisos} />}
       <div className={`${PAGE_CONTAINER} relative py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}>
         <Marca />
-        <nav aria-label="Sitio" className="flex w-full sm:w-auto flex-wrap items-center gap-x-6 text-[15px]">
+        <nav aria-label="Sitio" className="flex w-full sm:ml-auto sm:w-auto flex-wrap items-center gap-x-6 text-[15px]">
           {secciones.map((s) => {
             const activa = s.activa(pathname);
             return (
@@ -41,9 +42,12 @@ export default function Encabezado() {
           })}
           {/* En el celular va arriba a la derecha, al lado de la marca: así el
               encabezado ocupa dos renglones y el menú se abre dentro de la pantalla. */}
-          <div className="absolute right-6 top-3 sm:static">
+          <div className="absolute right-6 top-3 flex items-center gap-2 sm:static">
             {usuario ? (
-              <MenuCuenta usuario={usuario} onSalir={logout} />
+              <>
+                <Campana />
+                <MenuCuenta usuario={usuario} onSalir={logout} />
+              </>
             ) : (
               <Link to="/ingresar" className={`${CLASES_TOCABLE} text-tinta no-underline`}>
                 Iniciar sesión

@@ -25,6 +25,7 @@ export default function Privacidad() {
         <li>Si te anotás como interesada en una residencia o especialización: nombre y email. Te escribimos una sola vez, con la fecha y los detalles; podés pedir que te demos de baja antes.</li>
         <li>Si pedís recibir información: nombre y email, para escribirte sobre nuestras formaciones (fechas, inscripción y novedades). Podés darte de baja cuando quieras respondiendo cualquiera de esos emails.</li>
         <li>Si usás el botón de arrepentimiento: nombre, email, DNI o pasaporte, teléfono (opcional) y lo que nos cuentes del pedido, para gestionarlo y dejar constancia.</li>
+        <li>Si cursás la formación: las fotos, archivos y comentarios que entregás en las actividades, y la devolución de la escuela. Los ven solo vos y el equipo de la escuela.</li>
         <li>Datos técnicos mínimos para que el sitio funcione y sea seguro (por ejemplo, la dirección IP para limitar intentos de acceso).</li>
       </ul>
 
