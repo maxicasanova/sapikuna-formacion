@@ -13,3 +13,6 @@ frontend/dist/
 .idea/
 .env.backup-drive
 backend/media/
+
+# Versión que se sube al servidor (docs/produccion.md)
+*.bundle

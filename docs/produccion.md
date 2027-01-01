@@ -17,23 +17,26 @@ repetir y volver atrás.
    - **`v1.0.0` cuando el humano la declare estable**; de ahí en más `v1.1.0` para cosas
      nuevas y `v1.0.1` para arreglos.
    ```bash
-   git checkout main && git pull
-   git tag -a v0.1.0 -m "Qué incluye, en una línea"
-   git push origin v0.1.0
+   git checkout main && git pull && git fetch --tags
+   git tag -a v0.x.y -m "Qué incluye, en una línea"
+   git push origin v0.x.y
    ```
+   **Un tag nunca se mueve ni se reusa**: si salió mal, se saca el siguiente. El servidor rechaza
+   un tag que ya tenía y cambió de commit.
 4. Llevar la versión al servidor. **El servidor no tiene acceso a GitHub**: su `origin` es el
-   archivo `/root/sapikuna.bundle`, que se reemplaza en cada deploy. Desde la computadora, con
+   archivo `sapikuna.bundle` en el home del usuario que despliega, que se reemplaza en cada deploy
+   (no borrarlo: también hace falta para volver atrás). Desde la computadora, con
    `main` al día y el tag ya creado (paso 3):
    ```bash
    git bundle create sapikuna.bundle main --tags
    git bundle verify sapikuna.bundle
-   scp sapikuna.bundle root@<servidor>:/root/sapikuna.bundle
+   scp sapikuna.bundle <usuario>@<servidor>:
    ```
    Si se saltea este paso, `deploy.sh` responde "no existe el tag".
 5. En el servidor, desde la carpeta del repo, sin hacer `git checkout` a mano (lo hace el script,
    y así registra bien desde qué versión se pasó):
    ```bash
-   infra/deploy.sh v0.1.0
+   infra/deploy.sh v0.x.y
    ```
    El script se niega si el tag no está en `main` o si hay cambios sin commitear en el servidor.
    Hace un backup de la base, deja el repo en ese tag y reconstruye los contenedores.
