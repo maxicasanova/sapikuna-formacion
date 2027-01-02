@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { useDesplegable } from "../hooks/useDesplegable";
+import { useInstalacion } from "../hooks/useInstalacion";
 import { seccionesVisibles } from "../utils/seccionesAdministracion";
 import Badge from "./Badge";
 
@@ -18,6 +19,7 @@ function rol(usuario) {
 /** Botón con el nombre de quien está logueado; despliega sus accesos y "Salir". */
 export default function MenuCuenta({ usuario, onSalir }) {
   const { abierto, setAbierto, contenedor, boton, alSalirElFoco } = useDesplegable();
+  const { instalable, instalar } = useInstalacion();
   const idPanel = useId();
   const etiqueta = rol(usuario);
   const nombre = nombreVisible(usuario);
@@ -69,6 +71,18 @@ export default function MenuCuenta({ usuario, onSalir }) {
         <Link to="/mis-inscripciones" onClick={cerrar} className="flex min-h-11 items-center px-4 text-tinta no-underline hover:bg-arena">
           Mis inscripciones
         </Link>
+        {instalable && (
+          <button
+            type="button"
+            onClick={() => {
+              cerrar();
+              instalar();
+            }}
+            className="flex min-h-11 w-full items-center px-4 text-left text-tinta hover:bg-arena"
+          >
+            Instalar la app
+          </button>
+        )}
         <button
           type="button"
           onClick={onSalir}

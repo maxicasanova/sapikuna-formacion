@@ -8,6 +8,7 @@ import EditarPagina from "./pages/EditarPagina";
 import LaEscuela from "./pages/LaEscuela";
 import Interesadas from "./pages/Interesadas";
 import Ingresar from "./pages/Ingresar";
+import InicioApp from "./pages/InicioApp";
 import ConfirmarEmail from "./pages/ConfirmarEmail";
 import CrearCuenta from "./pages/CrearCuenta";
 import Inscripcion from "./pages/Inscripcion";
@@ -120,6 +121,7 @@ export default function App() {
           </RutaConPermiso>
         }
       />
+      <Route path="/app" element={<InicioApp />} />
       <Route path="/ingresar" element={<Ingresar />} />
       <Route path="/crear-cuenta" element={<CrearCuenta />} />
       <Route path="/confirmar-email" element={<ConfirmarEmail />} />
