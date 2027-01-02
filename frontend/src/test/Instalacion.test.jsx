@@ -40,6 +40,16 @@ describe("Instalar la app", () => {
     expect(screen.queryByText("Instalar la app")).not.toBeInTheDocument();
   });
 
+  it("test_should_not_break_when_the_browser_rejects_the_install", async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><MenuCuenta usuario={usuario({})} onSalir={vi.fn()} /></MemoryRouter>);
+    const evento = avisarQueSeInstala();
+    evento.prompt.mockRejectedValue(new Error("rechazado"));
+    await user.click(screen.getByRole("button", { name: /Cuenta de/ }));
+    await user.click(screen.getByRole("button", { name: "Instalar la app" }));
+    expect(evento.prompt).toHaveBeenCalled();
+  });
+
   it("test_should_have_every_icon_the_manifest_names", () => {
     const publico = join(process.cwd(), "public");
     const manifiesto = JSON.parse(readFileSync(join(publico, "manifest.json"), "utf8"));
@@ -50,17 +60,21 @@ describe("Instalar la app", () => {
 
 describe("InicioApp", () => {
   function Donde() {
-    const { pathname, state } = useLocation();
-    return <p>{pathname} {state?.siguiente}</p>;
+    const { pathname, search } = useLocation();
+    return <p>{pathname}{search}</p>;
   }
-  const abrir = (quien) => {
-    auth.valor = { usuario: quien, cargando: false };
+  const abrir = (quien, cargando = false) => {
+    auth.valor = { usuario: quien, cargando };
     render(<MemoryRouter initialEntries={["/app"]}><Routes><Route path="/app" element={<InicioApp />} /><Route path="*" element={<Donde />} /></Routes></MemoryRouter>);
   };
 
   it("test_should_ask_to_log_in_and_come_back_when_there_is_no_session", () => {
     abrir(null);
-    expect(screen.getByText("/ingresar /app")).toBeInTheDocument();
+    expect(screen.getByText("/ingresar?siguiente=/app")).toBeInTheDocument();
+  });
+  it("test_should_wait_instead_of_asking_to_log_in_while_the_session_loads", () => {
+    abrir(null, true);
+    expect(screen.getByText("Cargando…")).toBeInTheDocument();
   });
   it("test_should_open_the_first_permitted_section_for_the_team", () => {
     abrir(usuario({ puede_gestionar_campus: true }));

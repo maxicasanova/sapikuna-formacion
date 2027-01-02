@@ -26,5 +26,9 @@ export async function instalar() {
   if (!aviso) return;
   const actual = aviso;
   cambiar(null); // cada aviso sirve una sola vez; si cancela, Chrome puede mandar otro
-  await actual.prompt();
+  try {
+    await actual.prompt();
+  } catch {
+    // Chrome no lo aceptó (por ejemplo, ya se estaba instalando): queda el menú del navegador.
+  }
 }
