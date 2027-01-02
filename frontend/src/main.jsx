@@ -6,6 +6,7 @@ import LimiteDeError from "./components/LimiteDeError";
 import { AuthProvider } from "./context/AuthContext";
 import { SitioProvider } from "./context/SitioContext";
 import "./index.css";
+import "./utils/instalacion"; // escucha el aviso de Chrome desde el arranque
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -14,6 +14,12 @@
         if (t) document.documentElement.dataset.tema = t;
       } catch (e) {}
     </script>
+    <!-- Instalable como app. Sin service worker a propósito: no hace falta para
+         instalarla y así nadie queda con una versión vieja guardada. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/iconos/favicon-48.png" />
+    <link rel="apple-touch-icon" href="/iconos/icono-iphone-180.png" />
+    <meta name="theme-color" content="#FFFFFF" />
     <title>Sapikuna Formación</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
